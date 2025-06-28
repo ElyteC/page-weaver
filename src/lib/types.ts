@@ -3,16 +3,20 @@ export type ElementType = 'text' | 'image' | 'video' | 'grid';
 export interface Element {
   id: string;
   type: ElementType;
+  position: { // As percentages
+    x: number;
+    y: number;
+  };
   content?: string;
-  src?: string; // For images
-  url?: string; // For videos
+  src?: string; // For images and uploaded videos
+  url?: string; // For video URLs
   style?: {
     fontWeight?: 'bold' | 'normal';
     fontStyle?: 'italic' | 'normal';
     textAlign?: 'left' | 'center' | 'right';
   };
   columns?: number;
-  width?: number; // As a percentage
+  width?: number; // As a percentage of the container block
 }
 
 export interface Block {

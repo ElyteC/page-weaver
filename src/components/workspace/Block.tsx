@@ -1,7 +1,6 @@
 "use client"
 
-import { useContext, useState, useCallback, useEffect } from "react"
-import { DragDropContext, Draggable, Droppable, type DropResult } from "@hello-pangea/dnd"
+import { useContext, useState, useCallback, useEffect, useRef } from "react"
 import type { Block, Element, ElementType } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Copy, Trash2, GripVertical, Settings2 } from "lucide-react"
@@ -15,6 +14,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Slider } from "@/components/ui/slider"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
+import { DraggableElement } from "./DraggableElement"
 
 interface BlockProps {
   block: Block
@@ -29,6 +29,7 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
   const { id, elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null } = block
   const themeContext = useContext(ThemeContext)
   const [isResizing, setIsResizing] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
 
   if (!themeContext) {
     throw new Error("ThemeContext not found")
@@ -37,13 +38,15 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
   const { theme } = themeContext
 
   const addElement = (type: ElementType) => {
-    const newElement: Element = { id: generateId(), type }
+    const newElement: Element = { 
+      id: generateId(), 
+      type,
+      position: { x: 10, y: 10 },
+      width: type === 'text' ? 30 : 50,
+    }
     if (type === 'text') {
       newElement.content = 'New text element'
       newElement.style = { textAlign: 'left', fontWeight: 'normal', fontStyle: 'normal' }
-    }
-    if (type === 'image' || type === 'video') {
-      newElement.width = 100
     }
     onUpdateElements(id, [...elements, newElement])
   }
@@ -57,15 +60,6 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
 
   const deleteElement = (elementId: string) => {
     onUpdateElements(id, elements.filter((el) => el.id !== elementId))
-  }
-
-  const onDragEnd = (result: DropResult) => {
-    const { source, destination } = result
-    if (!destination) return
-    const items = Array.from(elements)
-    const [reorderedItem] = items.splice(source.index, 1)
-    items.splice(destination.index, 0, reorderedItem)
-    onUpdateElements(id, items)
   }
 
   const handleResizeMouseDown = (e: React.MouseEvent) => {
@@ -203,46 +197,31 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
       </div>
 
       <div 
-        className="relative z-10 mx-auto px-4 md:px-8" 
+        className="relative z-10 mx-auto" 
         style={{ maxWidth: `${width}%` }}
       >
         <ContextMenu onSelect={addElement}>
-          <div>
-            <DragDropContext onDragEnd={onDragEnd}>
-              <Droppable droppableId={id}>
-                {(provided) => (
-                  <div
-                    {...provided.droppableProps}
-                    ref={provided.innerRef}
-                    className="w-full space-y-4 py-8"
-                    style={{ minHeight: `${minHeight}px` }}
-                  >
-                    {elements.length > 0 ? (
-                      elements.map((element, index) => (
-                        <Draggable key={element.id} draggableId={element.id} index={index}>
-                          {(provided, snapshot) => (
-                            <div
-                              ref={provided.innerRef}
-                              {...provided.draggableProps}
-                              {...provided.dragHandleProps}
-                              className={`transition-shadow ${snapshot.isDragging ? 'shadow-2xl' : ''}`}
-                              style={provided.draggableProps.style}
-                            >
-                              {renderElement(element)}
-                            </div>
-                          )}
-                        </Draggable>
-                      ))
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center min-h-[20rem] border-2 border-dashed rounded-lg bg-muted/50">
-                        <p className="text-muted-foreground">Right-click to add an element</p>
-                      </div>
-                    )}
-                    {provided.placeholder}
-                  </div>
-                )}
-              </Droppable>
-            </DragDropContext>
+          <div
+            ref={containerRef}
+            className="relative w-full py-8"
+            style={{ minHeight: `${minHeight}px` }}
+          >
+            {elements.length > 0 ? (
+              elements.map((element) => (
+                <DraggableElement 
+                  key={element.id} 
+                  element={element} 
+                  onUpdate={updateElement} 
+                  containerRef={containerRef}
+                >
+                  {renderElement(element)}
+                </DraggableElement>
+              ))
+            ) : (
+              <div className="w-full h-full flex items-center justify-center min-h-[20rem] border-2 border-dashed rounded-lg bg-muted/50">
+                <p className="text-muted-foreground">Right-click to add an element</p>
+              </div>
+            )}
           </div>
         </ContextMenu>
       </div>

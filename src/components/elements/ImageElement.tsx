@@ -13,7 +13,7 @@ interface ImageElementProps {
 }
 
 export function ImageElement({ element, onUpdate, onDelete }: ImageElementProps) {
-  const { id, src = "https://placehold.co/800x400.png", width = 100 } = element
+  const { id, src = "https://placehold.co/800x400.png", width = 50 } = element
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleUploadClick = () => {
@@ -33,12 +33,12 @@ export function ImageElement({ element, onUpdate, onDelete }: ImageElementProps)
   }
 
   const handleWidthChange = (change: number) => {
-    const newWidth = Math.max(25, Math.min(100, (width || 100) + change))
+    const newWidth = Math.max(10, Math.min(100, (width || 50) + change))
     onUpdate(id, { width: newWidth })
   }
 
   return (
-    <div className="relative group p-1 w-full flex flex-col items-center">
+    <div className="relative group p-1 w-full">
       <div className="absolute top-0 right-0 -mt-8 hidden group-hover:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-10">
         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleUploadClick}>
           <Upload className="h-4 w-4" />
@@ -51,11 +51,11 @@ export function ImageElement({ element, onUpdate, onDelete }: ImageElementProps)
           accept="image/*"
         />
         <div className="w-px h-5 bg-border mx-1" />
-        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleWidthChange(-25)} disabled={width <= 25}>
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleWidthChange(-10)} disabled={width <= 10}>
           <ZoomOut className="h-4 w-4" />
         </Button>
         <span className="w-12 text-center text-xs font-medium">{width}%</span>
-        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleWidthChange(25)} disabled={width >= 100}>
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleWidthChange(10)} disabled={width >= 100}>
           <ZoomIn className="h-4 w-4" />
         </Button>
         <div className="w-px h-5 bg-border mx-1" />
@@ -63,10 +63,7 @@ export function ImageElement({ element, onUpdate, onDelete }: ImageElementProps)
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>
-      <div 
-        className="overflow-hidden rounded-lg border w-full"
-        style={{ maxWidth: `${width}%` }}
-      >
+      <div className="overflow-hidden rounded-lg border w-full">
         <Image
           src={src}
           alt={src === "https://placehold.co/800x400.png" ? "Placeholder" : "Uploaded image"}
