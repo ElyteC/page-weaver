@@ -48,8 +48,8 @@ export function VideoElement({ element, onUpdate, onDelete }: VideoElementProps)
   }
 
   return (
-    <div className="relative group p-1 w-full h-full">
-      <div className="absolute top-0 right-0 -mt-8 hidden group-hover:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30">
+    <div className="relative group/video p-1 w-full h-full">
+      <div className="absolute top-0 right-0 -mt-8 hidden group-hover/video:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30">
         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleUploadClick}>
           <Upload className="h-4 w-4" />
         </Button>

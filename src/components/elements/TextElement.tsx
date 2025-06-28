@@ -23,8 +23,8 @@ export function TextElement({ element, onUpdate, onDelete }: TextElementProps) {
   }
 
   return (
-    <div className="relative group p-1 w-full h-full">
-       <div className="absolute top-0 right-0 -mt-8 hidden group-hover:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30">
+    <div className="relative group/text p-1 w-full h-full">
+       <div className="absolute top-0 right-0 -mt-8 hidden group-hover/text:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30">
         <Button variant={fontWeight === 'bold' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-7" onClick={() => toggleStyle('fontWeight', 'bold', 'normal')}>
           <Bold className="h-4 w-4" />
         </Button>
