@@ -1,15 +1,19 @@
 "use client"
 
-import { Puzzle, Settings, Menu as MenuIcon, ChevronDown } from 'lucide-react';
+import { Puzzle, Settings, Menu as MenuIcon, ChevronDown, Upload, Trash2 } from 'lucide-react';
+import Image from 'next/image'
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { useContext, useState } from 'react';
+import { useContext, useState, useRef } from 'react';
 import SettingsPanel from '../workspace/SettingsPanel';
 import { ThemeContext } from '@/context/ThemeContext';
 import { NavigationContext } from '@/context/NavigationContext';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Sheet, SheetContent, SheetTrigger } from '../ui/sheet';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
+import { Label } from '../ui/label';
+import { Slider } from '../ui/slider';
+import { Input } from '../ui/input';
 
 const NavLinks = ({ items, isMobile = false, onLinkClick }: { items: any[], isMobile?: boolean, onLinkClick?: () => void }) => {
   if (!items || items.length === 0) return null;
@@ -84,6 +88,7 @@ const Header = () => {
   
   const themeContext = useContext(ThemeContext)
   const navContext = useContext(NavigationContext)
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
   if (themeContext === undefined) {
     throw new Error("Header must be used within a ThemeProvider");
@@ -92,8 +97,19 @@ const Header = () => {
     throw new Error("Header must be used within a NavigationProvider");
   }
 
-  const { theme } = themeContext
+  const { theme, setTheme } = themeContext
   const { menuItems } = navContext;
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setTheme(prev => ({ ...prev, logoSrc: event.target?.result as string }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   return (
     <>
@@ -101,11 +117,51 @@ const Header = () => {
         className="sticky top-0 z-50 w-full border-b bg-card/80 backdrop-blur-sm"
         style={{ backgroundColor: theme.headerBg || undefined }}
       >
-        <div className="container flex h-16 items-center justify-between px-4">
-          <Link href="/" className="flex items-center gap-2">
-            <Puzzle className="h-7 w-7 text-primary" />
-            <span className="font-headline text-xl font-bold">Page Weaver</span>
-          </Link>
+        <div className="container flex h-auto py-2 items-center justify-between px-4">
+          <div className='flex items-center gap-2'>
+            <Popover>
+              <PopoverTrigger asChild>
+                <div className="p-1 rounded-md hover:bg-muted cursor-pointer" title="Customize Logo">
+                  {theme.logoSrc ? (
+                    <Image src={theme.logoSrc} alt="Logo" width={theme.logoWidth} height={theme.logoHeight} className="object-contain" style={{ maxHeight: '64px', maxWidth: '200px' }}/>
+                  ) : (
+                    <Puzzle className="h-8 w-8 text-primary" />
+                  )}
+                </div>
+              </PopoverTrigger>
+              <PopoverContent className="w-80">
+                <div className="grid gap-4">
+                  <div className="space-y-2">
+                    <h4 className="font-medium leading-none">Customize Logo</h4>
+                    <p className="text-sm text-muted-foreground">Upload and resize your logo.</p>
+                  </div>
+                  <div className="grid gap-4">
+                    <Button variant="outline" onClick={() => logoInputRef.current?.click()}>
+                      <Upload className="mr-2 h-4 w-4" /> Upload Image
+                    </Button>
+                    <Input type="file" accept="image/*" ref={logoInputRef} className="hidden" onChange={handleLogoUpload} />
+
+                    <div className="grid gap-2">
+                      <Label>Width ({theme.logoWidth}px)</Label>
+                      <Slider value={[theme.logoWidth]} onValueChange={(v) => setTheme(t => ({...t, logoWidth: v[0]}))} min={20} max={200} step={1} />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label>Height ({theme.logoHeight}px)</Label>
+                      <Slider value={[theme.logoHeight]} onValueChange={(v) => setTheme(t => ({...t, logoHeight: v[0]}))} min={20} max={100} step={1} />
+                    </div>
+                    {theme.logoSrc && (
+                      <Button variant="destructive" size="sm" onClick={() => setTheme(t => ({...t, logoSrc: null}))}>
+                        <Trash2 className="mr-2 h-4 w-4" /> Remove Logo
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
+            <Link href="/">
+              <span className="font-headline text-xl font-bold">Page Weaver</span>
+            </Link>
+          </div>
           <div className="flex items-center gap-2">
             <nav className="hidden md:flex items-center space-x-1 text-sm font-medium">
               <Button variant="ghost" asChild><Link href="/">Home</Link></Button>

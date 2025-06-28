@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button"
 import type { Element } from "@/lib/types"
-import { Link, Trash2, Video, Upload } from "lucide-react"
+import { Link, Trash2, Video as VideoIcon, Upload } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { useState, useRef } from "react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -20,15 +20,15 @@ export function VideoElement({ element, onUpdate, onDelete }: VideoElementProps)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleUrlChange = () => {
-    let embedUrl = inputUrl
+    let finalUrl = inputUrl
     if (inputUrl.includes("youtube.com/watch?v=")) {
       const videoId = inputUrl.split("v=")[1].split('&')[0]
-      embedUrl = `https://www.youtube.com/embed/${videoId}`
+      finalUrl = `https://www.youtube.com/embed/${videoId}`
     } else if (inputUrl.includes("youtu.be/")) {
       const videoId = inputUrl.split(".be/")[1].split('?')[0]
-      embedUrl = `https://www.youtube.com/embed/${videoId}`
+      finalUrl = `https://www.youtube.com/embed/${videoId}`
     }
-    onUpdate(id, { url: embedUrl, src: undefined })
+    onUpdate(id, { url: finalUrl, src: undefined })
   }
   
   const handleUploadClick = () => {
@@ -52,7 +52,7 @@ export function VideoElement({ element, onUpdate, onDelete }: VideoElementProps)
       <div 
         className="absolute top-0 right-0 -mt-8 hidden group-hover/video:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
       >
-        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleUploadClick}>
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleUploadClick} title="Upload video from computer">
           <Upload className="h-4 w-4" />
         </Button>
         <input
@@ -64,7 +64,7 @@ export function VideoElement({ element, onUpdate, onDelete }: VideoElementProps)
         />
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-7 w-7">
+            <Button variant="ghost" size="icon" className="h-7 w-7" title="Set video from URL">
               <Link className="h-4 w-4" />
             </Button>
           </PopoverTrigger>
@@ -73,7 +73,7 @@ export function VideoElement({ element, onUpdate, onDelete }: VideoElementProps)
               <div className="space-y-2">
                 <h4 className="font-medium leading-none">Video URL</h4>
                 <p className="text-sm text-muted-foreground">
-                  Paste a YouTube video link.
+                  Paste a YouTube or video link.
                 </p>
               </div>
               <div className="grid gap-2">
@@ -109,6 +109,7 @@ export function VideoElement({ element, onUpdate, onDelete }: VideoElementProps)
           </div>
         ) : url ? (
           <div className="w-full h-full rounded-lg overflow-hidden border">
+            {url.includes('youtube.com/embed') ? (
               <iframe
                   className="w-full h-full pointer-events-none"
                   src={url}
@@ -117,6 +118,17 @@ export function VideoElement({ element, onUpdate, onDelete }: VideoElementProps)
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
               ></iframe>
+            ) : (
+              <video
+                key={url}
+                className="w-full h-full object-cover pointer-events-none"
+                src={url}
+                controls
+                autoPlay
+                loop
+                muted
+              />
+            )}
           </div>
         ) : (
           <div 
@@ -126,9 +138,9 @@ export function VideoElement({ element, onUpdate, onDelete }: VideoElementProps)
               "cursor-pointer hover:bg-muted/50 placeholder-clickable"
             )}
           >
-            <Video className="h-12 w-12 text-muted-foreground pointer-events-none" />
+            <VideoIcon className="h-12 w-12 text-muted-foreground pointer-events-none" />
             <p className="mt-2 text-sm text-muted-foreground pointer-events-none">Video Placeholder</p>
-            <p className="text-xs text-muted-foreground pointer-events-none">Upload a file or add a URL</p>
+            <p className="text-xs text-muted-foreground pointer-events-none">Click to upload or use toolbar</p>
           </div>
         )}
       </div>

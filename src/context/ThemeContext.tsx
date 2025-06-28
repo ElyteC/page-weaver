@@ -1,6 +1,6 @@
 "use client"
 
-import React, { createContext, useState, ReactNode } from 'react'
+import React, { createContext, useState, ReactNode, useEffect } from 'react'
 
 interface Theme {
   headerBg: string | null;
@@ -9,6 +9,9 @@ interface Theme {
   pageOpacity: number;
   pageSkin: string | null;
   pageVideoSkin: string | null;
+  logoSrc: string | null;
+  logoWidth: number;
+  logoHeight: number;
 }
 
 interface ThemeContextProps {
@@ -23,12 +26,38 @@ const defaultTheme: Theme = {
   pageOpacity: 1,
   pageSkin: null,
   pageVideoSkin: null,
+  logoSrc: null,
+  logoWidth: 32,
+  logoHeight: 32,
 }
 
 export const ThemeContext = createContext<ThemeContextProps | undefined>(undefined)
 
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const [theme, setTheme] = useState<Theme>(defaultTheme)
+  const [isLoaded, setIsLoaded] = useState(false)
+
+  useEffect(() => {
+    try {
+      const savedTheme = localStorage.getItem('page-weaver-theme');
+      if (savedTheme) {
+        setTheme(JSON.parse(savedTheme));
+      }
+    } catch (error) {
+      console.error("Could not load theme from localStorage", error);
+    }
+    setIsLoaded(true)
+  }, [])
+
+  useEffect(() => {
+    if (isLoaded) {
+      try {
+        localStorage.setItem('page-weaver-theme', JSON.stringify(theme));
+      } catch (error) {
+        console.error("Could not save theme to localStorage", error);
+      }
+    }
+  }, [theme, isLoaded])
   
   return (
     <ThemeContext.Provider value={{ theme, setTheme }}>
