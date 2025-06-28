@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import { ThemeProvider } from '@/context/ThemeContext';
+import { NavigationProvider } from '@/context/NavigationContext';
 
 export const metadata: Metadata = {
   title: 'Page Weaver',
@@ -22,8 +23,10 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <ThemeProvider>
-          {children}
-          <Toaster />
+          <NavigationProvider>
+            {children}
+            <Toaster />
+          </NavigationProvider>
         </ThemeProvider>
       </body>
     </html>

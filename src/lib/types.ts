@@ -31,3 +31,10 @@ export interface Block {
   bgImage?: string | null; // Data URI for image background
   bgVideo?: string | null; // Data URI for video background
 }
+
+export interface MenuItem {
+  id: string;
+  name: string;
+  path: string;
+  subItems: MenuItem[];
+}

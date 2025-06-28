@@ -36,7 +36,10 @@ export function ImageElement({ element, onUpdate, onDelete }: ImageElementProps)
 
   return (
     <div className="relative group/image p-1 w-full h-full">
-      <div className="absolute top-0 right-0 -mt-8 hidden group-hover/image:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30">
+      <div 
+        className="absolute top-0 right-0 -mt-8 hidden group-hover/image:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
+        onMouseDown={(e) => e.stopPropagation()}
+      >
         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleUploadClick}>
           <Upload className="h-4 w-4" />
         </Button>
@@ -58,6 +61,7 @@ export function ImageElement({ element, onUpdate, onDelete }: ImageElementProps)
           isPlaceholder && "cursor-pointer hover:bg-muted/50 flex items-center justify-center bg-muted/20 placeholder-clickable"
         )}
         onClick={isPlaceholder ? handleUploadClick : undefined}
+        onMouseDown={(e) => { if(isPlaceholder) e.stopPropagation() }}
       >
         <Image
           src={src}

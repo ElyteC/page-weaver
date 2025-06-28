@@ -1,6 +1,6 @@
 "use client"
 
-import { useContext } from 'react'
+import { useContext, useState } from 'react'
 import {
   Sheet,
   SheetContent,
@@ -14,11 +14,77 @@ import { Slider } from '@/components/ui/slider'
 import { Button } from '@/components/ui/button'
 import { ThemeContext } from '@/context/ThemeContext'
 import { Separator } from '@/components/ui/separator'
+import { NavigationContext } from '@/context/NavigationContext'
+import { Plus, Trash2 } from 'lucide-react'
 
-interface SettingsPanelProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-}
+const NavigationSettings = () => {
+  const navContext = useContext(NavigationContext);
+  if (!navContext) {
+    throw new Error("NavigationSettings must be used within a NavigationProvider");
+  }
+
+  const { menuItems, addMenuItem, updateMenuItem, deleteMenuItem, addSubItem } = navContext;
+  const [newItemName, setNewItemName] = useState("");
+
+  const handleAddMenuItem = () => {
+    if (newItemName.trim()) {
+      addMenuItem(newItemName.trim());
+      setNewItemName("");
+    }
+  };
+
+  return (
+    <div className="grid grid-cols-1 gap-4">
+      <h4 className="font-semibold">Navigation Menu</h4>
+      <div className="space-y-4">
+        {menuItems.map((item, index) => (
+          <div key={item.id} className="p-2 border rounded-md">
+            <div className="flex items-center gap-2">
+              <Input
+                value={item.name}
+                onChange={(e) => updateMenuItem(item.id, { name: e.target.value })}
+                className="h-9"
+              />
+              <Button size="icon" variant="ghost" onClick={() => deleteMenuItem(item.id)} className="text-destructive h-9 w-9">
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+            <div className="pl-4 mt-2 space-y-2">
+              {item.subItems.map((subItem) => (
+                <div key={subItem.id} className="flex items-center gap-2">
+                   <Input
+                    value={subItem.name}
+                    onChange={(e) => updateMenuItem(subItem.id, { name: e.target.value })}
+                    className="h-8 text-sm"
+                  />
+                  <Button size="icon" variant="ghost" onClick={() => deleteMenuItem(subItem.id)} className="text-destructive h-8 w-8">
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              ))}
+              <Button size="sm" variant="outline" onClick={() => {
+                const subItemName = prompt("Enter sub-item name:");
+                if (subItemName) addSubItem(item.id, subItemName);
+              }}>
+                <Plus className="h-4 w-4 mr-2" /> Add Sub-item
+              </Button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center gap-2">
+        <Input
+          placeholder="New menu item..."
+          value={newItemName}
+          onChange={(e) => setNewItemName(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && handleAddMenuItem()}
+        />
+        <Button onClick={handleAddMenuItem}>Add Item</Button>
+      </div>
+    </div>
+  );
+};
+
 
 export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps) {
   const context = useContext(ThemeContext)
@@ -61,14 +127,16 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-[350px] sm:w-[400px]">
+      <SheetContent className="w-[350px] sm:w-[400px] overflow-y-auto">
         <SheetHeader>
-          <SheetTitle>Global Styles</SheetTitle>
+          <SheetTitle>Global Settings</SheetTitle>
           <SheetDescription>
             Customize the look and feel of your page.
           </SheetDescription>
         </SheetHeader>
         <div className="grid gap-6 py-6">
+          <NavigationSettings />
+          <Separator />
           <div className="grid grid-cols-1 gap-4">
             <h4 className="font-semibold">Colors</h4>
             <div className="grid grid-cols-1 items-center gap-2">
