@@ -21,7 +21,7 @@ const Header = () => {
     <>
       <header 
         className="sticky top-0 z-50 w-full border-b bg-card/80 backdrop-blur-sm"
-        style={{ backgroundColor: theme.headerBg }}
+        style={{ backgroundColor: theme.headerBg || undefined }}
       >
         <div className="container flex h-16 items-center justify-between px-4">
           <Link href="/" className="flex items-center gap-2">

@@ -68,7 +68,7 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdateEleme
   return (
     <div 
       className="relative group/block bg-card p-4 md:p-8 my-8 border rounded-lg shadow-sm transition-shadow hover:shadow-md"
-      style={{ backgroundColor: theme.blockBg }}
+      style={{ backgroundColor: theme.blockBg || undefined }}
     >
       <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover/block:opacity-100 transition-opacity z-20">
         <Button variant="ghost" size="icon" onClick={() => onClone(id)} className="h-8 w-8">

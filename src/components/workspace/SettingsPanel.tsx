@@ -54,7 +54,7 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
         <SheetHeader>
           <SheetTitle>Global Styles</SheetTitle>
           <SheetDescription>
-            Customize the look and feel of your page. Colors should be in HSL format (e.g., `hsl(210 40% 98%)`).
+            Customize the look and feel of your page.
           </SheetDescription>
         </SheetHeader>
         <div className="grid gap-6 py-6">
@@ -62,26 +62,32 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
             <h4 className="font-semibold">Colors</h4>
             <div className="grid grid-cols-1 items-center gap-2">
               <Label htmlFor="header-bg">Header Background</Label>
-              <Input
+              <input
+                type="color"
                 id="header-bg"
-                value={theme.headerBg}
+                value={theme.headerBg || '#ffffff'}
                 onChange={(e) => handleColorChange('headerBg', e.target.value)}
+                className="w-full h-10 p-1 border border-input rounded-md cursor-pointer bg-card"
               />
             </div>
             <div className="grid grid-cols-1 items-center gap-2">
               <Label htmlFor="footer-bg">Footer Background</Label>
-              <Input
+               <input
+                type="color"
                 id="footer-bg"
-                value={theme.footerBg}
+                value={theme.footerBg || '#ffffff'}
                 onChange={(e) => handleColorChange('footerBg', e.target.value)}
+                className="w-full h-10 p-1 border border-input rounded-md cursor-pointer bg-card"
               />
             </div>
             <div className="grid grid-cols-1 items-center gap-2">
               <Label htmlFor="block-bg">Block Background</Label>
-              <Input
+               <input
+                type="color"
                 id="block-bg"
-                value={theme.blockBg}
+                value={theme.blockBg || '#ffffff'}
                 onChange={(e) => handleColorChange('blockBg', e.target.value)}
+                className="w-full h-10 p-1 border border-input rounded-md cursor-pointer bg-card"
               />
             </div>
           </div>
@@ -98,7 +104,7 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
               <Slider
                 id="opacity-slider"
                 defaultValue={[theme.pageOpacity]}
-                min={0.1}
+                min={0}
                 max={1}
                 step={0.05}
                 onValueChange={handleOpacityChange}
