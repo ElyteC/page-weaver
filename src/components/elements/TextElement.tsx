@@ -26,7 +26,6 @@ export function TextElement({ element, onUpdate, onDelete }: TextElementProps) {
     <div className="relative group/text p-1 w-full h-full">
        <div 
         className="absolute top-0 right-0 -mt-8 hidden group-hover/text:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
-        onMouseDown={(e) => e.stopPropagation()}
       >
         <Button variant={fontWeight === 'bold' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-7" onClick={() => toggleStyle('fontWeight', 'bold', 'normal')}>
           <Bold className="h-4 w-4" />
@@ -52,7 +51,6 @@ export function TextElement({ element, onUpdate, onDelete }: TextElementProps) {
       <Textarea
         value={content}
         onChange={(e) => onUpdate(id, { content: e.target.value })}
-        onMouseDown={(e) => e.stopPropagation()}
         placeholder="Type something..."
         className={cn(
           "w-full h-full bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0 p-2 text-base resize-none",

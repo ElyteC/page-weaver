@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
+import { usePathname } from 'next/navigation'
 import { useToast } from "@/hooks/use-toast"
 import type { Block as BlockType, Element as ElementType } from "@/lib/types"
 import BlockComponent from "./Block"
@@ -9,34 +10,53 @@ import { PlusCircle } from "lucide-react"
 
 const generateId = () => `id-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`
 
+const defaultBlock: BlockType = { 
+  id: generateId(), 
+  elements: [], 
+  minHeight: 400,
+  width: 100,
+  opacity: 1,
+  bgImage: null,
+  bgVideo: null
+}
+
 export default function Workspace() {
   const [blocks, setBlocks] = useState<BlockType[]>([])
   const [isClient, setIsClient] = useState(false)
   const { toast } = useToast()
+  const pathname = usePathname()
+
+  const getStorageKey = useCallback(() => `page-weaver-blocks-${pathname || '/'}`, [pathname]);
 
   useEffect(() => {
     setIsClient(true)
-    // Initialize with one block
-    setBlocks([{ 
-      id: generateId(), 
-      elements: [], 
-      minHeight: 400,
-      width: 100,
-      opacity: 1,
-      bgImage: null,
-      bgVideo: null
-    }])
-  }, [])
+    try {
+      const savedBlocks = localStorage.getItem(getStorageKey());
+      if (savedBlocks) {
+        setBlocks(JSON.parse(savedBlocks));
+      } else {
+        setBlocks([defaultBlock]);
+      }
+    } catch (error) {
+      console.error("Failed to load blocks from localStorage", error);
+      setBlocks([defaultBlock]);
+    }
+  }, [pathname, getStorageKey])
+
+  useEffect(() => {
+    if (isClient) {
+      try {
+        localStorage.setItem(getStorageKey(), JSON.stringify(blocks));
+      } catch (error) {
+        console.error("Failed to save blocks to localStorage", error);
+      }
+    }
+  }, [blocks, isClient, getStorageKey]);
 
   const addBlock = useCallback(() => {
     setBlocks((prevBlocks) => [...prevBlocks, { 
+      ...defaultBlock,
       id: generateId(),
-      elements: [],
-      minHeight: 400,
-      width: 100,
-      opacity: 1,
-      bgImage: null,
-      bgVideo: null
     }])
     toast({
       title: "Block Added",

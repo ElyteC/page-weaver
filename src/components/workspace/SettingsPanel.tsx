@@ -16,6 +16,13 @@ import { ThemeContext } from '@/context/ThemeContext'
 import { Separator } from '@/components/ui/separator'
 import { NavigationContext } from '@/context/NavigationContext'
 import { Plus, Trash2 } from 'lucide-react'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+
+interface SettingsPanelProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
 
 const NavigationSettings = () => {
   const navContext = useContext(NavigationContext);
@@ -36,50 +43,65 @@ const NavigationSettings = () => {
   return (
     <div className="grid grid-cols-1 gap-4">
       <h4 className="font-semibold">Navigation Menu</h4>
-      <div className="space-y-4">
-        {menuItems.map((item, index) => (
-          <div key={item.id} className="p-2 border rounded-md">
-            <div className="flex items-center gap-2">
-              <Input
-                value={item.name}
-                onChange={(e) => updateMenuItem(item.id, { name: e.target.value })}
-                className="h-9"
-              />
-              <Button size="icon" variant="ghost" onClick={() => deleteMenuItem(item.id)} className="text-destructive h-9 w-9">
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
-            <div className="pl-4 mt-2 space-y-2">
-              {item.subItems.map((subItem) => (
-                <div key={subItem.id} className="flex items-center gap-2">
-                   <Input
-                    value={subItem.name}
-                    onChange={(e) => updateMenuItem(subItem.id, { name: e.target.value })}
-                    className="h-8 text-sm"
+      
+      <Accordion type="multiple" className="w-full">
+        {menuItems.map((item) => (
+          <AccordionItem value={item.id} key={item.id}>
+            <AccordionTrigger>
+              <span className="flex-1 text-left font-medium">{item.name}</span>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="space-y-4 pl-2 pt-2">
+                <div className="flex items-center gap-2">
+                  <Input
+                    placeholder="Rename category..."
+                    value={item.name}
+                    onChange={(e) => updateMenuItem(item.id, { name: e.target.value })}
+                    className="h-9"
                   />
-                  <Button size="icon" variant="ghost" onClick={() => deleteMenuItem(subItem.id)} className="text-destructive h-8 w-8">
+                  <Button size="icon" variant="ghost" onClick={() => deleteMenuItem(item.id)} className="text-destructive h-9 w-9 flex-shrink-0">
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
-              ))}
-              <Button size="sm" variant="outline" onClick={() => {
-                const subItemName = prompt("Enter sub-item name:");
-                if (subItemName) addSubItem(item.id, subItemName);
-              }}>
-                <Plus className="h-4 w-4 mr-2" /> Add Sub-item
-              </Button>
-            </div>
-          </div>
+                
+                <Separator />
+
+                <h5 className="font-medium text-sm text-muted-foreground pt-2">Sub-items</h5>
+                <div className="space-y-2">
+                  {item.subItems.map((subItem) => (
+                    <div key={subItem.id} className="flex items-center gap-2">
+                      <Input
+                        value={subItem.name}
+                        onChange={(e) => updateMenuItem(subItem.id, { name: e.target.value })}
+                        className="h-8 text-sm"
+                      />
+                      <Button size="icon" variant="ghost" onClick={() => deleteMenuItem(subItem.id)} className="text-destructive h-8 w-8 flex-shrink-0">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+
+                <Button size="sm" variant="outline" className="w-full" onClick={() => {
+                  const subItemName = prompt("Enter sub-item name:");
+                  if (subItemName) addSubItem(item.id, subItemName);
+                }}>
+                  <Plus className="h-4 w-4 mr-2" /> Add Sub-item
+                </Button>
+              </div>
+            </AccordionContent>
+          </AccordionItem>
         ))}
-      </div>
-      <div className="flex items-center gap-2">
+      </Accordion>
+
+      <div className="flex items-center gap-2 pt-4">
         <Input
-          placeholder="New menu item..."
+          placeholder="New menu category..."
           value={newItemName}
           onChange={(e) => setNewItemName(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleAddMenuItem()}
         />
-        <Button onClick={handleAddMenuItem}>Add Item</Button>
+        <Button onClick={handleAddMenuItem}>Add Category</Button>
       </div>
     </div>
   );

@@ -20,7 +20,6 @@ export function GridElement({ element, onUpdate, onDelete }: GridElementProps) {
     <div className="relative group/grid p-1 w-full h-full">
       <div 
         className="absolute top-0 right-0 -mt-8 hidden group-hover/grid:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-10"
-        onMouseDown={(e) => e.stopPropagation()}
       >
         <span className="text-xs text-muted-foreground px-2">Columns</span>
         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleColumnCountChange(-1)} disabled={columns <= 1}>
