@@ -1,7 +1,7 @@
 "use client"
 
 import { useContext, useState, useCallback, useEffect } from "react"
-import { DragDropContext, Draggable, type DropResult } from "react-beautiful-dnd"
+import { DragDropContext, Draggable, Droppable, type DropResult } from "@hello-pangea/dnd"
 import type { Block, Element, ElementType } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Copy, Trash2, GripVertical, Settings2 } from "lucide-react"
@@ -15,7 +15,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Slider } from "@/components/ui/slider"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
-import { StrictModeDroppable } from "./StrictModeDroppable"
 
 interface BlockProps {
   block: Block
@@ -210,7 +209,7 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
         <ContextMenu onSelect={addElement}>
           <div>
             <DragDropContext onDragEnd={onDragEnd}>
-              <StrictModeDroppable droppableId={id}>
+              <Droppable droppableId={id}>
                 {(provided) => (
                   <div
                     {...provided.droppableProps}
@@ -242,7 +241,7 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
                     {provided.placeholder}
                   </div>
                 )}
-              </StrictModeDroppable>
+              </Droppable>
             </DragDropContext>
           </div>
         </ContextMenu>
