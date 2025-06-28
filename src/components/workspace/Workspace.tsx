@@ -16,12 +16,28 @@ export default function Workspace() {
 
   useEffect(() => {
     setIsClient(true)
-    // Initialize with one block with a default height
-    setBlocks([{ id: generateId(), elements: [], minHeight: 400 }])
+    // Initialize with one block
+    setBlocks([{ 
+      id: generateId(), 
+      elements: [], 
+      minHeight: 400,
+      width: 100,
+      opacity: 1,
+      bgImage: null,
+      bgVideo: null
+    }])
   }, [])
 
   const addBlock = useCallback(() => {
-    setBlocks((prevBlocks) => [...prevBlocks, { id: generateId(), elements: [], minHeight: 400 }])
+    setBlocks((prevBlocks) => [...prevBlocks, { 
+      id: generateId(),
+      elements: [],
+      minHeight: 400,
+      width: 100,
+      opacity: 1,
+      bgImage: null,
+      bgVideo: null
+    }])
     toast({
       title: "Block Added",
       description: "A new empty block has been added to your page.",

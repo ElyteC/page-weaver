@@ -37,16 +37,23 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
     setTheme(prev => ({ ...prev, pageOpacity: value[0] }))
   }
 
-  const handleWidthChange = (value: number[]) => {
-    setTheme(prev => ({ ...prev, pageWidth: value[0] }))
-  }
-
-  const handleSkinUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageSkinUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (file) {
       const reader = new FileReader()
       reader.onload = (e) => {
-        setTheme(prev => ({ ...prev, pageSkin: e.target?.result as string }))
+        setTheme(prev => ({ ...prev, pageSkin: e.target?.result as string, pageVideoSkin: null }))
+      }
+      reader.readAsDataURL(file)
+    }
+  }
+  
+  const handleVideoSkinUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (file) {
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        setTheme(prev => ({ ...prev, pageVideoSkin: e.target?.result as string, pageSkin: null }))
       }
       reader.readAsDataURL(file)
     }
@@ -85,7 +92,7 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
               />
             </div>
             <div className="grid grid-cols-1 items-center gap-2">
-              <Label htmlFor="block-bg">Block Background</Label>
+              <Label htmlFor="block-bg">Default Block Background</Label>
                <input
                 type="color"
                 id="block-bg"
@@ -99,9 +106,14 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
           <div className="grid grid-cols-1 gap-4">
             <h4 className="font-semibold">Page Skin & Opacity</h4>
             <div className="grid grid-cols-1 items-center gap-2">
-                <Label htmlFor="skin-upload">Upload Skin</Label>
-                <Input id="skin-upload" type="file" accept="image/*" onChange={handleSkinUpload} />
-                {theme.pageSkin && <Button variant="outline" size="sm" onClick={() => setTheme(t => ({...t, pageSkin: null}))}>Remove Skin</Button>}
+                <Label htmlFor="skin-upload">Upload Image Skin</Label>
+                <Input id="skin-upload" type="file" accept="image/*" onChange={handleImageSkinUpload} />
+                {theme.pageSkin && <Button variant="outline" size="sm" onClick={() => setTheme(t => ({...t, pageSkin: null}))}>Remove Image Skin</Button>}
+            </div>
+             <div className="grid grid-cols-1 items-center gap-2">
+                <Label htmlFor="video-skin-upload">Upload Video Skin</Label>
+                <Input id="video-skin-upload" type="file" accept="video/*" onChange={handleVideoSkinUpload} />
+                {theme.pageVideoSkin && <Button variant="outline" size="sm" onClick={() => setTheme(t => ({...t, pageVideoSkin: null}))}>Remove Video Skin</Button>}
             </div>
             <div className="grid grid-cols-1 items-center gap-2">
               <Label htmlFor="opacity-slider">Page Background Opacity</Label>
@@ -114,22 +126,6 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
                 onValueChange={handleOpacityChange}
               />
               <span className="text-sm text-muted-foreground text-center">{Math.round(theme.pageOpacity * 100)}%</span>
-            </div>
-          </div>
-          <Separator />
-          <div className="grid grid-cols-1 gap-4">
-            <h4 className="font-semibold">Page Layout</h4>
-            <div className="grid grid-cols-1 items-center gap-2">
-              <Label htmlFor="width-slider">Content Width</Label>
-              <Slider
-                id="width-slider"
-                defaultValue={[theme.pageWidth]}
-                min={50}
-                max={100}
-                step={1}
-                onValueChange={handleWidthChange}
-              />
-              <span className="text-sm text-muted-foreground text-center">{theme.pageWidth}%</span>
             </div>
           </div>
         </div>

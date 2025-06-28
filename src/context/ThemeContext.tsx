@@ -8,7 +8,7 @@ interface Theme {
   blockBg: string | null;
   pageOpacity: number;
   pageSkin: string | null;
-  pageWidth: number;
+  pageVideoSkin: string | null;
 }
 
 interface ThemeContextProps {
@@ -22,7 +22,7 @@ const defaultTheme: Theme = {
   blockBg: null,
   pageOpacity: 1,
   pageSkin: null,
-  pageWidth: 100,
+  pageVideoSkin: null,
 }
 
 export const ThemeContext = createContext<ThemeContextProps | undefined>(undefined)
@@ -32,16 +32,31 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   
   return (
     <ThemeContext.Provider value={{ theme, setTheme }}>
-      <div
-        className="fixed inset-0 z-[-1] bg-background"
-        style={{
-          backgroundImage: theme.pageSkin ? `url(${theme.pageSkin})` : undefined,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          backgroundAttachment: 'fixed',
-          opacity: theme.pageOpacity,
-        }}
-      />
+      <div className="fixed inset-0 z-[-2] bg-background" />
+      <div 
+        className="fixed inset-0 z-[-1]" 
+        style={{ opacity: theme.pageOpacity }}
+      >
+        {theme.pageSkin && (
+          <div
+            className="absolute inset-0 bg-cover bg-center"
+            style={{
+              backgroundImage: `url(${theme.pageSkin})`,
+            }}
+          />
+        )}
+        {theme.pageVideoSkin && (
+          <video
+            key={theme.pageVideoSkin}
+            autoPlay
+            loop
+            muted
+            playsInline
+            src={theme.pageVideoSkin}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+        )}
+      </div>
       {children}
     </ThemeContext.Provider>
   )

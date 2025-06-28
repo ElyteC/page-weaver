@@ -4,13 +4,17 @@ import { useContext, useState, useCallback, useEffect } from "react"
 import { DragDropContext, Droppable, Draggable, type DropResult } from "react-beautiful-dnd"
 import type { Block, Element, ElementType } from "@/lib/types"
 import { Button } from "@/components/ui/button"
-import { Copy, Trash2, GripVertical } from "lucide-react"
+import { Copy, Trash2, GripVertical, Settings2 } from "lucide-react"
 import { ContextMenu } from "@/components/ui/ContextMenu"
 import { TextElement } from "../elements/TextElement"
 import { ImageElement } from "../elements/ImageElement"
 import { VideoElement } from "../elements/VideoElement"
 import { GridElement } from "../elements/GridElement"
 import { ThemeContext } from "@/context/ThemeContext"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Slider } from "@/components/ui/slider"
+import { Label } from "@/components/ui/label"
+import { Input } from "@/components/ui/input"
 
 interface BlockProps {
   block: Block
@@ -22,7 +26,7 @@ interface BlockProps {
 }
 
 export default function BlockComponent({ block, onClone, onDelete, onUpdate, onUpdateElements, generateId }: BlockProps) {
-  const { id, elements, minHeight = 400 } = block
+  const { id, elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null } = block
   const themeContext = useContext(ThemeContext)
   const [isResizing, setIsResizing] = useState(false)
 
@@ -94,6 +98,28 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
     }
   }, [isResizing, handleResizeMouseMove, handleResizeMouseUp])
 
+  const handleBgImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (file) {
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        onUpdate(id, { bgImage: e.target?.result as string, bgVideo: null })
+      }
+      reader.readAsDataURL(file)
+    }
+  }
+
+  const handleBgVideoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (file) {
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        onUpdate(id, { bgVideo: e.target?.result as string, bgImage: null })
+      }
+      reader.readAsDataURL(file)
+    }
+  }
+
   const renderElement = (element: Element) => {
     switch (element.type) {
       case 'text':
@@ -111,10 +137,63 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
 
   return (
     <div 
-      className="relative group/block bg-card my-4 border-y"
-      style={{ backgroundColor: theme.blockBg || undefined }}
+      className="relative group/block my-4 border-y overflow-hidden"
+      style={{ backgroundColor: (bgImage || bgVideo) ? 'transparent' : (theme.blockBg || 'hsl(var(--card))') }}
     >
+      {bgImage && (
+        <div className="absolute inset-0 z-0 bg-cover bg-center" style={{ backgroundImage: `url(${bgImage})`, opacity: opacity }} />
+      )}
+      {bgVideo && (
+        <video
+          key={bgVideo}
+          autoPlay
+          loop
+          muted
+          playsInline
+          src={bgVideo}
+          className="absolute inset-0 z-0 w-full h-full object-cover"
+          style={{ opacity: opacity }}
+        />
+      )}
+
       <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover/block:opacity-100 transition-opacity z-40">
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-8 w-8">
+              <Settings2 className="h-4 w-4" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-80">
+            <div className="grid gap-4">
+              <div className="space-y-2">
+                <h4 className="font-medium leading-none">Block Settings</h4>
+                <p className="text-sm text-muted-foreground">Customize this block's appearance.</p>
+              </div>
+              <div className="grid gap-4">
+                <div className="grid grid-cols-1 items-center gap-2">
+                  <Label>Content Width</Label>
+                  <Slider defaultValue={[width]} min={50} max={100} step={1} onValueChange={(v) => onUpdate(id, { width: v[0] })} />
+                  <span className="text-sm text-muted-foreground text-center">{width}%</span>
+                </div>
+                <div className="grid grid-cols-1 items-center gap-2">
+                  <Label>Background Opacity</Label>
+                  <Slider defaultValue={[opacity]} min={0} max={1} step={0.05} onValueChange={(v) => onUpdate(id, { opacity: v[0] })} />
+                  <span className="text-sm text-muted-foreground text-center">{Math.round(opacity * 100)}%</span>
+                </div>
+                <div className="grid grid-cols-1 items-center gap-2">
+                  <Label>Background Image</Label>
+                  <Input type="file" accept="image/*" className="h-9" onChange={handleBgImageUpload} />
+                  {bgImage && <Button variant="outline" size="sm" onClick={() => onUpdate(id, { bgImage: null })}>Remove Image</Button>}
+                </div>
+                <div className="grid grid-cols-1 items-center gap-2">
+                  <Label>Background Video</Label>
+                  <Input type="file" accept="video/*" className="h-9" onChange={handleBgVideoUpload} />
+                  {bgVideo && <Button variant="outline" size="sm" onClick={() => onUpdate(id, { bgVideo: null })}>Remove Video</Button>}
+                </div>
+              </div>
+            </div>
+          </PopoverContent>
+        </Popover>
         <Button variant="ghost" size="icon" onClick={() => onClone(id)} className="h-8 w-8">
           <Copy className="h-4 w-4" />
         </Button>
@@ -124,8 +203,8 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
       </div>
 
       <div 
-        className="mx-auto px-4 md:px-8" 
-        style={{ maxWidth: `${theme.pageWidth}%` }}
+        className="relative z-10 mx-auto px-4 md:px-8" 
+        style={{ maxWidth: `${width}%` }}
       >
         <ContextMenu onSelect={addElement}>
           <div>
