@@ -12,9 +12,11 @@ export interface Element {
     textAlign?: 'left' | 'center' | 'right';
   };
   columns?: number;
+  width?: number; // As a percentage
 }
 
 export interface Block {
   id: string;
   elements: Element[];
+  minHeight?: number; // In pixels
 }

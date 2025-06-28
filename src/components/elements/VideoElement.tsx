@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button"
 import type { Element } from "@/lib/types"
-import { Link, Trash2, Video } from "lucide-react"
+import { Link, Trash2, Video, ZoomIn, ZoomOut } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { useState } from "react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -14,7 +14,7 @@ interface VideoElementProps {
 }
 
 export function VideoElement({ element, onUpdate, onDelete }: VideoElementProps) {
-  const { id, url } = element
+  const { id, url, width = 100 } = element
   const [inputUrl, setInputUrl] = useState(url || "")
 
   const handleUrlChange = () => {
@@ -29,8 +29,13 @@ export function VideoElement({ element, onUpdate, onDelete }: VideoElementProps)
     onUpdate(id, { url: embedUrl })
   }
 
+  const handleWidthChange = (change: number) => {
+    const newWidth = Math.max(25, Math.min(100, (width || 100) + change))
+    onUpdate(id, { width: newWidth })
+  }
+
   return (
-    <div className="relative group p-1 w-full">
+    <div className="relative group p-1 w-full flex flex-col items-center">
       <div className="absolute top-0 right-0 -mt-8 hidden group-hover:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-10">
         <Popover>
           <PopoverTrigger asChild>
@@ -61,28 +66,41 @@ export function VideoElement({ element, onUpdate, onDelete }: VideoElementProps)
         </Popover>
 
         <div className="w-px h-5 bg-border mx-1" />
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleWidthChange(-25)} disabled={width <= 25}>
+          <ZoomOut className="h-4 w-4" />
+        </Button>
+        <span className="w-12 text-center text-xs font-medium">{width}%</span>
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleWidthChange(25)} disabled={width >= 100}>
+          <ZoomIn className="h-4 w-4" />
+        </Button>
+        <div className="w-px h-5 bg-border mx-1" />
         <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => onDelete(id)}>
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>
-      {url ? (
-        <div className="w-full aspect-video rounded-lg overflow-hidden border">
-            <iframe
-                className="w-full h-full"
-                src={url}
-                title="Video player"
-                frameBorder="0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-            ></iframe>
-        </div>
-      ) : (
-        <div className="w-full aspect-video bg-muted rounded-lg flex flex-col items-center justify-center border">
-          <Video className="h-12 w-12 text-muted-foreground" />
-          <p className="mt-2 text-sm text-muted-foreground">Video Placeholder</p>
-          <p className="text-xs text-muted-foreground">Click the link icon to add a URL</p>
-        </div>
-      )}
+      <div 
+        className="w-full"
+        style={{ maxWidth: `${width}%` }}
+      >
+        {url ? (
+          <div className="w-full aspect-video rounded-lg overflow-hidden border">
+              <iframe
+                  className="w-full h-full"
+                  src={url}
+                  title="Video player"
+                  frameBorder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+              ></iframe>
+          </div>
+        ) : (
+          <div className="w-full aspect-video bg-muted rounded-lg flex flex-col items-center justify-center border">
+            <Video className="h-12 w-12 text-muted-foreground" />
+            <p className="mt-2 text-sm text-muted-foreground">Video Placeholder</p>
+            <p className="text-xs text-muted-foreground">Click the link icon to add a URL</p>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

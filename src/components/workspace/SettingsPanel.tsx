@@ -37,6 +37,10 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
     setTheme(prev => ({ ...prev, pageOpacity: value[0] }))
   }
 
+  const handleWidthChange = (value: number[]) => {
+    setTheme(prev => ({ ...prev, pageWidth: value[0] }))
+  }
+
   const handleSkinUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (file) {
@@ -100,7 +104,7 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
                 {theme.pageSkin && <Button variant="outline" size="sm" onClick={() => setTheme(t => ({...t, pageSkin: null}))}>Remove Skin</Button>}
             </div>
             <div className="grid grid-cols-1 items-center gap-2">
-              <Label htmlFor="opacity-slider">Page Opacity</Label>
+              <Label htmlFor="opacity-slider">Page Background Opacity</Label>
               <Slider
                 id="opacity-slider"
                 defaultValue={[theme.pageOpacity]}
@@ -110,6 +114,22 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
                 onValueChange={handleOpacityChange}
               />
               <span className="text-sm text-muted-foreground text-center">{Math.round(theme.pageOpacity * 100)}%</span>
+            </div>
+          </div>
+          <Separator />
+          <div className="grid grid-cols-1 gap-4">
+            <h4 className="font-semibold">Page Layout</h4>
+            <div className="grid grid-cols-1 items-center gap-2">
+              <Label htmlFor="width-slider">Content Width</Label>
+              <Slider
+                id="width-slider"
+                defaultValue={[theme.pageWidth]}
+                min={50}
+                max={100}
+                step={1}
+                onValueChange={handleWidthChange}
+              />
+              <span className="text-sm text-muted-foreground text-center">{theme.pageWidth}%</span>
             </div>
           </div>
         </div>

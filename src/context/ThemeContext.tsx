@@ -8,6 +8,7 @@ interface Theme {
   blockBg: string | null;
   pageOpacity: number;
   pageSkin: string | null;
+  pageWidth: number;
 }
 
 interface ThemeContextProps {
@@ -21,6 +22,7 @@ const defaultTheme: Theme = {
   blockBg: null,
   pageOpacity: 1,
   pageSkin: null,
+  pageWidth: 100,
 }
 
 export const ThemeContext = createContext<ThemeContextProps | undefined>(undefined)

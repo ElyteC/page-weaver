@@ -16,11 +16,12 @@ export default function Workspace() {
 
   useEffect(() => {
     setIsClient(true)
-    setBlocks([{ id: generateId(), elements: [] }])
+    // Initialize with one block with a default height
+    setBlocks([{ id: generateId(), elements: [], minHeight: 400 }])
   }, [])
 
   const addBlock = useCallback(() => {
-    setBlocks((prevBlocks) => [...prevBlocks, { id: generateId(), elements: [] }])
+    setBlocks((prevBlocks) => [...prevBlocks, { id: generateId(), elements: [], minHeight: 400 }])
     toast({
       title: "Block Added",
       description: "A new empty block has been added to your page.",
@@ -64,6 +65,10 @@ export default function Workspace() {
     })
   }, [blocks.length, toast])
 
+  const updateBlock = useCallback((blockId: string, newProps: Partial<BlockType>) => {
+    setBlocks(prevBlocks => prevBlocks.map(b => b.id === blockId ? { ...b, ...newProps } : b));
+  }, []);
+
   const updateBlockElements = useCallback((blockId: string, elements: ElementType[]) => {
     setBlocks((prevBlocks) =>
       prevBlocks.map((b) => (b.id === blockId ? { ...b, elements } : b))
@@ -86,11 +91,12 @@ export default function Workspace() {
           block={block}
           onClone={cloneBlock}
           onDelete={deleteBlock}
+          onUpdate={updateBlock}
           onUpdateElements={updateBlockElements}
           generateId={generateId}
         />
       ))}
-      <div className="flex justify-center mt-8">
+      <div className="flex justify-center my-8">
         <Button onClick={addBlock} variant="outline" className="py-6 px-8 rounded-full border-dashed border-2 text-muted-foreground hover:bg-accent hover:text-accent-foreground hover:border-solid">
           <PlusCircle className="mr-2 h-5 w-5" />
           Add New Block
