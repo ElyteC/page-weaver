@@ -3,8 +3,9 @@
 import Image from 'next/image'
 import { Button } from "@/components/ui/button"
 import type { Element } from "@/lib/types"
-import { Upload, Trash2, ZoomIn, ZoomOut } from "lucide-react"
+import { Upload, Trash2 } from "lucide-react"
 import { useRef } from 'react'
+import { cn } from '@/lib/utils'
 
 interface ImageElementProps {
   element: Element
@@ -13,8 +14,9 @@ interface ImageElementProps {
 }
 
 export function ImageElement({ element, onUpdate, onDelete }: ImageElementProps) {
-  const { id, src = "https://placehold.co/800x400.png", width = 50 } = element
+  const { id, src = "https://placehold.co/800x400.png" } = element
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const isPlaceholder = src.startsWith("https://placehold.co");
 
   const handleUploadClick = () => {
     fileInputRef.current?.click()
@@ -32,13 +34,8 @@ export function ImageElement({ element, onUpdate, onDelete }: ImageElementProps)
     }
   }
 
-  const handleWidthChange = (change: number) => {
-    const newWidth = Math.max(10, Math.min(100, (width || 50) + change))
-    onUpdate(id, { width: newWidth })
-  }
-
   return (
-    <div className="relative group p-1 w-full">
+    <div className="relative group p-1 w-full h-full">
       <div className="absolute top-0 right-0 -mt-8 hidden group-hover:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-10">
         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleUploadClick}>
           <Upload className="h-4 w-4" />
@@ -51,25 +48,23 @@ export function ImageElement({ element, onUpdate, onDelete }: ImageElementProps)
           accept="image/*"
         />
         <div className="w-px h-5 bg-border mx-1" />
-        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleWidthChange(-10)} disabled={width <= 10}>
-          <ZoomOut className="h-4 w-4" />
-        </Button>
-        <span className="w-12 text-center text-xs font-medium">{width}%</span>
-        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleWidthChange(10)} disabled={width >= 100}>
-          <ZoomIn className="h-4 w-4" />
-        </Button>
-        <div className="w-px h-5 bg-border mx-1" />
         <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => onDelete(id)}>
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>
-      <div className="overflow-hidden rounded-lg border w-full">
+      <div 
+        className={cn(
+          "overflow-hidden rounded-lg border w-full h-full",
+          isPlaceholder && "cursor-pointer hover:bg-muted/50 flex items-center justify-center bg-muted/20"
+        )}
+        onClick={isPlaceholder ? handleUploadClick : undefined}
+      >
         <Image
           src={src}
-          alt={src === "https://placehold.co/800x400.png" ? "Placeholder" : "Uploaded image"}
+          alt={isPlaceholder ? "Placeholder" : "Uploaded image"}
           width={800}
           height={400}
-          className="w-full h-auto object-cover"
+          className="w-full h-full object-cover"
           data-ai-hint="website design"
         />
       </div>

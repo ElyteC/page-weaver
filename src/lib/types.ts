@@ -7,6 +7,10 @@ export interface Element {
     x: number;
     y: number;
   };
+  size: { // As percentages
+    width: number;
+    height: number;
+  };
   content?: string;
   src?: string; // For images and uploaded videos
   url?: string; // For video URLs
@@ -16,7 +20,6 @@ export interface Element {
     textAlign?: 'left' | 'center' | 'right';
   };
   columns?: number;
-  width?: number; // As a percentage of the container block
 }
 
 export interface Block {

@@ -42,11 +42,14 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
       id: generateId(), 
       type,
       position: { x: 10, y: 10 },
-      width: type === 'text' ? 30 : 50,
+      size: { width: 30, height: type === 'text' ? 15 : 25 },
     }
     if (type === 'text') {
       newElement.content = 'New text element'
       newElement.style = { textAlign: 'left', fontWeight: 'normal', fontStyle: 'normal' }
+    }
+    if (type === 'grid') {
+      newElement.size = { width: 80, height: 30 };
     }
     onUpdateElements(id, [...elements, newElement])
   }

@@ -1,7 +1,6 @@
-
 "use client"
 import type { Element } from '@/lib/types';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 
 interface DraggableElementProps {
   element: Element;
@@ -12,19 +11,31 @@ interface DraggableElementProps {
 
 export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onUpdate, containerRef, children }) => {
   const [isDragging, setIsDragging] = useState(false);
+  const [isResizing, setIsResizing] = useState(false);
+
   const elementRef = useRef<HTMLDivElement>(null);
-  
   const dragStartPos = useRef({ x: 0, y: 0 });
   const elementStartPos = useRef({ x: 0, y: 0 });
+  const elementStartSize = useRef({ width: 0, height: 0 });
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    // Only drag when the target is not an interactive element like a button or input
     const target = e.target as HTMLElement;
+
+    if (target.classList.contains('resize-handle')) {
+      e.preventDefault();
+      e.stopPropagation();
+      setIsResizing(true);
+      dragStartPos.current = { x: e.clientX, y: e.clientY };
+      if (elementRef.current) {
+        const { width, height } = elementRef.current.getBoundingClientRect();
+        elementStartSize.current = { width, height };
+      }
+      return;
+    }
+
     if (target.closest('button, input, textarea, a')) {
       return;
     }
-    
-    if (!containerRef.current || !elementRef.current) return;
     
     e.preventDefault();
     e.stopPropagation();
@@ -35,66 +46,80 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
   };
 
   const handleMouseMove = useCallback((e: MouseEvent) => {
-    if (!isDragging || !containerRef.current || !elementRef.current) return;
-    
-    e.preventDefault();
-    e.stopPropagation();
-
+    if (!containerRef.current) return;
     const containerRect = containerRef.current.getBoundingClientRect();
-    const elementRect = elementRef.current.getBoundingClientRect();
-
-    const dx = e.clientX - dragStartPos.current.x;
-    const dy = e.clientY - dragStartPos.current.y;
-
-    const newXPercent = elementStartPos.current.x + (dx / containerRect.width) * 100;
-    const newYPercent = elementStartPos.current.y + (dy / containerRect.height) * 100;
-
-    const elementWidthPercent = (elementRect.width / containerRect.width) * 100;
-    const elementHeightPercent = (elementRect.height / containerRect.height) * 100;
     
-    const clampedX = Math.max(0, Math.min(newXPercent, 100 - elementWidthPercent));
-    const clampedY = Math.max(0, Math.min(newYPercent, 100 - elementHeightPercent));
+    if (isResizing) {
+      const dx = e.clientX - dragStartPos.current.x;
+      const dy = e.clientY - dragStartPos.current.y;
+      
+      const newWidth = elementStartSize.current.width + dx;
+      const newHeight = elementStartSize.current.height + dy;
+      
+      const newWidthPercent = (newWidth / containerRect.width) * 100;
+      const newHeightPercent = (newHeight / containerRect.height) * 100;
 
-    onUpdate(element.id, { position: { x: clampedX, y: clampedY } });
-  }, [isDragging, element.id, onUpdate, containerRef]);
+      onUpdate(element.id, {
+        size: {
+          width: Math.max(5, newWidthPercent), // min width 5%
+          height: Math.max(5, newHeightPercent), // min height 5%
+        }
+      });
+    } else if (isDragging) {
+      const dx = e.clientX - dragStartPos.current.x;
+      const dy = e.clientY - dragStartPos.current.y;
 
+      const newXPercent = elementStartPos.current.x + (dx / containerRect.width) * 100;
+      const newYPercent = elementStartPos.current.y + (dy / containerRect.height) * 100;
+
+      const elementWidthPercent = element.size.width;
+      const elementHeightPercent = element.size.height;
+      
+      const clampedX = Math.max(0, Math.min(newXPercent, 100 - elementWidthPercent));
+      const clampedY = Math.max(0, Math.min(newYPercent, 100 - elementHeightPercent));
+
+      onUpdate(element.id, { position: { x: clampedX, y: clampedY } });
+    }
+  }, [isDragging, isResizing, element.id, onUpdate, containerRef, element.size]);
 
   const handleMouseUp = useCallback(() => {
     setIsDragging(false);
+    setIsResizing(false);
   }, []);
 
   useEffect(() => {
-    if (isDragging) {
+    if (isDragging || isResizing) {
       document.addEventListener('mousemove', handleMouseMove);
-      document.addEventListener('mouseup', handleMouseUp);
-    } else {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
+      document.addEventListener('mouseup', handleMouseUp, { once: true });
     }
     return () => {
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [isDragging, handleMouseMove, handleMouseUp]);
-
+  }, [isDragging, isResizing, handleMouseMove, handleMouseUp]);
 
   return (
     <div
       ref={elementRef}
+      className="group/element"
       style={{
         position: 'absolute',
         left: `${element.position.x}%`,
         top: `${element.position.y}%`,
-        width: `${element.width || 30}%`,
+        width: `${element.size.width}%`,
+        height: `${element.size.height}%`,
         cursor: isDragging ? 'grabbing' : 'grab',
-        zIndex: isDragging ? 1000 : 'auto',
+        zIndex: isDragging || isResizing ? 1000 : 'auto',
       }}
       onMouseDown={handleMouseDown}
     >
-      {children}
+      <div className="w-full h-full relative">
+        {children}
+      </div>
+      <div
+        className="resize-handle absolute -right-1 -bottom-1 w-4 h-4 rounded-full bg-primary border-2 border-card cursor-nwse-resize opacity-0 group-hover/element:opacity-100 transition-opacity"
+        title="Resize element"
+      />
     </div>
   );
 };
-
-// Memoize handleMouseMove
-const { useCallback } = React;
