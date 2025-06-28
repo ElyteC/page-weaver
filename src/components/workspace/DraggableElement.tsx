@@ -21,7 +21,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
 
-    if (target.classList.contains('resize-handle')) {
+    if (target.closest('.resize-handle')) {
       e.preventDefault();
       e.stopPropagation();
       setIsResizing(true);
@@ -33,7 +33,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
       return;
     }
 
-    if (target.closest('button, input, textarea, a')) {
+    if (target.closest('button, input, textarea, a, select, .placeholder-clickable')) {
       return;
     }
     
@@ -61,8 +61,8 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
 
       onUpdate(element.id, {
         size: {
-          width: Math.max(5, newWidthPercent), // min width 5%
-          height: Math.max(5, newHeightPercent), // min height 5%
+          width: Math.max(5, newWidthPercent),
+          height: Math.max(5, newHeightPercent),
         }
       });
     } else if (isDragging) {
@@ -117,7 +117,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
         {children}
       </div>
       <div
-        className="resize-handle absolute -right-1 -bottom-1 w-4 h-4 rounded-full bg-primary border-2 border-card cursor-nwse-resize opacity-0 group-hover/element:opacity-100 transition-opacity"
+        className="resize-handle absolute -right-1 -bottom-1 w-4 h-4 rounded-full bg-primary border-2 border-card cursor-nwse-resize opacity-0 group-hover/element:opacity-100 transition-opacity z-20"
         title="Resize element"
       />
     </div>

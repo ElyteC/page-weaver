@@ -6,6 +6,7 @@ import { Link, Trash2, Video, Upload } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { useState, useRef } from "react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { cn } from "@/lib/utils"
 
 interface VideoElementProps {
   element: Element
@@ -48,7 +49,7 @@ export function VideoElement({ element, onUpdate, onDelete }: VideoElementProps)
 
   return (
     <div className="relative group p-1 w-full h-full">
-      <div className="absolute top-0 right-0 -mt-8 hidden group-hover:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-10">
+      <div className="absolute top-0 right-0 -mt-8 hidden group-hover:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30">
         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleUploadClick}>
           <Upload className="h-4 w-4" />
         </Button>
@@ -96,7 +97,7 @@ export function VideoElement({ element, onUpdate, onDelete }: VideoElementProps)
           <div className="w-full h-full rounded-lg overflow-hidden border">
             <video
               key={src}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover pointer-events-none"
               src={src}
               controls
               autoPlay
@@ -107,7 +108,7 @@ export function VideoElement({ element, onUpdate, onDelete }: VideoElementProps)
         ) : url ? (
           <div className="w-full h-full rounded-lg overflow-hidden border">
               <iframe
-                  className="w-full h-full"
+                  className="w-full h-full pointer-events-none"
                   src={url}
                   title="Video player"
                   frameBorder="0"
@@ -116,10 +117,16 @@ export function VideoElement({ element, onUpdate, onDelete }: VideoElementProps)
               ></iframe>
           </div>
         ) : (
-          <div className="w-full h-full bg-muted rounded-lg flex flex-col items-center justify-center border">
-            <Video className="h-12 w-12 text-muted-foreground" />
-            <p className="mt-2 text-sm text-muted-foreground">Video Placeholder</p>
-            <p className="text-xs text-muted-foreground">Upload a file or add a URL</p>
+          <div 
+            onClick={handleUploadClick}
+            className={cn(
+              "w-full h-full bg-muted rounded-lg flex flex-col items-center justify-center border",
+              "cursor-pointer hover:bg-muted/50 placeholder-clickable"
+            )}
+          >
+            <Video className="h-12 w-12 text-muted-foreground pointer-events-none" />
+            <p className="mt-2 text-sm text-muted-foreground pointer-events-none">Video Placeholder</p>
+            <p className="text-xs text-muted-foreground pointer-events-none">Upload a file or add a URL</p>
           </div>
         )}
       </div>
