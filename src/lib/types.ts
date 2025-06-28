@@ -4,6 +4,8 @@ export interface Element {
   id: string;
   type: ElementType;
   content?: string;
+  src?: string; // For images
+  url?: string; // For videos
   style?: {
     fontWeight?: 'bold' | 'normal';
     fontStyle?: 'italic' | 'normal';

@@ -1,11 +1,26 @@
+"use client"
+
 import { Twitter, Instagram, Linkedin, Puzzle } from 'lucide-react';
 import Link from 'next/link';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
+import { useContext } from 'react';
+import { ThemeContext } from '@/context/ThemeContext';
 
 const Footer = () => {
+  const themeContext = useContext(ThemeContext)
+
+  if (themeContext === undefined) {
+    throw new Error("Footer must be used within a ThemeProvider")
+  }
+
+  const { theme } = themeContext
+
   return (
-    <footer className="bg-card text-card-foreground border-t">
+    <footer 
+      className="bg-card text-card-foreground border-t"
+      style={{ backgroundColor: theme.footerBg }}
+    >
       <div className="container py-8 px-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div className="flex flex-col items-center md:items-start gap-2">

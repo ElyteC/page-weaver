@@ -1,5 +1,6 @@
 "use client"
 
+import { useContext } from "react"
 import type { Block, Element, ElementType } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Copy, Trash2 } from "lucide-react"
@@ -9,6 +10,7 @@ import { TextElement } from "../elements/TextElement"
 import { ImageElement } from "../elements/ImageElement"
 import { VideoElement } from "../elements/VideoElement"
 import { GridElement } from "../elements/GridElement"
+import { ThemeContext } from "@/context/ThemeContext"
 
 interface BlockProps {
   block: Block
@@ -20,6 +22,13 @@ interface BlockProps {
 
 export default function BlockComponent({ block, onClone, onDelete, onUpdateElements, generateId }: BlockProps) {
   const { id, elements } = block
+  const themeContext = useContext(ThemeContext)
+  
+  if (!themeContext) {
+    throw new Error("ThemeContext not found")
+  }
+
+  const { theme } = themeContext
 
   const addElement = (type: ElementType) => {
     const newElement: Element = { id: generateId(), type }
@@ -46,9 +55,9 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdateEleme
       case 'text':
         return <TextElement key={element.id} element={element} onUpdate={updateElement} onDelete={deleteElement} />
       case 'image':
-        return <ImageElement key={element.id} element={element} onDelete={deleteElement} />
+        return <ImageElement key={element.id} element={element} onUpdate={updateElement} onDelete={deleteElement} />
       case 'video':
-        return <VideoElement key={element.id} element={element} onDelete={deleteElement} />
+        return <VideoElement key={element.id} element={element} onUpdate={updateElement} onDelete={deleteElement} />
       case 'grid':
         return <GridElement key={element.id} element={element} onUpdate={updateElement} onDelete={deleteElement} />
       default:
@@ -57,7 +66,10 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdateEleme
   }
 
   return (
-    <div className="relative group/block bg-card p-4 md:p-8 my-8 border rounded-lg shadow-sm transition-shadow hover:shadow-md">
+    <div 
+      className="relative group/block bg-card p-4 md:p-8 my-8 border rounded-lg shadow-sm transition-shadow hover:shadow-md"
+      style={{ backgroundColor: theme.blockBg }}
+    >
       <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover/block:opacity-100 transition-opacity z-20">
         <Button variant="ghost" size="icon" onClick={() => onClone(id)} className="h-8 w-8">
           <Copy className="h-4 w-4" />
