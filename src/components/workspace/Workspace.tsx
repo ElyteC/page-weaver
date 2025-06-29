@@ -34,15 +34,16 @@ export default function Workspace() {
     try {
       const savedBlocks = localStorage.getItem(getStorageKey());
       if (savedBlocks) {
-        const parsedBlocks = JSON.parse(savedBlocks);
-        if (Array.isArray(parsedBlocks) && parsedBlocks.length > 0) {
-          // A simple validation to check if the stored data is not corrupted from previous versions
-          if (parsedBlocks.every(b => 'id' in b && 'elements' in b && Array.isArray(b.elements))) {
-             setBlocks(parsedBlocks);
-          } else {
-             console.warn("Stored data is corrupted, starting fresh.");
-             setBlocks([createNewBlock()]);
-          }
+        let parsedBlocks = JSON.parse(savedBlocks);
+        
+        if (Array.isArray(parsedBlocks) && parsedBlocks.every(b => 'id' in b)) {
+            // Force-clear all elements from every block upon loading to ensure a clean slate.
+            const cleanedBlocks = parsedBlocks.map(block => ({
+                ...block,
+                elements: [], 
+            }));
+
+            setBlocks(cleanedBlocks.length > 0 ? cleanedBlocks : [createNewBlock()]);
         } else {
           setBlocks([createNewBlock()]);
         }
