@@ -8,7 +8,6 @@ import { useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
 import { Input } from '../ui/input'
-import { Label } from '../ui/label'
 
 interface ImageElementProps {
   element: Element
