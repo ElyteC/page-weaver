@@ -4,7 +4,7 @@ import type { Element } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '../ui/button';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Move } from 'lucide-react';
 
 interface DraggableElementProps {
   element: Element;
@@ -61,12 +61,17 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
   const onMouseUp = useCallback(() => {
     setIsInteracting(false);
     interactionType.current = null;
+    document.body.style.cursor = '';
   }, []);
 
   useEffect(() => {
     if (isInteracting) {
       document.addEventListener('mousemove', onMouseMove);
       document.addEventListener('mouseup', onMouseUp);
+      if (interactionType.current === 'drag') document.body.style.cursor = 'move';
+      if (interactionType.current === 'resize') document.body.style.cursor = 'nwse-resize';
+    } else {
+      document.body.style.cursor = '';
     }
     return () => {
       document.removeEventListener('mousemove', onMouseMove);
@@ -76,14 +81,6 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
 
   const handleInteractionStart = (e: React.MouseEvent<HTMLDivElement>, type: 'drag' | 'resize') => {
     if (e.button !== 0) return;
-    
-    if (type === 'drag') {
-      const target = e.target as HTMLElement;
-      const interactiveSelector = 'button, a, input, textarea, select, [role="button"], [data-radix-popover-trigger], .placeholder-clickable, .rc-slider-handle';
-      if (target.closest(interactiveSelector) || target.dataset.resizeHandle) {
-        return;
-      }
-    }
     
     e.preventDefault();
     e.stopPropagation();
@@ -108,7 +105,6 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
   return (
     <div
       ref={elementRef}
-      onMouseDown={(e) => handleInteractionStart(e, 'drag')}
       className="group/element absolute p-1"
       style={{
         left: `${element.position.x}%`,
@@ -120,22 +116,35 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
     >
       <div 
         className={cn(
-          "w-full h-full relative cursor-move border border-transparent",
+          "w-full h-full relative border border-transparent",
           "group-hover/element:border-primary group-hover/element:border-dashed"
         )}
       >
-        <Button 
-          variant="ghost" 
-          size="icon" 
-          className="absolute top-0 right-0 -mt-8 -mr-1 hidden group-hover/element:flex h-7 w-7 text-destructive hover:text-destructive bg-card border rounded-lg p-1 shadow-sm z-30"
-          onClick={() => onDelete(element.id)}
+        <div 
+          className="absolute top-0 right-0 -mt-8 hidden group-hover/element:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
         >
-          <Trash2 className="h-4 w-4" />
-        </Button>
+          <div
+            onMouseDown={(e) => handleInteractionStart(e, 'drag')}
+            className="cursor-move p-1"
+            title="Drag element"
+          >
+            <Move className="h-4 w-4 text-muted-foreground" />
+          </div>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-7 w-7 text-destructive hover:text-destructive"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(element.id);
+            }}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
         {children}
       </div>
       <div
-        data-resize-handle="true"
         onMouseDown={(e) => handleInteractionStart(e, 'resize')}
         className="absolute -right-1 -bottom-1 w-4 h-4 rounded-full bg-primary border-2 border-card cursor-nwse-resize opacity-0 group-hover/element:opacity-100 transition-opacity"
         style={{ zIndex: 1001 }}
