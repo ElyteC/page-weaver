@@ -10,15 +10,44 @@ import { PlusCircle } from "lucide-react"
 
 const generateId = () => `id-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`
 
-const defaultBlock: BlockType = { 
-  id: generateId(), 
-  elements: [], 
-  minHeight: 400,
+const defaultBlock: BlockType = {
+  id: generateId(),
+  elements: [
+    {
+      id: generateId(),
+      type: 'image',
+      position: { x: 5, y: 10 },
+      size: { width: 35, height: 50 },
+      src: 'https://placehold.co/600x400.png',
+    },
+    {
+      id: generateId(),
+      type: 'text',
+      position: { x: 45, y: 15 },
+      size: { width: 50, height: 25 },
+      content: 'This is editable text. You can move, resize, and style it.',
+      style: {
+        fontSize: 28,
+        fontWeight: 'bold',
+        textAlign: 'center',
+        fontFamily: 'font-playfair',
+      },
+    },
+    {
+      id: generateId(),
+      type: 'video',
+      position: { x: 45, y: 45 },
+      size: { width: 50, height: 40 },
+      url: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm',
+      src: undefined,
+    }
+  ],
+  minHeight: 600,
   width: 100,
   opacity: 1,
   bgImage: null,
   bgVideo: null
-}
+};
 
 export default function Workspace() {
   const [blocks, setBlocks] = useState<BlockType[]>([])
@@ -57,6 +86,7 @@ export default function Workspace() {
     setBlocks((prevBlocks) => [...prevBlocks, { 
       ...defaultBlock,
       id: generateId(),
+      elements: [] // New blocks should be empty
     }])
     toast({
       title: "Block Added",
