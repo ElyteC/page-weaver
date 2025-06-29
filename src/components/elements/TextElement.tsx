@@ -48,7 +48,7 @@ export function TextElement({ element, onUpdate, onDelete }: TextElementProps) {
               <CaseSensitive className="h-4 w-4" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-80">
+          <PopoverContent className="w-80" onMouseDown={(e) => e.stopPropagation()}>
              <div className="grid gap-4">
               <div className="space-y-2">
                 <h4 className="font-medium leading-none">Font</h4>
