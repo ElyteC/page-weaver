@@ -1,5 +1,7 @@
 "use client"
+
 import type { Element } from '@/lib/types';
+import { cn } from '@/lib/utils';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 
 interface DraggableElementProps {
@@ -10,23 +12,29 @@ interface DraggableElementProps {
 }
 
 export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onUpdate, containerRef, children }) => {
-  const [isDragging, setIsDragging] = useState(false);
-  const [isResizing, setIsResizing] = useState(false);
-  const [isActive, setIsActive] = useState(false);
+  const [isInteracting, setIsInteracting] = useState(false);
+  const interactionType = useRef<'drag' | 'resize' | null>(null);
   
   const elementRef = useRef<HTMLDivElement>(null);
   const startPos = useRef({ x: 0, y: 0, mouseX: 0, mouseY: 0, width: 0, height: 0 });
 
-  const startInteraction = useCallback((e: React.MouseEvent<HTMLDivElement>, type: 'drag' | 'resize') => {
-    // Only trigger for left-clicks
+  const onMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
+
+    const target = e.target as HTMLElement;
+    const isResizeHandle = target.dataset.resizeHandle === 'true';
+
+    const isInteractiveChild = !!target.closest('button, a, input, textarea, .placeholder-clickable');
+    
+    if (isInteractiveChild && !isResizeHandle) {
+      return;
+    }
     
     e.preventDefault();
     e.stopPropagation();
 
-    if (type === 'drag') setIsDragging(true);
-    if (type === 'resize') setIsResizing(true);
-    setIsActive(true);
+    interactionType.current = isResizeHandle ? 'resize' : 'drag';
+    setIsInteracting(true);
 
     if (elementRef.current && containerRef.current) {
       const rect = elementRef.current.getBoundingClientRect();
@@ -40,15 +48,12 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
         mouseY: e.clientY,
       };
     }
-  }, [containerRef]);
+  };
 
-  const handleDragMouseDown = (e: React.MouseEvent<HTMLDivElement>) => startInteraction(e, 'drag');
-  const handleResizeMouseDown = (e: React.MouseEvent<HTMLDivElement>) => startInteraction(e, 'resize');
-
-  const handleMouseMove = useCallback((e: MouseEvent) => {
-    if (!isDragging && !isResizing) return;
+  const onMouseMove = useCallback((e: MouseEvent) => {
+    if (!isInteracting || !interactionType.current) return;
     if (!containerRef.current) return;
-
+    
     e.preventDefault();
     e.stopPropagation();
 
@@ -56,7 +61,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
     const dy = e.clientY - startPos.current.mouseY;
     const containerRect = containerRef.current.getBoundingClientRect();
 
-    if (isResizing) {
+    if (interactionType.current === 'resize') {
       const newWidth = Math.max(50, startPos.current.width + dx);
       const newHeight = Math.max(50, startPos.current.height + dy);
       
@@ -69,7 +74,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
           height: Math.min(100 - (element.position.y), newHeightPercent),
         }
       });
-    } else if (isDragging) {
+    } else if (interactionType.current === 'drag') {
       const newX = startPos.current.x + dx;
       const newY = startPos.current.y + dy;
       
@@ -81,44 +86,42 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
       
       onUpdate(element.id, { position: { x: clampedX, y: clampedY } });
     }
-  }, [isDragging, isResizing, onUpdate, element.id, element.size, element.position, containerRef]);
+  }, [isInteracting, onUpdate, element.id, element.size, element.position, containerRef]);
 
-  const handleMouseUp = useCallback(() => {
-    setIsDragging(false);
-    setIsResizing(false);
-    setIsActive(false);
+  const onMouseUp = useCallback(() => {
+    setIsInteracting(false);
+    interactionType.current = null;
   }, []);
 
   useEffect(() => {
-    if (isDragging || isResizing) {
-      document.addEventListener('mousemove', handleMouseMove);
-      document.addEventListener('mouseup', handleMouseUp);
+    if (isInteracting) {
+      document.addEventListener('mousemove', onMouseMove);
+      document.addEventListener('mouseup', onMouseUp);
     }
     return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onMouseUp);
     };
-  }, [isDragging, isResizing, handleMouseMove, handleMouseUp]);
+  }, [isInteracting, onMouseMove, onMouseUp]);
 
   return (
     <div
       ref={elementRef}
-      className="group/element absolute"
+      onMouseDown={onMouseDown}
+      className="group/element absolute cursor-move"
       style={{
         left: `${element.position.x}%`,
         top: `${element.position.y}%`,
         width: `${element.size.width}%`,
         height: `${element.size.height}%`,
-        zIndex: isActive ? 1000 : 10,
+        zIndex: isInteracting ? 1000 : 'auto',
       }}
     >
-      <div 
-        className="absolute inset-0 cursor-grab"
-        onMouseDown={handleDragMouseDown}
-      />
-      
-      <div className="w-full h-full relative p-1">
-        <div className="w-full h-full relative border border-transparent group-hover/element:border-primary group-hover/element:border-dashed">
+      <div className={cn(
+        "w-full h-full relative border border-transparent",
+        "group-hover/element:border-primary group-hover/element:border-dashed"
+      )}>
+        <div className="w-full h-full [&_button]:cursor-pointer [&_textarea]:cursor-text [&_input]:cursor-text [&_a]:cursor-pointer">
           {children}
         </div>
       </div>
@@ -126,8 +129,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
       <div
         data-resize-handle="true"
         className="absolute -right-1 -bottom-1 w-4 h-4 rounded-full bg-primary border-2 border-card cursor-nwse-resize opacity-0 group-hover/element:opacity-100 transition-opacity"
-        style={{ zIndex: 20 }}
-        onMouseDown={handleResizeMouseDown}
+        style={{ zIndex: 1001 }}
         title="Resize element"
       />
     </div>

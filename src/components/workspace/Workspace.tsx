@@ -10,44 +10,16 @@ import { PlusCircle } from "lucide-react"
 
 const generateId = () => `id-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`
 
-const defaultBlock: BlockType = {
+const createNewBlock = (): BlockType => ({
   id: generateId(),
-  elements: [
-    {
-      id: generateId(),
-      type: 'image',
-      position: { x: 5, y: 10 },
-      size: { width: 35, height: 50 },
-      src: 'https://placehold.co/600x400.png',
-    },
-    {
-      id: generateId(),
-      type: 'text',
-      position: { x: 45, y: 15 },
-      size: { width: 50, height: 25 },
-      content: 'This is editable text. You can move, resize, and style it.',
-      style: {
-        fontSize: 28,
-        fontWeight: 'bold',
-        textAlign: 'center',
-        fontFamily: 'font-playfair',
-      },
-    },
-    {
-      id: generateId(),
-      type: 'video',
-      position: { x: 45, y: 45 },
-      size: { width: 50, height: 40 },
-      url: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm',
-      src: undefined,
-    }
-  ],
-  minHeight: 600,
+  elements: [],
+  minHeight: 400,
   width: 100,
   opacity: 1,
   bgImage: null,
-  bgVideo: null
-};
+  bgVideo: null,
+});
+
 
 export default function Workspace() {
   const [blocks, setBlocks] = useState<BlockType[]>([])
@@ -62,13 +34,18 @@ export default function Workspace() {
     try {
       const savedBlocks = localStorage.getItem(getStorageKey());
       if (savedBlocks) {
-        setBlocks(JSON.parse(savedBlocks));
+        const parsedBlocks = JSON.parse(savedBlocks);
+        if (Array.isArray(parsedBlocks) && parsedBlocks.length > 0) {
+          setBlocks(parsedBlocks);
+        } else {
+          setBlocks([createNewBlock()]);
+        }
       } else {
-        setBlocks([defaultBlock]);
+        setBlocks([createNewBlock()]);
       }
     } catch (error) {
       console.error("Failed to load blocks from localStorage", error);
-      setBlocks([defaultBlock]);
+      setBlocks([createNewBlock()]);
     }
   }, [pathname, getStorageKey])
 
@@ -83,11 +60,7 @@ export default function Workspace() {
   }, [blocks, isClient, getStorageKey]);
 
   const addBlock = useCallback(() => {
-    setBlocks((prevBlocks) => [...prevBlocks, { 
-      ...defaultBlock,
-      id: generateId(),
-      elements: [] // New blocks should be empty
-    }])
+    setBlocks((prevBlocks) => [...prevBlocks, createNewBlock()])
     toast({
       title: "Block Added",
       description: "A new empty block has been added to your page.",
