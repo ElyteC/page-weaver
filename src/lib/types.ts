@@ -18,6 +18,8 @@ export interface Element {
     fontWeight?: 'bold' | 'normal';
     fontStyle?: 'italic' | 'normal';
     textAlign?: 'left' | 'center' | 'right';
+    fontFamily?: string;
+    fontSize?: number;
   };
   columns?: number;
 }

@@ -2,7 +2,11 @@ import { cn } from "@/lib/utils"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 import type { Element } from "@/lib/types"
-import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Trash2 } from "lucide-react"
+import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Trash2, CaseSensitive } from "lucide-react"
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
+import { Label } from "../ui/label"
+import { Slider } from "../ui/slider"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
 
 interface TextElementProps {
   element: Element
@@ -10,9 +14,25 @@ interface TextElementProps {
   onDelete: (id: string) => void
 }
 
+const fontOptions = [
+  { name: 'Default (Inter)', value: 'font-body' },
+  { name: 'Roboto', value: 'font-roboto' },
+  { name: 'Open Sans', value: 'font-openSans' },
+  { name: 'Lato', value: 'font-lato' },
+  { name: 'Montserrat', value: 'font-montserrat' },
+  { name: 'Oswald', value: 'font-oswald' },
+  { name: 'Playfair Display', value: 'font-playfair' },
+];
+
 export function TextElement({ element, onUpdate, onDelete }: TextElementProps) {
   const { id, content = '', style = {} } = element
-  const { fontWeight = 'normal', fontStyle = 'normal', textAlign = 'left' } = style
+  const { 
+    fontWeight = 'normal', 
+    fontStyle = 'normal', 
+    textAlign = 'left',
+    fontFamily = 'font-body',
+    fontSize = 16
+  } = style
 
   const toggleStyle = (key: 'fontWeight' | 'fontStyle', value: 'bold' | 'italic', defaultValue: 'normal') => {
     onUpdate(id, { style: { ...style, [key]: style[key] === value ? defaultValue : value } })
@@ -22,11 +42,58 @@ export function TextElement({ element, onUpdate, onDelete }: TextElementProps) {
     onUpdate(id, { style: { ...style, textAlign: align } })
   }
 
+  const setStyle = (key: string, value: any) => {
+    onUpdate(id, { style: { ...style, [key]: value } })
+  }
+
   return (
     <div className="relative group/text p-1 w-full h-full">
        <div 
         className="absolute top-0 right-0 -mt-8 hidden group-hover/text:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
       >
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-7 w-7">
+              <CaseSensitive className="h-4 w-4" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-80">
+             <div className="grid gap-4">
+              <div className="space-y-2">
+                <h4 className="font-medium leading-none">Font</h4>
+                <p className="text-sm text-muted-foreground">Adjust font settings.</p>
+              </div>
+              <div className="grid gap-4">
+                 <div className="grid gap-2">
+                  <Label>Font Family</Label>
+                  <Select
+                    value={fontFamily}
+                    onValueChange={(value) => setStyle('fontFamily', value)}
+                  >
+                    <SelectTrigger className="h-8">
+                      <SelectValue placeholder="Select a font" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {fontOptions.map(font => (
+                        <SelectItem key={font.value} value={font.value}>
+                          {font.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid gap-2">
+                  <Label>Font Size ({fontSize}px)</Label>
+                  <Slider 
+                    value={[fontSize]} 
+                    onValueChange={(v) => setStyle('fontSize', v[0])} 
+                    min={8} max={72} step={1} 
+                  />
+                </div>
+              </div>
+            </div>
+          </PopoverContent>
+        </Popover>
         <Button variant={fontWeight === 'bold' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-7" onClick={() => toggleStyle('fontWeight', 'bold', 'normal')}>
           <Bold className="h-4 w-4" />
         </Button>
@@ -53,11 +120,15 @@ export function TextElement({ element, onUpdate, onDelete }: TextElementProps) {
         onChange={(e) => onUpdate(id, { content: e.target.value })}
         placeholder="Type something..."
         className={cn(
-          "w-full h-full bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0 p-2 text-base resize-none",
-          fontWeight === 'bold' && 'font-bold',
-          fontStyle === 'italic' && 'italic',
-          `text-${textAlign}`
+          "w-full h-full bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0 p-2 resize-none",
+          fontFamily,
         )}
+        style={{
+          fontSize: `${fontSize}px`,
+          fontWeight: fontWeight,
+          fontStyle: fontStyle,
+          textAlign: textAlign,
+        }}
       />
     </div>
   )
