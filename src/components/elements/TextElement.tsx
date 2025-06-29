@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 import type { Element } from "@/lib/types"
-import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Trash2, CaseSensitive } from "lucide-react"
+import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, CaseSensitive } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
 import { Label } from "../ui/label"
 import { Slider } from "../ui/slider"
@@ -12,10 +12,9 @@ import { fontOptions } from "@/lib/fonts"
 interface TextElementProps {
   element: Element
   onUpdate: (id: string, newProps: Partial<Element>) => void
-  onDelete: (id: string) => void
 }
 
-export function TextElement({ element, onUpdate, onDelete }: TextElementProps) {
+export function TextElement({ element, onUpdate }: TextElementProps) {
   const { id, content = '', style = {} } = element
   const { 
     fontWeight = 'normal', 
@@ -38,7 +37,7 @@ export function TextElement({ element, onUpdate, onDelete }: TextElementProps) {
   }
 
   return (
-    <div className="relative group/text p-1 w-full h-full">
+    <div className="relative group/text w-full h-full">
        <div 
         className="absolute top-0 right-0 -mt-8 hidden group-hover/text:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
       >
@@ -100,10 +99,6 @@ export function TextElement({ element, onUpdate, onDelete }: TextElementProps) {
         </Button>
         <Button variant={textAlign === 'right' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-7" onClick={() => setAlign('right')}>
           <AlignRight className="h-4 w-4" />
-        </Button>
-        <div className="w-px h-5 bg-border mx-1" />
-        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => onDelete(id)}>
-          <Trash2 className="h-4 w-4" />
         </Button>
       </div>
       <Textarea

@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import { Button } from "@/components/ui/button"
 import type { Element } from "@/lib/types"
-import { Upload, Trash2, Link as LinkIcon, Image as ImageIcon } from "lucide-react"
+import { Upload, Link as LinkIcon, Image as ImageIcon } from "lucide-react"
 import { useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
@@ -12,10 +12,9 @@ import { Input } from '../ui/input'
 interface ImageElementProps {
   element: Element
   onUpdate: (id: string, newProps: Partial<Element>) => void
-  onDelete: (id: string) => void
 }
 
-export function ImageElement({ element, onUpdate, onDelete }: ImageElementProps) {
+export function ImageElement({ element, onUpdate }: ImageElementProps) {
   const { id, src } = element
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [inputUrl, setInputUrl] = useState(src || "")
@@ -41,8 +40,8 @@ export function ImageElement({ element, onUpdate, onDelete }: ImageElementProps)
   }
 
   return (
-    <div className="relative group/image p-1 w-full h-full">
-      <div 
+    <div className="relative group/image w-full h-full flex flex-col">
+       <div 
         className="absolute top-0 right-0 -mt-8 hidden group-hover/image:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
       >
         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleUploadClick} title="Upload from computer">
@@ -80,14 +79,10 @@ export function ImageElement({ element, onUpdate, onDelete }: ImageElementProps)
             </div>
           </PopoverContent>
         </Popover>
-        <div className="w-px h-5 bg-border mx-1" />
-        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => onDelete(id)}>
-          <Trash2 className="h-4 w-4" />
-        </Button>
       </div>
       <div 
         className={cn(
-          "overflow-hidden rounded-lg border w-full h-full",
+          "overflow-hidden rounded-lg border w-full h-full flex-grow",
         )}
       >
         {src ? (
@@ -96,7 +91,7 @@ export function ImageElement({ element, onUpdate, onDelete }: ImageElementProps)
             alt="Uploaded content"
             width={800}
             height={400}
-            className="w-full h-full object-cover pointer-events-none"
+            className="w-full h-full object-cover"
             data-ai-hint="website design"
             unoptimized
           />
@@ -105,9 +100,9 @@ export function ImageElement({ element, onUpdate, onDelete }: ImageElementProps)
             onClick={handleUploadClick}
             className="w-full h-full bg-muted/20 flex flex-col items-center justify-center p-4 gap-2 cursor-pointer hover:bg-muted/50 placeholder-clickable"
           >
-            <ImageIcon className="h-12 w-12 text-muted-foreground pointer-events-none" />
-            <p className="text-sm text-muted-foreground pointer-events-none">Image Placeholder</p>
-            <p className="text-xs text-muted-foreground pointer-events-none">Click to upload or use toolbar</p>
+            <ImageIcon className="h-12 w-12 text-muted-foreground" />
+            <p className="text-sm text-muted-foreground">Image Placeholder</p>
+            <p className="text-xs text-muted-foreground">Click to upload or use toolbar</p>
           </div>
         )}
       </div>

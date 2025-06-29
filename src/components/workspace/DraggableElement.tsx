@@ -3,66 +3,26 @@
 import type { Element } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { Button } from '../ui/button';
+import { Trash2 } from 'lucide-react';
 
 interface DraggableElementProps {
   element: Element;
   onUpdate: (id: string, newProps: Partial<Element>) => void;
+  onDelete: (id: string) => void;
   containerRef: React.RefObject<HTMLDivElement>;
   children: React.ReactNode;
 }
 
-export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onUpdate, containerRef, children }) => {
+export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onUpdate, onDelete, containerRef, children }) => {
   const [isInteracting, setIsInteracting] = useState(false);
   const interactionType = useRef<'drag' | 'resize' | null>(null);
   
   const elementRef = useRef<HTMLDivElement>(null);
   const startPos = useRef({ x: 0, y: 0, mouseX: 0, mouseY: 0, width: 0, height: 0 });
 
-  const onMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    // Only handle left clicks
-    if (e.button !== 0) return;
-
-    const target = e.target as HTMLElement;
-    const isResizeHandle = target.dataset.resizeHandle === 'true';
-
-    // Layering logic: if the user clicks on an interactive part of the element's content,
-    // we do nothing and let that element handle the event.
-    // We only initiate a drag/resize if the click is on a non-interactive area or a specific handle.
-    const isInteractiveChild = !!target.closest(
-      'button, a, input, textarea, .placeholder-clickable, select, .rdp, .rc-slider-handle'
-    );
-    
-    // The popover content should also be considered interactive
-    const isPopoverContent = !!target.closest('[data-radix-popover-content-wrapper]');
-
-    if (isInteractiveChild && !isResizeHandle) {
-      if (isPopoverContent) e.stopPropagation(); // Stop popover from closing, but don't drag
-      return; // Let the event pass through to the interactive child
-    }
-    
-    e.preventDefault();
-    e.stopPropagation();
-
-    interactionType.current = isResizeHandle ? 'resize' : 'drag';
-    setIsInteracting(true);
-
-    if (elementRef.current && containerRef.current) {
-      const rect = elementRef.current.getBoundingClientRect();
-      const containerRect = containerRef.current.getBoundingClientRect();
-      startPos.current = {
-        x: rect.left - containerRect.left,
-        y: rect.top - containerRect.top,
-        width: rect.width,
-        height: rect.height,
-        mouseX: e.clientX,
-        mouseY: e.clientY,
-      };
-    }
-  };
-
   const onMouseMove = useCallback((e: MouseEvent) => {
-    if (!isInteracting || !interactionType.current) return;
-    if (!containerRef.current) return;
+    if (!isInteracting || !interactionType.current || !containerRef.current) return;
     
     e.preventDefault();
     e.stopPropagation();
@@ -80,8 +40,8 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
 
       onUpdate(element.id, {
         size: {
-          width: Math.min(100 - (element.position.x), newWidthPercent),
-          height: Math.min(100 - (element.position.y), newHeightPercent),
+          width: Math.min(100 - element.position.x, newWidthPercent),
+          height: Math.min(100, newHeightPercent),
         }
       });
     } else if (interactionType.current === 'drag') {
@@ -97,7 +57,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
       onUpdate(element.id, { position: { x: clampedX, y: clampedY } });
     }
   }, [isInteracting, onUpdate, element.id, element.size, element.position, containerRef]);
-
+  
   const onMouseUp = useCallback(() => {
     setIsInteracting(false);
     interactionType.current = null;
@@ -114,11 +74,42 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
     };
   }, [isInteracting, onMouseMove, onMouseUp]);
 
+  const handleInteractionStart = (e: React.MouseEvent<HTMLDivElement>, type: 'drag' | 'resize') => {
+    if (e.button !== 0) return;
+    
+    if (type === 'drag') {
+      const target = e.target as HTMLElement;
+      const interactiveSelector = 'button, a, input, textarea, select, [role="button"], [data-radix-popover-trigger], .placeholder-clickable, .rc-slider-handle';
+      if (target.closest(interactiveSelector) || target.dataset.resizeHandle) {
+        return;
+      }
+    }
+    
+    e.preventDefault();
+    e.stopPropagation();
+
+    interactionType.current = type;
+    setIsInteracting(true);
+
+    if (elementRef.current && containerRef.current) {
+      const rect = elementRef.current.getBoundingClientRect();
+      const containerRect = containerRef.current.getBoundingClientRect();
+      startPos.current = {
+        x: rect.left - containerRect.left,
+        y: rect.top - containerRect.top,
+        width: rect.width,
+        height: rect.height,
+        mouseX: e.clientX,
+        mouseY: e.clientY,
+      };
+    }
+  };
+
   return (
     <div
       ref={elementRef}
-      onMouseDown={onMouseDown}
-      className="group/element absolute cursor-move"
+      onMouseDown={(e) => handleInteractionStart(e, 'drag')}
+      className="group/element absolute p-1"
       style={{
         left: `${element.position.x}%`,
         top: `${element.position.y}%`,
@@ -127,17 +118,25 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
         zIndex: isInteracting ? 1000 : 'auto',
       }}
     >
-      <div className={cn(
-        "w-full h-full relative border border-transparent",
-        "group-hover/element:border-primary group-hover/element:border-dashed"
-      )}>
-        <div className="w-full h-full [&_button]:cursor-pointer [&_textarea]:cursor-text [&_input]:cursor-text [&_a]:cursor-pointer [&_select]:cursor-pointer">
-          {children}
-        </div>
+      <div 
+        className={cn(
+          "w-full h-full relative cursor-move border border-transparent",
+          "group-hover/element:border-primary group-hover/element:border-dashed"
+        )}
+      >
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          className="absolute top-0 right-0 -mt-8 -mr-1 hidden group-hover/element:flex h-7 w-7 text-destructive hover:text-destructive bg-card border rounded-lg p-1 shadow-sm z-30"
+          onClick={() => onDelete(element.id)}
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
+        {children}
       </div>
-
       <div
         data-resize-handle="true"
+        onMouseDown={(e) => handleInteractionStart(e, 'resize')}
         className="absolute -right-1 -bottom-1 w-4 h-4 rounded-full bg-primary border-2 border-card cursor-nwse-resize opacity-0 group-hover/element:opacity-100 transition-opacity"
         style={{ zIndex: 1001 }}
         title="Resize element"
