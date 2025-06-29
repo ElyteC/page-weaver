@@ -25,14 +25,18 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
     const target = e.target as HTMLElement;
     const isResizeHandle = target.dataset.resizeHandle === 'true';
 
-    // This is the "layers" logic: if the user clicks on an interactive part of the element
-    // (a button, an input, etc.), we do nothing and let that element handle the event.
-    // We only initiate a drag/resize if the click is on a non-interactive area or the resize handle.
+    // Layering logic: if the user clicks on an interactive part of the element's content,
+    // we do nothing and let that element handle the event.
+    // We only initiate a drag/resize if the click is on a non-interactive area or a specific handle.
     const isInteractiveChild = !!target.closest(
-      'button, a, input, textarea, .placeholder-clickable'
+      'button, a, input, textarea, .placeholder-clickable, select, .rdp, .rc-slider-handle'
     );
     
+    // The popover content should also be considered interactive
+    const isPopoverContent = !!target.closest('[data-radix-popover-content-wrapper]');
+
     if (isInteractiveChild && !isResizeHandle) {
+      if (isPopoverContent) e.stopPropagation(); // Stop popover from closing, but don't drag
       return; // Let the event pass through to the interactive child
     }
     
@@ -127,7 +131,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
         "w-full h-full relative border border-transparent",
         "group-hover/element:border-primary group-hover/element:border-dashed"
       )}>
-        <div className="w-full h-full [&_button]:cursor-pointer [&_textarea]:cursor-text [&_input]:cursor-text [&_a]:cursor-pointer">
+        <div className="w-full h-full [&_button]:cursor-pointer [&_textarea]:cursor-text [&_input]:cursor-text [&_a]:cursor-pointer [&_select]:cursor-pointer">
           {children}
         </div>
       </div>
