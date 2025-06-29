@@ -17,18 +17,15 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
   const elementRef = useRef<HTMLDivElement>(null);
   const startPos = useRef({ x: 0, y: 0, mouseX: 0, mouseY: 0, width: 0, height: 0 });
 
-  const handleMouseDown = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    const target = e.target as HTMLElement;
-
-    // Check if the click is on an interactive element inside the component. If so, do nothing.
-    if (target.closest('button, input, textarea, a, select, [role="button"], .placeholder-clickable, [data-radix-popper-content-wrapper]')) {
-      return;
-    }
+  const startInteraction = useCallback((e: React.MouseEvent<HTMLDivElement>, type: 'drag' | 'resize') => {
+    // Only trigger for left-clicks
+    if (e.button !== 0) return;
     
-    // Prevent default browser actions and stop event bubbling only when we intend to drag/resize.
     e.preventDefault();
     e.stopPropagation();
 
+    if (type === 'drag') setIsDragging(true);
+    if (type === 'resize') setIsResizing(true);
     setIsActive(true);
 
     if (elementRef.current && containerRef.current) {
@@ -42,14 +39,11 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
         mouseX: e.clientX,
         mouseY: e.clientY,
       };
-
-      if (target.dataset.resizeHandle === 'true') {
-        setIsResizing(true);
-      } else {
-        setIsDragging(true);
-      }
     }
   }, [containerRef]);
+
+  const handleDragMouseDown = (e: React.MouseEvent<HTMLDivElement>) => startInteraction(e, 'drag');
+  const handleResizeMouseDown = (e: React.MouseEvent<HTMLDivElement>) => startInteraction(e, 'resize');
 
   const handleMouseMove = useCallback((e: MouseEvent) => {
     if (!isDragging && !isResizing) return;
@@ -106,32 +100,34 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
     };
   }, [isDragging, isResizing, handleMouseMove, handleMouseUp]);
 
-  const getCursor = () => {
-    if (isDragging) return 'grabbing';
-    if (isResizing) return 'nwse-resize';
-    return 'grab';
-  }
-
   return (
     <div
       ref={elementRef}
-      className="group/element absolute p-1"
+      className="group/element absolute"
       style={{
         left: `${element.position.x}%`,
         top: `${element.position.y}%`,
         width: `${element.size.width}%`,
         height: `${element.size.height}%`,
-        cursor: getCursor(),
-        zIndex: isActive ? 1000 : 'auto',
+        zIndex: isActive ? 1000 : 10,
       }}
-      onMouseDown={handleMouseDown}
     >
-      <div className="w-full h-full relative border border-transparent group-hover/element:border-primary group-hover/element:border-dashed">
-        {children}
+      <div 
+        className="absolute inset-0 cursor-grab"
+        onMouseDown={handleDragMouseDown}
+      />
+      
+      <div className="w-full h-full relative p-1">
+        <div className="w-full h-full relative border border-transparent group-hover/element:border-primary group-hover/element:border-dashed">
+          {children}
+        </div>
       </div>
+
       <div
         data-resize-handle="true"
-        className="absolute -right-1 -bottom-1 w-4 h-4 rounded-full bg-primary border-2 border-card cursor-nwse-resize opacity-0 group-hover/element:opacity-100 transition-opacity z-20"
+        className="absolute -right-1 -bottom-1 w-4 h-4 rounded-full bg-primary border-2 border-card cursor-nwse-resize opacity-0 group-hover/element:opacity-100 transition-opacity"
+        style={{ zIndex: 20 }}
+        onMouseDown={handleResizeMouseDown}
         title="Resize element"
       />
     </div>
