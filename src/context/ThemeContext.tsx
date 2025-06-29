@@ -12,6 +12,11 @@ interface Theme {
   logoSrc: string | null;
   logoWidth: number;
   logoHeight: number;
+  titleText: string;
+  titleFont: string;
+  titleSize: number;
+  titleWeight: 'bold' | 'normal';
+  titleStyle: 'italic' | 'normal';
 }
 
 interface ThemeContextProps {
@@ -29,6 +34,11 @@ const defaultTheme: Theme = {
   logoSrc: null,
   logoWidth: 32,
   logoHeight: 32,
+  titleText: 'Page Weaver',
+  titleFont: 'font-headline',
+  titleSize: 20,
+  titleWeight: 'bold',
+  titleStyle: 'normal',
 }
 
 export const ThemeContext = createContext<ThemeContextProps | undefined>(undefined)
@@ -41,7 +51,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
     try {
       const savedTheme = localStorage.getItem('page-weaver-theme');
       if (savedTheme) {
-        setTheme(JSON.parse(savedTheme));
+        setTheme(prevTheme => ({ ...prevTheme, ...JSON.parse(savedTheme) }));
       }
     } catch (error) {
       console.error("Could not load theme from localStorage", error);

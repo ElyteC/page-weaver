@@ -1,6 +1,6 @@
 "use client"
 
-import { Puzzle, Settings, Menu as MenuIcon, ChevronDown, Upload, Trash2 } from 'lucide-react';
+import { Puzzle, Settings, Menu as MenuIcon, ChevronDown, Upload, Trash2, Bold, Italic } from 'lucide-react';
 import Image from 'next/image'
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,8 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '..
 import { Label } from '../ui/label';
 import { Slider } from '../ui/slider';
 import { Input } from '../ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { cn } from '@/lib/utils';
 
 const NavLinks = ({ items, isMobile = false, onLinkClick }: { items: any[], isMobile?: boolean, onLinkClick?: () => void }) => {
   if (!items || items.length === 0) return null;
@@ -81,6 +83,16 @@ const NavLinks = ({ items, isMobile = false, onLinkClick }: { items: any[], isMo
   );
 };
 
+const fontOptions = [
+  { name: 'Default (Inter)', value: 'font-headline' },
+  { name: 'Roboto', value: 'font-roboto' },
+  { name: 'Open Sans', value: 'font-openSans' },
+  { name: 'Lato', value: 'font-lato' },
+  { name: 'Montserrat', value: 'font-montserrat' },
+  { name: 'Oswald', value: 'font-oswald' },
+  { name: 'Playfair Display', value: 'font-playfair' },
+];
+
 
 const Header = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -110,6 +122,16 @@ const Header = () => {
       reader.readAsDataURL(file);
     }
   };
+  
+  const handleTitleStyleToggle = (style: 'fontWeight' | 'fontStyle') => {
+    if (style === 'fontWeight') {
+        setTheme(t => ({...t, titleWeight: t.titleWeight === 'bold' ? 'normal' : 'bold'}));
+    }
+    if (style === 'fontStyle') {
+        setTheme(t => ({...t, titleStyle: t.titleStyle === 'italic' ? 'normal' : 'italic'}));
+    }
+  };
+
 
   return (
     <>
@@ -121,15 +143,17 @@ const Header = () => {
           <div className='flex items-center gap-2'>
             <Popover>
               <PopoverTrigger asChild>
-                <div className="p-1 rounded-md hover:bg-muted cursor-pointer" title="Customize Logo">
-                  {theme.logoSrc ? (
-                    <Image src={theme.logoSrc} alt="Logo" width={theme.logoWidth} height={theme.logoHeight} className="object-contain" style={{ maxHeight: '64px', maxWidth: '200px' }}/>
-                  ) : (
-                    <Puzzle className="h-8 w-8 text-primary" />
-                  )}
-                </div>
+                <Link href="/" className="p-1 rounded-md hover:bg-muted cursor-pointer" title="Go to Homepage / Customize Logo">
+                  <div>
+                    {theme.logoSrc ? (
+                      <Image src={theme.logoSrc} alt="Logo" width={theme.logoWidth} height={theme.logoHeight} className="object-contain" style={{ maxHeight: '64px', maxWidth: '200px' }}/>
+                    ) : (
+                      <Puzzle className="h-8 w-8 text-primary" />
+                    )}
+                  </div>
+                </Link>
               </PopoverTrigger>
-              <PopoverContent className="w-80">
+              <PopoverContent className="w-80" onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}>
                 <div className="grid gap-4">
                   <div className="space-y-2">
                     <h4 className="font-medium leading-none">Customize Logo</h4>
@@ -158,9 +182,87 @@ const Header = () => {
                 </div>
               </PopoverContent>
             </Popover>
-            <Link href="/">
-              <span className="font-headline text-xl font-bold">Page Weaver</span>
-            </Link>
+
+            <Popover>
+              <PopoverTrigger asChild>
+                <div className="p-1 rounded-md hover:bg-muted cursor-pointer" title="Customize Title">
+                  <span
+                    className={cn(
+                      "text-xl",
+                      theme.titleFont,
+                      theme.titleWeight === 'bold' && 'font-bold',
+                      theme.titleStyle === 'italic' && 'italic',
+                    )}
+                    style={{ fontSize: `${theme.titleSize}px` }}
+                  >
+                    {theme.titleText}
+                  </span>
+                </div>
+              </PopoverTrigger>
+              <PopoverContent className="w-80">
+                <div className="grid gap-4">
+                  <div className="space-y-2">
+                    <h4 className="font-medium leading-none">Customize Title</h4>
+                    <p className="text-sm text-muted-foreground">Edit the site title and its style.</p>
+                  </div>
+                  <div className="grid gap-4">
+                    <div className="grid gap-2">
+                      <Label>Text</Label>
+                      <Input 
+                        value={theme.titleText} 
+                        onChange={(e) => setTheme(t => ({...t, titleText: e.target.value}))} 
+                        className="h-8"
+                      />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label>Font</Label>
+                      <Select
+                        value={theme.titleFont}
+                        onValueChange={(value) => setTheme(t => ({...t, titleFont: value}))}
+                      >
+                        <SelectTrigger className="h-8">
+                          <SelectValue placeholder="Select a font" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {fontOptions.map(font => (
+                            <SelectItem key={font.value} value={font.value}>
+                              {font.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="grid gap-2">
+                      <Label>Size ({theme.titleSize}px)</Label>
+                      <Slider 
+                        value={[theme.titleSize]} 
+                        onValueChange={(v) => setTheme(t => ({...t, titleSize: v[0]}))} 
+                        min={12} max={48} step={1} 
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Label>Style</Label>
+                      <Button 
+                        variant={theme.titleWeight === 'bold' ? 'secondary' : 'outline'} 
+                        size="icon" 
+                        className="h-8 w-8"
+                        onClick={() => handleTitleStyleToggle('fontWeight')}
+                      >
+                        <Bold className="h-4 w-4" />
+                      </Button>
+                      <Button 
+                        variant={theme.titleStyle === 'italic' ? 'secondary' : 'outline'} 
+                        size="icon" 
+                        className="h-8 w-8"
+                        onClick={() => handleTitleStyleToggle('fontStyle')}
+                      >
+                        <Italic className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
           <div className="flex items-center gap-2">
             <nav className="hidden md:flex items-center space-x-1 text-sm font-medium">
