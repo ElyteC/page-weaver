@@ -19,14 +19,14 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
   const handleMouseDown = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
 
-    // Prevent interaction if clicking on interactive child elements
-    // This allows buttons, inputs, textareas etc. to work correctly
+    // The FIX: Check if the click target is an interactive element.
+    // If it is, we do nothing and let the event propagate.
     if (target.closest('button, input, textarea, a, select, [role="button"], .placeholder-clickable')) {
       return;
     }
     
-    // This is a drag or resize operation, so we prevent default browser behavior
-    // like text selection.
+    // Only if the click is on a "draggable" area, we prevent default behavior
+    // and start the drag/resize logic.
     e.preventDefault();
     e.stopPropagation();
 
