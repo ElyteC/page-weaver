@@ -16,6 +16,7 @@ import { Slider } from '../ui/slider';
 import { Input } from '../ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { cn } from '@/lib/utils';
+import { fontOptions } from '@/lib/fonts';
 
 const NavLinks = ({ items, isMobile = false, onLinkClick }: { items: any[], isMobile?: boolean, onLinkClick?: () => void }) => {
   if (!items || items.length === 0) return null;
@@ -82,17 +83,6 @@ const NavLinks = ({ items, isMobile = false, onLinkClick }: { items: any[], isMo
     </>
   );
 };
-
-const fontOptions = [
-  { name: 'Default (Inter)', value: 'font-headline' },
-  { name: 'Roboto', value: 'font-roboto' },
-  { name: 'Open Sans', value: 'font-openSans' },
-  { name: 'Lato', value: 'font-lato' },
-  { name: 'Montserrat', value: 'font-montserrat' },
-  { name: 'Oswald', value: 'font-oswald' },
-  { name: 'Playfair Display', value: 'font-playfair' },
-];
-
 
 const Header = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);

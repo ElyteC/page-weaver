@@ -7,22 +7,13 @@ import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
 import { Label } from "../ui/label"
 import { Slider } from "../ui/slider"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
+import { fontOptions } from "@/lib/fonts"
 
 interface TextElementProps {
   element: Element
   onUpdate: (id: string, newProps: Partial<Element>) => void
   onDelete: (id: string) => void
 }
-
-const fontOptions = [
-  { name: 'Default (Inter)', value: 'font-body' },
-  { name: 'Roboto', value: 'font-roboto' },
-  { name: 'Open Sans', value: 'font-openSans' },
-  { name: 'Lato', value: 'font-lato' },
-  { name: 'Montserrat', value: 'font-montserrat' },
-  { name: 'Oswald', value: 'font-oswald' },
-  { name: 'Playfair Display', value: 'font-playfair' },
-];
 
 export function TextElement({ element, onUpdate, onDelete }: TextElementProps) {
   const { id, content = '', style = {} } = element

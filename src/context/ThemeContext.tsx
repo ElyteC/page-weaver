@@ -35,7 +35,7 @@ const defaultTheme: Theme = {
   logoWidth: 32,
   logoHeight: 32,
   titleText: 'Page Weaver',
-  titleFont: 'font-headline',
+  titleFont: 'font-body',
   titleSize: 20,
   titleWeight: 'bold',
   titleStyle: 'normal',
