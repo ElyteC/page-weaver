@@ -36,7 +36,13 @@ export default function Workspace() {
       if (savedBlocks) {
         const parsedBlocks = JSON.parse(savedBlocks);
         if (Array.isArray(parsedBlocks) && parsedBlocks.length > 0) {
-          setBlocks(parsedBlocks);
+          // A simple validation to check if the stored data is not corrupted from previous versions
+          if (parsedBlocks.every(b => 'id' in b && 'elements' in b && Array.isArray(b.elements))) {
+             setBlocks(parsedBlocks);
+          } else {
+             console.warn("Stored data is corrupted, starting fresh.");
+             setBlocks([createNewBlock()]);
+          }
         } else {
           setBlocks([createNewBlock()]);
         }
@@ -44,7 +50,7 @@ export default function Workspace() {
         setBlocks([createNewBlock()]);
       }
     } catch (error) {
-      console.error("Failed to load blocks from localStorage", error);
+      console.error("Failed to load or parse blocks from localStorage, starting fresh.", error);
       setBlocks([createNewBlock()]);
     }
   }, [pathname, getStorageKey])
