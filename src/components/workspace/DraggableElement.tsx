@@ -19,15 +19,21 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
   const startPos = useRef({ x: 0, y: 0, mouseX: 0, mouseY: 0, width: 0, height: 0 });
 
   const onMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    // Only handle left clicks
     if (e.button !== 0) return;
 
     const target = e.target as HTMLElement;
     const isResizeHandle = target.dataset.resizeHandle === 'true';
 
-    const isInteractiveChild = !!target.closest('button, a, input, textarea, .placeholder-clickable');
+    // This is the "layers" logic: if the user clicks on an interactive part of the element
+    // (a button, an input, etc.), we do nothing and let that element handle the event.
+    // We only initiate a drag/resize if the click is on a non-interactive area or the resize handle.
+    const isInteractiveChild = !!target.closest(
+      'button, a, input, textarea, .placeholder-clickable'
+    );
     
     if (isInteractiveChild && !isResizeHandle) {
-      return;
+      return; // Let the event pass through to the interactive child
     }
     
     e.preventDefault();
