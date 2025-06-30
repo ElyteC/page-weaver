@@ -12,7 +12,36 @@ const generateId = () => `id-${Date.now()}-${Math.random().toString(36).substrin
 
 const createNewBlock = (): BlockType => ({
   id: generateId(),
-  elements: [],
+  elements: [
+    {
+      id: generateId(),
+      type: 'image',
+      position: { x: 10, y: 10 },
+      size: { width: 30, height: 40 },
+      src: 'https://placehold.co/600x400.png',
+    },
+    {
+      id: generateId(),
+      type: 'text',
+      position: { x: 50, y: 20 },
+      size: { width: 40, height: 20 },
+      content: 'Este es un texto editable. Haz clic para cambiarlo.',
+      style: {
+        fontSize: 16,
+        fontWeight: 'normal',
+        fontStyle: 'normal',
+        textAlign: 'left',
+        fontFamily: 'font-body',
+      },
+    },
+    {
+      id: generateId(),
+      type: 'video',
+      position: { x: 50, y: 50 },
+      size: { width: 40, height: 30 },
+      url: 'https://www.youtube.com/embed/dQw4w9WgXcQ', // Example video
+    },
+  ],
   minHeight: 400,
   width: 100,
   opacity: 1,
@@ -37,13 +66,7 @@ export default function Workspace() {
         let parsedBlocks = JSON.parse(savedBlocks);
         
         if (Array.isArray(parsedBlocks) && parsedBlocks.every(b => 'id' in b)) {
-            // Force-clear all elements from every block upon loading to ensure a clean slate.
-            const cleanedBlocks = parsedBlocks.map(block => ({
-                ...block,
-                elements: [], 
-            }));
-
-            setBlocks(cleanedBlocks.length > 0 ? cleanedBlocks : [createNewBlock()]);
+            setBlocks(parsedBlocks.length > 0 ? parsedBlocks : [createNewBlock()]);
         } else {
           setBlocks([createNewBlock()]);
         }
