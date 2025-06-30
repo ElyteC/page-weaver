@@ -43,6 +43,7 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
       type,
       position: { x: 10, y: 10 },
       size: { width: 30, height: type === 'text' ? 15 : 25 },
+      zIndex: elements.length,
     }
     if (type === 'text') {
       newElement.content = 'New text element'
@@ -72,6 +73,7 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
     const newElement: Element = {
       ...elementToClone,
       id: generateId(),
+      zIndex: elements.length,
       position: {
         x: Math.min(elementToClone.position.x + 2, 100 - elementToClone.size.width),
         y: Math.min(elementToClone.position.y + 2, 100 - elementToClone.size.height),
@@ -81,6 +83,23 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
     const index = elements.findIndex((el) => el.id === elementId);
     const newElements = [...elements];
     newElements.splice(index + 1, 0, newElement);
+    onUpdateElements(id, newElements);
+  };
+  
+  const handleElementOrderChange = (elementId: string, direction: 'front' | 'back') => {
+    let newElements = [...elements];
+    const zIndexes = newElements.map(el => el.zIndex || 0);
+    const targetElement = newElements.find(el => el.id === elementId);
+
+    if (!targetElement) return;
+
+    if (direction === 'front') {
+      const maxZ = Math.max(...zIndexes);
+      targetElement.zIndex = maxZ + 1;
+    } else { // 'back'
+      const minZ = Math.min(...zIndexes);
+      targetElement.zIndex = minZ - 1;
+    }
     onUpdateElements(id, newElements);
   };
 
@@ -263,6 +282,7 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
                 onUpdate={updateElement} 
                 onDelete={deleteElement}
                 onClone={cloneElement}
+                onOrderChange={handleElementOrderChange}
                 containerRef={containerRef}
               >
                 {renderElement(element)}

@@ -11,15 +11,24 @@ export interface Element {
     width: number;
     height: number;
   };
+  zIndex?: number;
   content?: string;
   src?: string; // For images and uploaded videos
   url?: string; // For video URLs
   style?: {
+    // Text styles
     fontWeight?: 'bold' | 'normal';
     fontStyle?: 'italic' | 'normal';
     textAlign?: 'left' | 'center' | 'right';
     fontFamily?: string;
     fontSize?: number;
+    // Grid styles
+    gridBgImage?: string | null;
+    gridBgColor?: string | null;
+    gridBgOpacity?: number;
+    gridColumnGap?: number;
+    gridColumnBorderColor?: string;
+    gridColumnBorderWidth?: number;
   };
   columns?: number;
 }

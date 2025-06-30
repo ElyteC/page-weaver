@@ -3,18 +3,20 @@
 import type { Element } from '@/lib/types';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '../ui/button';
-import { Trash2, Move, Copy } from 'lucide-react';
+import { Trash2, Move, Copy, ArrowUpToLine, ArrowDownToLine } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
 
 interface DraggableElementProps {
   element: Element;
   onUpdate: (id: string, newProps: Partial<Element>) => void;
   onDelete: (id: string) => void;
   onClone: (id: string) => void;
+  onOrderChange: (id: string, direction: 'front' | 'back') => void;
   containerRef: React.RefObject<HTMLDivElement>;
   children: React.ReactNode;
 }
 
-export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onUpdate, onDelete, onClone, containerRef, children }) => {
+export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onUpdate, onDelete, onClone, onOrderChange, containerRef, children }) => {
   const [isInteracting, setIsInteracting] = useState(false);
   
   const interactionPropsRef = useRef({ onUpdate, element, containerRef });
@@ -120,68 +122,82 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
   }, [handleMouseMove, handleMouseUp]);
   
   return (
-    <div
-      className="group/element absolute p-1 draggable-element-wrapper"
-      style={{
-        left: `${element.position.x}%`,
-        top: `${element.position.y}%`,
-        width: `${element.size.width}%`,
-        height: `${element.size.height}%`,
-        zIndex: isInteracting ? 1001 : 'auto',
-      }}
-      onClick={(e) => e.stopPropagation()}
-      onContextMenu={(e) => e.stopPropagation()}
-    >
-      <div className="w-full h-full relative border border-transparent transition-colors group-hover/element:border-primary group-hover/element:border-dashed">
-        <div 
-          className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-[calc(100%+4px)] flex items-center bg-card border rounded-lg p-0.5 shadow-sm opacity-0 group-hover/element:opacity-100 transition-opacity"
-          style={{ zIndex: 1002 }}
-          onMouseDown={(e) => e.stopPropagation()}
-        >
-            <div 
-              className="p-1.5 cursor-move"
-              onMouseDown={(e) => handleInteractionStart(e, 'drag')}
-              title="Move element"
-            >
-              <Move className="h-4 w-4 text-muted-foreground" />
-            </div>
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="h-7 w-7"
-              onMouseDown={(e) => {
-                  e.stopPropagation();
-                  onClone(element.id);
-              }}
-              title="Clone element"
-            >
-              <Copy className="h-4 w-4 text-muted-foreground" />
-            </Button>
-            <Button 
-                variant="ghost" 
-                size="icon" 
-                className="h-7 w-7 text-destructive hover:text-destructive"
-                onMouseDown={(e) => {
-                    e.stopPropagation();
-                    onDelete(element.id);
-                }}
-                title="Delete element"
-            >
-                <Trash2 className="h-4 w-4" />
-            </Button>
-        </div>
-        
-        <div className="w-full h-full">
-          {children}
-        </div>
-        
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
         <div
-          onMouseDown={(e) => handleInteractionStart(e, 'resize')}
-          className="absolute -right-1 -bottom-1 w-3 h-3 bg-primary border-2 border-card cursor-se-resize opacity-0 group-hover/element:opacity-100 transition-opacity rounded-full"
-          style={{ zIndex: 1002 }}
-          title="Resize element"
-        />
-      </div>
-    </div>
+          className="group/element absolute p-1 draggable-element-wrapper"
+          style={{
+            left: `${element.position.x}%`,
+            top: `${element.position.y}%`,
+            width: `${element.size.width}%`,
+            height: `${element.size.height}%`,
+            zIndex: isInteracting ? 1001 : element.zIndex,
+          }}
+          onClick={(e) => e.stopPropagation()}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          <div className="w-full h-full relative border border-transparent transition-colors group-hover/element:border-primary group-hover/element:border-dashed">
+            <div 
+              className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-[calc(100%+4px)] flex items-center bg-card border rounded-lg p-0.5 shadow-sm opacity-0 group-hover/element:opacity-100 transition-opacity"
+              style={{ zIndex: 1002 }}
+              onMouseDown={(e) => e.stopPropagation()}
+            >
+                <div 
+                  className="p-1.5 cursor-move"
+                  onMouseDown={(e) => handleInteractionStart(e, 'drag')}
+                  title="Move element"
+                >
+                  <Move className="h-4 w-4 text-muted-foreground" />
+                </div>
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="h-7 w-7"
+                  onMouseDown={(e) => {
+                      e.stopPropagation();
+                      onClone(element.id);
+                  }}
+                  title="Clone element"
+                >
+                  <Copy className="h-4 w-4 text-muted-foreground" />
+                </Button>
+                <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    className="h-7 w-7 text-destructive hover:text-destructive"
+                    onMouseDown={(e) => {
+                        e.stopPropagation();
+                        onDelete(element.id);
+                    }}
+                    title="Delete element"
+                >
+                    <Trash2 className="h-4 w-4" />
+                </Button>
+            </div>
+            
+            <div className="w-full h-full">
+              {children}
+            </div>
+            
+            <div
+              onMouseDown={(e) => handleInteractionStart(e, 'resize')}
+              className="absolute -right-1 -bottom-1 w-3 h-3 bg-primary border-2 border-card cursor-se-resize opacity-0 group-hover/element:opacity-100 transition-opacity rounded-full"
+              style={{ zIndex: 1002 }}
+              title="Resize element"
+            />
+          </div>
+        </div>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent onContextMenu={(e) => e.stopPropagation()} className="w-56">
+        <DropdownMenuItem onSelect={() => onOrderChange(element.id, 'front')}>
+          <ArrowUpToLine className="mr-2 h-4 w-4" />
+          <span>Bring to Front</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => onOrderChange(element.id, 'back')}>
+          <ArrowDownToLine className="mr-2 h-4 w-4" />
+          <span>Send to Back</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };
