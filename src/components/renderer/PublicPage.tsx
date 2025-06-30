@@ -17,18 +17,29 @@ export default function PublicPage() {
     if (key.startsWith('/editor')) {
       key = key.substring(7) || '/';
     }
-    return `page-weaver-blocks-${key}`;
+    return `page-weaver-data-${key}`;
   }, [pathname]);
 
   useEffect(() => {
     setIsClient(true);
     try {
       const storageKey = getStorageKey();
-      const savedBlocks = localStorage.getItem(storageKey);
-      if (savedBlocks) {
-        setBlocks(JSON.parse(savedBlocks));
+      const oldStorageKey = storageKey.replace('page-weaver-data-', 'page-weaver-blocks-');
+      
+      const savedNewData = localStorage.getItem(storageKey);
+      const savedOldData = localStorage.getItem(oldStorageKey);
+
+      if (savedNewData) {
+        const data = JSON.parse(savedNewData);
+        if (data.blocks) { // New format
+            setBlocks(data.blocks);
+        } else { // Should not happen if new key is used, but for safety
+            setBlocks([]);
+        }
+      } else if (savedOldData) {
+        // Handle migration from old format
+        setBlocks(JSON.parse(savedOldData));
       } else {
-        // Render a default message if no content is saved for this page
         setBlocks([]);
       }
     } catch (error) {

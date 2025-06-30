@@ -71,32 +71,29 @@ export default function Workspace() {
     setIsClient(true)
     try {
       const storageKey = getStorageKey();
-      const savedData = localStorage.getItem(storageKey);
-      if (savedData) {
-        let data: any;
-        try {
-          data = JSON.parse(savedData);
-        } catch {
-          setBlocks([createNewBlock()]);
-          return;
-        }
+      const oldStorageKey = storageKey.replace('page-weaver-data-', 'page-weaver-blocks-');
 
-        if (data.blocks && data.guides) { // New format
-            const pageData = data as PageData;
-            setBlocks(pageData.blocks && pageData.blocks.length > 0 ? pageData.blocks : [createNewBlock()]);
-            setGuides(pageData.guides || { horizontal: [], vertical: [] });
-        } else if (Array.isArray(data)) { // Old format
-            const parsedBlocks = data as BlockType[];
-            setBlocks(parsedBlocks.length > 0 ? parsedBlocks : [createNewBlock()]);
-        } else {
-            setBlocks([createNewBlock()]);
-        }
+      const savedNewData = localStorage.getItem(storageKey);
+      const savedOldData = localStorage.getItem(oldStorageKey);
+      
+      if (savedNewData) {
+        const pageData = JSON.parse(savedNewData) as PageData;
+        setBlocks(pageData.blocks && pageData.blocks.length > 0 ? pageData.blocks : [createNewBlock()]);
+        setGuides(pageData.guides || { horizontal: [], vertical: [] });
+      } else if (savedOldData) {
+        // Migrate from old format
+        const parsedBlocks = JSON.parse(savedOldData) as BlockType[];
+        setBlocks(parsedBlocks.length > 0 ? parsedBlocks : [createNewBlock()]);
+        setGuides({ horizontal: [], vertical: [] });
       } else {
+        // No data exists, start fresh
         setBlocks([createNewBlock()]);
+        setGuides({ horizontal: [], vertical: [] });
       }
     } catch (error) {
       console.error("Failed to load or parse data from localStorage, starting fresh.", error);
       setBlocks([createNewBlock()]);
+      setGuides({ horizontal: [], vertical: [] });
     }
   }, [pathname, getStorageKey])
 
@@ -117,7 +114,13 @@ export default function Workspace() {
         });
 
         const pageData: PageData = { blocks: stateToSave, guides };
-        localStorage.setItem(getStorageKey(), JSON.stringify(pageData));
+        const storageKey = getStorageKey();
+        localStorage.setItem(storageKey, JSON.stringify(pageData));
+        
+        const oldStorageKey = storageKey.replace('page-weaver-data-', 'page-weaver-blocks-');
+        if (localStorage.getItem(oldStorageKey)) {
+          localStorage.removeItem(oldStorageKey);
+        }
 
       } catch (error) {
         console.error("Failed to save data to localStorage", error);
