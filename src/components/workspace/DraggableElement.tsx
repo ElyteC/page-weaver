@@ -3,8 +3,12 @@
 import type { Element } from '@/lib/types';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '../ui/button';
-import { Trash2, Move, Copy, ArrowUpToLine, ArrowDownToLine } from 'lucide-react';
+import { Trash2, Move, Copy, ArrowUpToLine, ArrowDownToLine, Link as LinkIcon } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from '../ui/dropdown-menu';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import Link from 'next/link';
 
 interface DraggableElementProps {
   element: Element;
@@ -19,6 +23,7 @@ interface DraggableElementProps {
 export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onUpdate, onDelete, onClone, onOrderChange, containerRef, children }) => {
   const [isInteracting, setIsInteracting] = useState(false);
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState(element.link || '');
   
   const interactionPropsRef = useRef({ onUpdate, element, containerRef });
   useEffect(() => {
@@ -87,7 +92,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
   }, [handleMouseMove]);
 
   const handleInteractionStart = useCallback((e: React.MouseEvent, type: 'drag' | 'resize') => {
-    if (e.button !== 0) return; // Only allow left-click for drag/resize
+    if (e.button !== 0) return; 
     
     const { containerRef } = interactionPropsRef.current;
     if (!containerRef.current) return;
@@ -123,6 +128,10 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
     setContextMenuOpen(true);
   };
 
+  const handleSetLink = () => {
+    onUpdate(element.id, { link: linkUrl });
+  };
+  
   useEffect(() => {
     return () => {
       document.removeEventListener('mousemove', handleMouseMove);
@@ -169,6 +178,36 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
                 >
                   <Copy className="h-4 w-4 text-muted-foreground" />
                 </Button>
+                
+                <Popover onOpenChange={(open) => { if (open) setLinkUrl(element.link || '')}}>
+                  <PopoverTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" title="Set Link">
+                      <LinkIcon className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-80" onMouseDown={(e) => e.stopPropagation()}>
+                    <div className="grid gap-4">
+                      <div className="space-y-2">
+                        <h4 className="font-medium leading-none">Set Link</h4>
+                        <p className="text-sm text-muted-foreground">
+                          Enter a URL or an email address.
+                        </p>
+                      </div>
+                      <div className="grid gap-2">
+                        <Label htmlFor="element-link" className="sr-only">Link</Label>
+                        <Input
+                          id="element-link"
+                          value={linkUrl}
+                          onChange={(e) => setLinkUrl(e.target.value)}
+                          placeholder="https://... or mailto:..."
+                          className="h-8"
+                        />
+                        <Button onClick={handleSetLink} size="sm">Set Link</Button>
+                      </div>
+                    </div>
+                  </PopoverContent>
+                </Popover>
+
                 <Button 
                     variant="ghost" 
                     size="icon" 
@@ -186,6 +225,17 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
             <div className="w-full h-full">
               {children}
             </div>
+
+            {element.link && (
+              <Link
+                href={element.link}
+                target={element.link.startsWith('mailto:') ? '_self' : '_blank'}
+                rel="noopener noreferrer"
+                className="absolute inset-0 z-20 group-hover/element:hidden cursor-pointer"
+                aria-label={`Link to ${element.link}`}
+                onClick={(e) => e.stopPropagation()}
+              />
+            )}
             
             <div
               onMouseDown={(e) => handleInteractionStart(e, 'resize')}

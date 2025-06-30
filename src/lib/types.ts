@@ -15,6 +15,7 @@ export interface Element {
   content?: string;
   src?: string; // For images and uploaded videos
   url?: string; // For video URLs
+  link?: string; // For element links
   style?: {
     // Text styles
     fontWeight?: 'bold' | 'normal';
@@ -44,7 +45,7 @@ export interface Block {
 }
 
 export interface MenuItem {
-  id: string;
+  id:string;
   name: string;
   path: string;
   subItems: MenuItem[];
