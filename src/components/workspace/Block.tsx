@@ -18,6 +18,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { useFileStorage } from "@/hooks/useFileStorage"
 import { deleteFile, saveFile } from "@/lib/indexedDB"
 import { generateDbKey } from "@/lib/utils"
+import { useIsMobile } from "@/hooks/use-mobile"
 
 interface BlockProps {
   block: Block
@@ -34,6 +35,7 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
   const themeContext = useContext(ThemeContext)
   const [isResizing, setIsResizing] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const isMobile = useIsMobile()
 
   const displayBgImage = useFileStorage(bgImage)
   const displayBgVideo = useFileStorage(bgVideo)
@@ -43,6 +45,7 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
   }
 
   const { theme } = themeContext
+  const canEdit = isAuthenticated && !isMobile
 
   const addElement = (type: ElementType) => {
     const newElement: Element = { 
@@ -111,7 +114,7 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
   };
 
   const handleResizeMouseDown = (e: React.MouseEvent) => {
-    if (!isAuthenticated) return;
+    if (!canEdit) return;
     e.preventDefault()
     setIsResizing(true)
   }
@@ -190,7 +193,7 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
     }
   }
 
-  const blockClasses = isAuthenticated ? "group/block" : "";
+  const blockClasses = canEdit ? "group/block" : "";
 
   return (
     <div 
@@ -217,7 +220,7 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
         />
       )}
 
-      {isAuthenticated && (
+      {canEdit && (
         <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover/block:opacity-100 transition-opacity z-40">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -310,7 +313,7 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
         <div
           ref={containerRef}
           className="relative w-full py-8"
-          style={{ minHeight: `${minHeight}px` }}
+          style={{ minHeight: isMobile ? 'auto' : `${minHeight}px` }}
         >
           {elements.length > 0 ? (
             elements.map((element) => (
@@ -328,7 +331,7 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
               </DraggableElement>
             ))
           ) : (
-            isAuthenticated && (
+            canEdit && (
               <div className="w-full h-full flex items-center justify-center min-h-[20rem] border-2 border-dashed rounded-lg bg-muted/50">
                 <p className="text-muted-foreground">Use the '+' button above to add an element</p>
               </div>
@@ -337,7 +340,7 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
         </div>
       </div>
 
-      {isAuthenticated && (
+      {canEdit && (
         <div 
           onMouseDown={handleResizeMouseDown}
           className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 w-24 h-5 flex items-center justify-center bg-card border rounded-full cursor-ns-resize z-30 opacity-0 group-hover/block:opacity-100 transition-opacity"

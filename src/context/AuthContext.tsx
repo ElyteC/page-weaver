@@ -111,6 +111,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setIsAuthenticated(false);
     sessionStorage.removeItem('page-weaver-session-user');
     toast({ title: "Logged Out" });
+    // Force a reload to ensure all state is cleared and the page re-renders in view mode.
+    window.location.reload();
   }, [toast]);
   
   const recoverPassword = useCallback(async (email: string): Promise<void> => {

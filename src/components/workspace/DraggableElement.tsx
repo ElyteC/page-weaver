@@ -10,6 +10,7 @@ import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface DraggableElementProps {
   element: Element;
@@ -26,10 +27,13 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
   const [isInteracting, setIsInteracting] = useState(false);
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState(element.link || '');
+
+  const isMobile = useIsMobile();
+  const canEdit = isAuthenticated && !isMobile;
   
-  const interactionPropsRef = useRef({ onUpdate, element, containerRef });
+  const interactionPropsRef = useRef({ onUpdate, element, containerRef, canEdit });
   useEffect(() => {
-    interactionPropsRef.current = { onUpdate, element, containerRef };
+    interactionPropsRef.current = { onUpdate, element, containerRef, canEdit };
   });
 
   const stateRef = useRef({
@@ -94,7 +98,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
   }, [handleMouseMove]);
 
   const handleInteractionStart = useCallback((e: React.MouseEvent, type: 'drag' | 'resize') => {
-    if (!isAuthenticated || e.button !== 0) return;
+    if (!interactionPropsRef.current.canEdit || e.button !== 0) return;
     
     const { containerRef } = interactionPropsRef.current;
     if (!containerRef.current) return;
@@ -122,10 +126,10 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
     document.body.style.cursor = type === 'drag' ? 'move' : 'se-resize';
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
-  }, [isAuthenticated, handleMouseMove, handleMouseUp]);
+  }, [handleMouseMove, handleMouseUp]);
   
   const handleContextMenu = (e: React.MouseEvent) => {
-    if (!isAuthenticated) return;
+    if (!canEdit) return;
     e.preventDefault();
     e.stopPropagation();
     setContextMenuOpen(true);
@@ -142,13 +146,19 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
     };
   }, [handleMouseMove, handleMouseUp]);
 
-  const wrapperClass = isAuthenticated ? "group/element" : "";
+  const wrapperClass = canEdit ? "group/element" : "";
   
   return (
     <DropdownMenu open={contextMenuOpen} onOpenChange={setContextMenuOpen}>
         <div
-          className={cn("absolute p-1 draggable-element-wrapper", wrapperClass)}
-          style={{
+          className={cn(
+            "p-1 draggable-element-wrapper",
+            wrapperClass,
+            isMobile ? 'relative w-full h-auto !mb-4' : 'absolute'
+          )}
+          style={isMobile ? {
+            zIndex: element.zIndex
+          } : {
             left: `${element.position.x}%`,
             top: `${element.position.y}%`,
             width: `${element.size.width}%`,
@@ -158,8 +168,11 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
           onClick={(e) => e.stopPropagation()}
           onContextMenu={handleContextMenu}
         >
-          <div className={cn("w-full h-full relative border border-transparent", isAuthenticated ? "transition-colors group-hover/element:border-primary group-hover/element:border-dashed" : "")}>
-            {isAuthenticated && (
+          <div className={cn(
+            "w-full h-full relative border border-transparent",
+            canEdit && "transition-colors group-hover/element:border-primary group-hover/element:border-dashed"
+          )}>
+            {canEdit && (
               <>
                 <div 
                   className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-[calc(100%+4px)] flex items-center bg-card border rounded-lg p-0.5 shadow-sm opacity-0 group-hover/element:opacity-100 transition-opacity"
@@ -250,7 +263,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
                 className="absolute inset-0 z-20 cursor-pointer"
                 aria-label={`Link to ${element.link}`}
                 onClick={(e) => {
-                  if (isAuthenticated) {
+                  if (canEdit) {
                     e.preventDefault(); // Prevent link navigation in edit mode
                   }
                   e.stopPropagation();
