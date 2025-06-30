@@ -1,6 +1,7 @@
+
 "use client"
 
-import { Puzzle, Settings, Menu as MenuIcon, ChevronDown, Upload, Trash2, Bold, Italic } from 'lucide-react';
+import { Puzzle, Settings, Menu as MenuIcon, ChevronDown, Upload, Trash2, Bold, Italic, FlaskConical } from 'lucide-react';
 import Image from 'next/image'
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -257,6 +258,7 @@ const Header = () => {
           <div className="flex items-center gap-2">
             <nav className="hidden md:flex items-center space-x-1 text-sm font-medium">
               <Button variant="ghost" asChild><Link href="/">Home</Link></Button>
+              <Button variant="ghost" asChild><Link href="/dev"><FlaskConical className="mr-2 h-4 w-4" />Pruebas</Link></Button>
               <NavLinks items={menuItems} />
             </nav>
             <div className="hidden md:flex items-center gap-2">
@@ -281,6 +283,7 @@ const Header = () => {
                 <SheetContent>
                   <div className="flex flex-col space-y-4 pt-8">
                     <Button variant="ghost" asChild className="w-full justify-start py-2 px-4"><Link href="/" onClick={() => setIsMobileMenuOpen(false)}>Home</Link></Button>
+                    <Button variant="ghost" asChild className="w-full justify-start py-2 px-4"><Link href="/dev" onClick={() => setIsMobileMenuOpen(false)}><FlaskConical className="mr-2 h-4 w-4" />Pruebas</Link></Button>
                     <NavLinks items={menuItems} isMobile onLinkClick={() => setIsMobileMenuOpen(false)} />
                     <Button className="mt-4">Get Started</Button>
                   </div>
