@@ -181,13 +181,13 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
   const renderElement = (element: Element) => {
     switch (element.type) {
       case 'text':
-        return <TextElement key={element.id} element={element} onUpdate={updateElement} />
+        return <TextElement key={element.id} element={element} onUpdate={updateElement} canEdit={canEdit} />
       case 'image':
-        return <ImageElement key={element.id} element={element} onUpdate={updateElement} />
+        return <ImageElement key={element.id} element={element} onUpdate={updateElement} canEdit={canEdit} />
       case 'video':
-        return <VideoElement key={element.id} element={element} onUpdate={updateElement} />
+        return <VideoElement key={element.id} element={element} onUpdate={updateElement} canEdit={canEdit} />
       case 'grid':
-        return <GridElement key={element.id} element={element} onUpdate={updateElement} />
+        return <GridElement key={element.id} element={element} onUpdate={updateElement} canEdit={canEdit} />
       default:
         return null
     }

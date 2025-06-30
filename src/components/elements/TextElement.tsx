@@ -12,9 +12,10 @@ import { fontOptions } from "@/lib/fonts"
 interface TextElementProps {
   element: Element
   onUpdate: (id: string, newProps: Partial<Element>) => void
+  canEdit?: boolean
 }
 
-export function TextElement({ element, onUpdate }: TextElementProps) {
+export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
   const { id, content = '', style = {} } = element
   const { 
     fontWeight = 'normal', 
@@ -38,76 +39,80 @@ export function TextElement({ element, onUpdate }: TextElementProps) {
 
   return (
     <div className="relative group/text w-full h-full">
-       <div 
-        className="absolute top-0 right-0 -mt-8 hidden group-hover/text:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
-      >
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-7 w-7">
-              <CaseSensitive className="h-4 w-4" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-80" onMouseDown={(e) => e.stopPropagation()}>
-             <div className="grid gap-4">
-              <div className="space-y-2">
-                <h4 className="font-medium leading-none">Font</h4>
-                <p className="text-sm text-muted-foreground">Adjust font settings.</p>
-              </div>
-              <div className="grid gap-4">
-                 <div className="grid gap-2">
-                  <Label>Font Family</Label>
-                  <Select
-                    value={fontFamily}
-                    onValueChange={(value) => setStyle('fontFamily', value)}
-                  >
-                    <SelectTrigger className="h-8">
-                      <SelectValue placeholder="Select a font" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {fontOptions.map(font => (
-                        <SelectItem key={font.value} value={font.value}>
-                          {font.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+       {canEdit && (
+        <div 
+          className="absolute top-0 right-0 -mt-8 hidden group-hover/text:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
+        >
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-7 w-7">
+                <CaseSensitive className="h-4 w-4" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80" onMouseDown={(e) => e.stopPropagation()}>
+               <div className="grid gap-4">
+                <div className="space-y-2">
+                  <h4 className="font-medium leading-none">Font</h4>
+                  <p className="text-sm text-muted-foreground">Adjust font settings.</p>
                 </div>
-                <div className="grid gap-2">
-                  <Label>Font Size ({fontSize}px)</Label>
-                  <Slider 
-                    value={[fontSize]} 
-                    onValueChange={(v) => setStyle('fontSize', v[0])} 
-                    min={8} max={72} step={1} 
-                  />
+                <div className="grid gap-4">
+                   <div className="grid gap-2">
+                    <Label>Font Family</Label>
+                    <Select
+                      value={fontFamily}
+                      onValueChange={(value) => setStyle('fontFamily', value)}
+                    >
+                      <SelectTrigger className="h-8">
+                        <SelectValue placeholder="Select a font" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {fontOptions.map(font => (
+                          <SelectItem key={font.value} value={font.value}>
+                            {font.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label>Font Size ({fontSize}px)</Label>
+                    <Slider 
+                      value={[fontSize]} 
+                      onValueChange={(v) => setStyle('fontSize', v[0])} 
+                      min={8} max={72} step={1} 
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
-          </PopoverContent>
-        </Popover>
-        <Button variant={fontWeight === 'bold' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-7" onClick={() => toggleStyle('fontWeight', 'bold', 'normal')}>
-          <Bold className="h-4 w-4" />
-        </Button>
-        <Button variant={fontStyle === 'italic' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-7" onClick={() => toggleStyle('fontStyle', 'italic', 'normal')}>
-          <Italic className="h-4 w-4" />
-        </Button>
-        <div className="w-px h-5 bg-border mx-1" />
-        <Button variant={textAlign === 'left' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-7" onClick={() => setAlign('left')}>
-          <AlignLeft className="h-4 w-4" />
-        </Button>
-        <Button variant={textAlign === 'center' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-7" onClick={() => setAlign('center')}>
-          <AlignCenter className="h-4 w-4" />
-        </Button>
-        <Button variant={textAlign === 'right' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-7" onClick={() => setAlign('right')}>
-          <AlignRight className="h-4 w-4" />
-        </Button>
-      </div>
+            </PopoverContent>
+          </Popover>
+          <Button variant={fontWeight === 'bold' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-7" onClick={() => toggleStyle('fontWeight', 'bold', 'normal')}>
+            <Bold className="h-4 w-4" />
+          </Button>
+          <Button variant={fontStyle === 'italic' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-7" onClick={() => toggleStyle('fontStyle', 'italic', 'normal')}>
+            <Italic className="h-4 w-4" />
+          </Button>
+          <div className="w-px h-5 bg-border mx-1" />
+          <Button variant={textAlign === 'left' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-7" onClick={() => setAlign('left')}>
+            <AlignLeft className="h-4 w-4" />
+          </Button>
+          <Button variant={textAlign === 'center' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-7" onClick={() => setAlign('center')}>
+            <AlignCenter className="h-4 w-4" />
+          </Button>
+          <Button variant={textAlign === 'right' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-7" onClick={() => setAlign('right')}>
+            <AlignRight className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
       <Textarea
         value={content}
         onChange={(e) => onUpdate(id, { content: e.target.value })}
         placeholder="Type something..."
+        readOnly={!canEdit}
         className={cn(
           "w-full h-full bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0 p-2 resize-none",
           fontFamily,
+          !canEdit && "cursor-default"
         )}
         style={{
           fontSize: `${fontSize}px`,

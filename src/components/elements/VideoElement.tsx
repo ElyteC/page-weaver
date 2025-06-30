@@ -13,9 +13,10 @@ import { deleteFile, saveFile } from "@/lib/indexedDB"
 interface VideoElementProps {
   element: Element
   onUpdate: (id: string, newProps: Partial<Element>) => void
+  canEdit?: boolean
 }
 
-export function VideoElement({ element, onUpdate }: VideoElementProps) {
+export function VideoElement({ element, onUpdate, canEdit }: VideoElementProps) {
   const { id, url, src } = element
   const [inputUrl, setInputUrl] = useState(url || "")
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -37,6 +38,7 @@ export function VideoElement({ element, onUpdate }: VideoElementProps) {
   }
   
   const handleUploadClick = () => {
+    if (!canEdit) return;
     fileInputRef.current?.click()
   }
 
@@ -54,47 +56,50 @@ export function VideoElement({ element, onUpdate }: VideoElementProps) {
 
   return (
     <div className="relative group/video w-full h-full flex flex-col">
-       <div 
-        className="absolute top-0 right-0 -mt-8 hidden group-hover/video:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
-      >
-        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleUploadClick} title="Upload video from computer">
-          <Upload className="h-4 w-4" />
-        </Button>
-        <input
-          type="file"
-          ref={fileInputRef}
-          onChange={handleFileChange}
-          className="hidden"
-          accept="video/*"
-        />
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-7 w-7" title="Set video from URL">
-              <Link className="h-4 w-4" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-80" onMouseDown={(e) => e.stopPropagation()}>
-            <div className="grid gap-4">
-              <div className="space-y-2">
-                <h4 className="font-medium leading-none">Video URL</h4>
-                <p className="text-sm text-muted-foreground">
-                  Paste a YouTube or video link.
-                </p>
+       {canEdit && (
+        <div 
+          className="absolute top-0 right-0 -mt-8 hidden group-hover/video:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
+        >
+          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleUploadClick} title="Upload video from computer">
+            <Upload className="h-4 w-4" />
+          </Button>
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleFileChange}
+            className="hidden"
+            accept="video/*"
+            disabled={!canEdit}
+          />
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-7 w-7" title="Set video from URL">
+                <Link className="h-4 w-4" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80" onMouseDown={(e) => e.stopPropagation()}>
+              <div className="grid gap-4">
+                <div className="space-y-2">
+                  <h4 className="font-medium leading-none">Video URL</h4>
+                  <p className="text-sm text-muted-foreground">
+                    Paste a YouTube or video link.
+                  </p>
+                </div>
+                <div className="grid gap-2">
+                  <Input
+                    id="video-url"
+                    value={inputUrl}
+                    onChange={(e) => setInputUrl(e.target.value)}
+                    className="h-8"
+                    placeholder="https://www.youtube.com/watch?v=..."
+                  />
+                  <Button onClick={handleUrlChange} size="sm">Set URL</Button>
+                </div>
               </div>
-              <div className="grid gap-2">
-                <Input
-                  id="video-url"
-                  value={inputUrl}
-                  onChange={(e) => setInputUrl(e.target.value)}
-                  className="h-8"
-                  placeholder="https://www.youtube.com/watch?v=..."
-                />
-                <Button onClick={handleUrlChange} size="sm">Set URL</Button>
-              </div>
-            </div>
-          </PopoverContent>
-        </Popover>
-      </div>
+            </PopoverContent>
+          </Popover>
+        </div>
+      )}
       <div className="w-full h-full flex-grow">
         {displaySrc ? (
           <div className="w-full h-full rounded-lg overflow-hidden border">
@@ -136,12 +141,12 @@ export function VideoElement({ element, onUpdate }: VideoElementProps) {
             onClick={handleUploadClick}
             className={cn(
               "w-full h-full bg-muted rounded-lg flex flex-col items-center justify-center border",
-              "cursor-pointer hover:bg-muted/50 placeholder-clickable"
+              canEdit && "cursor-pointer hover:bg-muted/50 placeholder-clickable"
             )}
           >
             <VideoIcon className="h-12 w-12 text-muted-foreground" />
             <p className="mt-2 text-sm text-muted-foreground">Video Placeholder</p>
-            <p className="text-xs text-muted-foreground">Click to upload or use toolbar</p>
+            {canEdit && <p className="text-xs text-muted-foreground">Click to upload or use toolbar</p>}
           </div>
         )}
       </div>
