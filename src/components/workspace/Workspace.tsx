@@ -16,15 +16,15 @@ const createNewBlock = (): BlockType => ({
     {
       id: generateId(),
       type: 'image',
-      position: { x: 10, y: 10 },
+      position: { x: 5, y: 10 },
       size: { width: 30, height: 40 },
       src: 'https://placehold.co/600x400.png',
     },
     {
       id: generateId(),
       type: 'text',
-      position: { x: 50, y: 20 },
-      size: { width: 40, height: 20 },
+      position: { x: 40, y: 15 },
+      size: { width: 55, height: 20 },
       content: 'Este es un texto editable. Haz clic para cambiarlo.',
       style: {
         fontSize: 16,
@@ -37,9 +37,9 @@ const createNewBlock = (): BlockType => ({
     {
       id: generateId(),
       type: 'video',
-      position: { x: 50, y: 50 },
-      size: { width: 40, height: 30 },
-      url: 'https://www.youtube.com/embed/dQw4w9WgXcQ', // Example video
+      position: { x: 40, y: 45 },
+      size: { width: 55, height: 40 },
+      url: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
     },
   ],
   minHeight: 400,
@@ -120,18 +120,28 @@ export default function Workspace() {
 
   const deleteBlock = useCallback((blockId: string) => {
     if (blocks.length <= 1) {
+      setBlocks([
+        {
+          id: generateId(),
+          elements: [],
+          minHeight: 400,
+          width: 100,
+          opacity: 1,
+          bgImage: null,
+          bgVideo: null,
+        }
+      ]);
       toast({
-        variant: "destructive",
-        title: "Action Forbidden",
-        description: "You cannot delete the last block.",
+        title: "Last Block Cleared",
+        description: "The last block has been cleared.",
       })
-      return
+    } else {
+       setBlocks((prevBlocks) => prevBlocks.filter((b) => b.id !== blockId))
+        toast({
+        title: "Block Deleted",
+        description: "The block has been removed from your page.",
+      })
     }
-    setBlocks((prevBlocks) => prevBlocks.filter((b) => b.id !== blockId))
-    toast({
-      title: "Block Deleted",
-      description: "The block has been removed from your page.",
-    })
   }, [blocks.length, toast])
 
   const updateBlock = useCallback((blockId: string, newProps: Partial<BlockType>) => {

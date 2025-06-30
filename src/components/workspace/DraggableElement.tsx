@@ -117,7 +117,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
         <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-[calc(100%+4px)] flex items-center bg-card border rounded-lg p-0.5 shadow-sm opacity-0 group-hover/element:opacity-100 transition-opacity z-[1002]">
             <div 
               className="p-1.5 cursor-move"
-              onMouseDown={(e: any) => handleInteractionStart(e, 'drag')}
+              onMouseDown={(e) => handleInteractionStart(e, 'drag')}
               title="Move element"
             >
               <Move className="h-4 w-4 text-muted-foreground" />
@@ -137,7 +137,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
             </Button>
         </div>
         
-        <div className="w-full h-full">
+        <div className="w-full h-full" onMouseDown={(e) => e.stopPropagation()}>
           {children}
         </div>
         
