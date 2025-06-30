@@ -1,4 +1,3 @@
-
 "use client"
 
 import type { Element } from '@/lib/types';
@@ -14,8 +13,8 @@ interface PublicElementProps {
 
 const PublicElement: React.FC<PublicElementProps> = ({ element, children }) => {
   const isMobile = useIsMobile();
-  
-  const elementWrapper = (
+
+  return (
     <div
       className={cn(
         "p-1",
@@ -31,34 +30,23 @@ const PublicElement: React.FC<PublicElementProps> = ({ element, children }) => {
         zIndex: element.zIndex,
       }}
     >
-      <div className="w-full h-full relative">
-        {children}
+      <div className="w-full h-full relative border border-transparent">
+        <div className="w-full h-full">
+            {children}
+        </div>
+        
+        {element.link && (
+            <Link
+                href={element.link}
+                target={element.link.startsWith('mailto:') ? '_self' : '_blank'}
+                rel="noopener noreferrer"
+                className="absolute inset-0 z-20"
+                aria-label={`Link to ${element.link}`}
+            />
+        )}
       </div>
     </div>
   );
-
-  if (element.link) {
-    return (
-      <Link
-        href={element.link}
-        target={element.link.startsWith('mailto:') ? '_self' : '_blank'}
-        rel="noopener noreferrer"
-        className="absolute inset-0 z-20"
-        aria-label={`Link to ${element.link}`}
-        style={{
-          left: `${element.position.x}%`,
-          top: `${element.position.y}%`,
-          width: `${element.size.width}%`,
-          height: `${element.size.height}%`,
-          zIndex: (element.zIndex || 0) + 1, // Ensure link is on top
-        }}
-      >
-        {elementWrapper}
-      </Link>
-    )
-  }
-
-  return elementWrapper;
 };
 
 export default PublicElement;
