@@ -17,6 +17,11 @@ interface DraggableElementProps {
 export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onUpdate, onDelete, onClone, containerRef, children }) => {
   const [isInteracting, setIsInteracting] = useState(false);
   
+  const interactionPropsRef = useRef({ onUpdate, element, containerRef });
+  useEffect(() => {
+    interactionPropsRef.current = { onUpdate, element, containerRef };
+  });
+
   const stateRef = useRef({
     type: null as 'drag' | 'resize' | null,
     startX: 0,
@@ -28,6 +33,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
   });
 
   const handleMouseMove = useCallback((e: MouseEvent) => {
+    const { onUpdate, element, containerRef } = interactionPropsRef.current;
     if (!stateRef.current.type || !containerRef.current) return;
     
     e.preventDefault();
@@ -36,6 +42,8 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
     const dx = e.clientX - stateRef.current.startX;
     const dy = e.clientY - stateRef.current.startY;
     const containerRect = containerRef.current.getBoundingClientRect();
+
+    if (containerRect.width === 0 || containerRect.height === 0) return;
 
     if (stateRef.current.type === 'resize') {
       const newWidthPx = Math.max(50, stateRef.current.startWidth + dx);
@@ -65,7 +73,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
       
       onUpdate(element.id, { position: { x: clampedX, y: clampedY } });
     }
-  }, [onUpdate, element.id, element.size, element.position, containerRef]);
+  }, []);
   
   const handleMouseUp = useCallback(() => {
     setIsInteracting(false);
@@ -75,7 +83,8 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
     document.removeEventListener('mouseup', handleMouseUp);
   }, [handleMouseMove]);
 
-  const handleInteractionStart = (e: React.MouseEvent, type: 'drag' | 'resize') => {
+  const handleInteractionStart = useCallback((e: React.MouseEvent, type: 'drag' | 'resize') => {
+    const { containerRef } = interactionPropsRef.current;
     if (e.button !== 0 || !containerRef.current) return;
     
     e.preventDefault();
@@ -101,10 +110,9 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
     document.body.style.cursor = type === 'drag' ? 'move' : 'se-resize';
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
-  };
+  }, [handleMouseMove, handleMouseUp]);
   
   useEffect(() => {
-    // Cleanup function to remove listeners when component unmounts
     return () => {
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
