@@ -3,17 +3,18 @@
 import type { Element } from '@/lib/types';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '../ui/button';
-import { Trash2, Move } from 'lucide-react';
+import { Trash2, Move, Copy } from 'lucide-react';
 
 interface DraggableElementProps {
   element: Element;
   onUpdate: (id: string, newProps: Partial<Element>) => void;
   onDelete: (id: string) => void;
+  onClone: (id: string) => void;
   containerRef: React.RefObject<HTMLDivElement>;
   children: React.ReactNode;
 }
 
-export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onUpdate, onDelete, containerRef, children }) => {
+export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onUpdate, onDelete, onClone, containerRef, children }) => {
   const [isInteracting, setIsInteracting] = useState(false);
   
   const stateRef = useRef({
@@ -29,6 +30,9 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
   const handleMouseMove = useCallback((e: MouseEvent) => {
     if (!stateRef.current.type || !containerRef.current) return;
     
+    e.preventDefault();
+    e.stopPropagation();
+
     const dx = e.clientX - stateRef.current.startX;
     const dy = e.clientY - stateRef.current.startY;
     const containerRect = containerRef.current.getBoundingClientRect();
@@ -37,13 +41,16 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
       const newWidthPx = Math.max(50, stateRef.current.startWidth + dx);
       const newHeightPx = Math.max(50, stateRef.current.startHeight + dy);
       
-      const newWidthPercent = (newWidthPx / containerRect.width) * 100;
-      const newHeightPercent = (newHeightPx / containerRect.height) * 100;
+      let newWidthPercent = (newWidthPx / containerRect.width) * 100;
+      let newHeightPercent = (newHeightPx / containerRect.height) * 100;
+
+      newWidthPercent = Math.min(newWidthPercent, 100 - element.position.x);
+      newHeightPercent = Math.min(newHeightPercent, 100 - element.position.y);
 
       onUpdate(element.id, {
         size: {
-          width: Math.min(100, newWidthPercent),
-          height: Math.min(100, newHeightPercent),
+          width: newWidthPercent,
+          height: newHeightPercent,
         }
       });
     } else if (stateRef.current.type === 'drag') {
@@ -58,7 +65,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
       
       onUpdate(element.id, { position: { x: clampedX, y: clampedY } });
     }
-  }, [onUpdate, element.id, element.size, containerRef]);
+  }, [onUpdate, element.id, element.size, element.position, containerRef]);
   
   const handleMouseUp = useCallback(() => {
     setIsInteracting(false);
@@ -114,11 +121,14 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
         height: `${element.size.height}%`,
         zIndex: isInteracting ? 1001 : 'auto',
       }}
+      onClick={(e) => e.stopPropagation()}
+      onContextMenu={(e) => e.stopPropagation()}
     >
       <div className="w-full h-full relative border border-transparent transition-colors group-hover/element:border-primary group-hover/element:border-dashed">
         <div 
           className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-[calc(100%+4px)] flex items-center bg-card border rounded-lg p-0.5 shadow-sm opacity-0 group-hover/element:opacity-100 transition-opacity"
           style={{ zIndex: 1002 }}
+          onMouseDown={(e) => e.stopPropagation()}
         >
             <div 
               className="p-1.5 cursor-move"
@@ -127,6 +137,18 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
             >
               <Move className="h-4 w-4 text-muted-foreground" />
             </div>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="h-7 w-7"
+              onMouseDown={(e) => {
+                  e.stopPropagation();
+                  onClone(element.id);
+              }}
+              title="Clone element"
+            >
+              <Copy className="h-4 w-4 text-muted-foreground" />
+            </Button>
             <Button 
                 variant="ghost" 
                 size="icon" 

@@ -65,6 +65,25 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
     onUpdateElements(id, elements.filter((el) => el.id !== elementId))
   }
 
+  const cloneElement = (elementId: string) => {
+    const elementToClone = elements.find((el) => el.id === elementId);
+    if (!elementToClone) return;
+
+    const newElement: Element = {
+      ...elementToClone,
+      id: generateId(),
+      position: {
+        x: Math.min(elementToClone.position.x + 2, 100 - elementToClone.size.width),
+        y: Math.min(elementToClone.position.y + 2, 100 - elementToClone.size.height),
+      },
+    };
+
+    const index = elements.findIndex((el) => el.id === elementId);
+    const newElements = [...elements];
+    newElements.splice(index + 1, 0, newElement);
+    onUpdateElements(id, newElements);
+  };
+
   const handleResizeMouseDown = (e: React.MouseEvent) => {
     e.preventDefault()
     setIsResizing(true)
@@ -243,6 +262,7 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
                 element={element} 
                 onUpdate={updateElement} 
                 onDelete={deleteElement}
+                onClone={cloneElement}
                 containerRef={containerRef}
               >
                 {renderElement(element)}
