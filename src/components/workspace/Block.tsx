@@ -3,8 +3,7 @@
 import { useContext, useState, useCallback, useEffect, useRef } from "react"
 import type { Block, Element, ElementType } from "@/lib/types"
 import { Button } from "@/components/ui/button"
-import { Copy, Trash2, GripVertical, Settings2 } from "lucide-react"
-import { ContextMenu } from "@/components/ui/ContextMenu"
+import { Copy, Trash2, GripVertical, Settings2, Plus, Type, Image as ImageIcon, Video, LayoutGrid } from "lucide-react"
 import { TextElement } from "../elements/TextElement"
 import { ImageElement } from "../elements/ImageElement"
 import { VideoElement } from "../elements/VideoElement"
@@ -15,6 +14,7 @@ import { Slider } from "@/components/ui/slider"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { DraggableElement } from "./DraggableElement"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
 interface BlockProps {
   block: Block
@@ -154,6 +154,34 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
       )}
 
       <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover/block:opacity-100 transition-opacity z-40">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-8 w-8">
+              <Plus className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-56">
+            <DropdownMenuLabel>Add Element</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => addElement('text')}>
+              <Type className="mr-2 h-4 w-4" />
+              <span>Text</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => addElement('image')}>
+              <ImageIcon className="mr-2 h-4 w-4" />
+              <span>Image</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => addElement('video')}>
+              <Video className="mr-2 h-4 w-4" />
+              <span>Video</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => addElement('grid')}>
+              <LayoutGrid className="mr-2 h-4 w-4" />
+              <span>Columns</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
         <Popover>
           <PopoverTrigger asChild>
             <Button variant="ghost" size="icon" className="h-8 w-8">
@@ -203,31 +231,29 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
         className="relative z-10 mx-auto" 
         style={{ maxWidth: `${width}%` }}
       >
-        <ContextMenu onSelect={addElement}>
-          <div
-            ref={containerRef}
-            className="relative w-full py-8"
-            style={{ minHeight: `${minHeight}px` }}
-          >
-            {elements.length > 0 ? (
-              elements.map((element) => (
-                <DraggableElement 
-                  key={element.id} 
-                  element={element} 
-                  onUpdate={updateElement} 
-                  onDelete={deleteElement}
-                  containerRef={containerRef}
-                >
-                  {renderElement(element)}
-                </DraggableElement>
-              ))
-            ) : (
-              <div className="w-full h-full flex items-center justify-center min-h-[20rem] border-2 border-dashed rounded-lg bg-muted/50">
-                <p className="text-muted-foreground">Right-click to add an element</p>
-              </div>
-            )}
-          </div>
-        </ContextMenu>
+        <div
+          ref={containerRef}
+          className="relative w-full py-8"
+          style={{ minHeight: `${minHeight}px` }}
+        >
+          {elements.length > 0 ? (
+            elements.map((element) => (
+              <DraggableElement 
+                key={element.id} 
+                element={element} 
+                onUpdate={updateElement} 
+                onDelete={deleteElement}
+                containerRef={containerRef}
+              >
+                {renderElement(element)}
+              </DraggableElement>
+            ))
+          ) : (
+            <div className="w-full h-full flex items-center justify-center min-h-[20rem] border-2 border-dashed rounded-lg bg-muted/50">
+              <p className="text-muted-foreground">Use the '+' button above to add an element</p>
+            </div>
+          )}
+        </div>
       </div>
 
       <div 
