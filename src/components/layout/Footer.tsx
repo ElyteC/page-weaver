@@ -6,15 +6,22 @@ import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { useContext } from 'react';
 import { ThemeContext } from '@/context/ThemeContext';
+import { FooterContext } from '@/context/FooterContext';
+import { SocialIcon } from '../icons/SocialIcons';
 
 const Footer = () => {
-  const themeContext = useContext(ThemeContext)
+  const themeContext = useContext(ThemeContext);
+  const footerContext = useContext(FooterContext);
 
   if (themeContext === undefined) {
-    throw new Error("Footer must be used within a ThemeProvider")
+    throw new Error("Footer must be used within a ThemeProvider");
+  }
+  if (footerContext === undefined) {
+    throw new Error("Footer must be used within a FooterProvider");
   }
 
-  const { theme } = themeContext
+  const { theme } = themeContext;
+  const { footerData } = footerContext;
 
   return (
     <footer 
@@ -32,40 +39,34 @@ const Footer = () => {
           </div>
           <div className="flex justify-around">
             <div>
-              <h4 className="font-semibold mb-2">Navigate</h4>
-              <ul className="space-y-2">
-                <li><Link href="#" className="text-sm text-muted-foreground hover:text-primary">Home</Link></li>
-                <li><Link href="#" className="text-sm text-muted-foreground hover:text-primary">Features</Link></li>
-                <li><Link href="#" className="text-sm text-muted-foreground hover:text-primary">Templates</Link></li>
-                <li><Link href="#" className="text-sm text-muted-foreground hover:text-primary">Contact</Link></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-2">Legal</h4>
-              <ul className="space-y-2">
-                <li><Link href="#" className="text-sm text-muted-foreground hover:text-primary">Privacy Policy</Link></li>
-                <li><Link href="#" className="text-sm text-muted-foreground hover:text-primary">Terms of Service</Link></li>
+              <h4 className="font-semibold mb-2">Company</h4>
+               <ul className="space-y-2">
+                {footerData.companyLinks.map(link => (
+                  <li key={link.id}>
+                    <Link href={link.url} className="text-sm text-muted-foreground hover:text-primary" target="_blank" rel="noopener noreferrer">
+                      {link.name}
+                    </Link>
+                  </li>
+                ))}
               </ul>
             </div>
           </div>
           <div className="flex flex-col items-center md:items-end">
              <h4 className="font-semibold mb-2">Follow Us</h4>
-             <div className="flex gap-4">
-                <Button variant="ghost" size="icon" asChild>
-                  <Link href="#" aria-label="Twitter"><Twitter className="h-5 w-5 text-muted-foreground" /></Link>
-                </Button>
-                <Button variant="ghost" size="icon" asChild>
-                  <Link href="#" aria-label="Instagram"><Instagram className="h-5 w-5 text-muted-foreground" /></Link>
-                </Button>
-                <Button variant="ghost" size="icon" asChild>
-                  <Link href="#" aria-label="LinkedIn"><Linkedin className="h-5 w-5 text-muted-foreground" /></Link>
-                </Button>
+             <div className="flex gap-2">
+                {footerData.socialLinks.map(link => (
+                   <Button key={link.id} variant="ghost" size="icon" asChild>
+                     <Link href={link.url} aria-label={link.name} target="_blank" rel="noopener noreferrer">
+                       <SocialIcon name={link.name} className="h-5 w-5 text-muted-foreground" />
+                     </Link>
+                   </Button>
+                ))}
               </div>
           </div>
         </div>
         <Separator className="my-6" />
         <div className="text-center text-sm text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} Page Weaver. All rights reserved.</p>
+          <p>&copy; {footerData.creationYear} {footerData.copyrightText}</p>
         </div>
       </div>
     </footer>

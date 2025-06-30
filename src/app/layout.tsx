@@ -5,6 +5,7 @@ import { ThemeProvider } from '@/context/ThemeContext';
 import { NavigationProvider } from '@/context/NavigationContext';
 import { AuthProvider } from '@/context/AuthContext';
 import AuthControls from '@/components/auth/AuthControls';
+import { FooterProvider } from '@/context/FooterContext';
 
 export const metadata: Metadata = {
   title: 'Page Weaver',
@@ -28,9 +29,11 @@ export default function RootLayout({
         <AuthProvider>
           <ThemeProvider>
             <NavigationProvider>
-              {children}
-              <Toaster />
-              <AuthControls />
+              <FooterProvider>
+                {children}
+                <Toaster />
+                <AuthControls />
+              </FooterProvider>
             </NavigationProvider>
           </ThemeProvider>
         </AuthProvider>

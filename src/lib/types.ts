@@ -52,3 +52,15 @@ export interface MenuItem {
   path: string;
   subItems: MenuItem[];
 }
+
+export interface SocialLink {
+  id: string;
+  name: string;
+  url: string;
+}
+
+export interface CompanyLink {
+  id: string;
+  name: string;
+  url: string;
+}
