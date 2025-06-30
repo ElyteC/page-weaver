@@ -18,6 +18,8 @@ const createNewBlock = (): BlockType => ({
   opacity: 1,
   bgImage: null,
   bgVideo: null,
+  marginTop: 16,
+  marginBottom: 16,
 });
 
 
@@ -53,7 +55,20 @@ export default function Workspace() {
   useEffect(() => {
     if (isClient) {
       try {
-        localStorage.setItem(getStorageKey(), JSON.stringify(blocks));
+        const stateToSave = blocks.map(block => {
+          const { elements, ...restOfBlock } = block;
+          const lightElements = elements.map(el => {
+            const { src, url, ...restOfEl } = el;
+             // Don't save large data URLs in localStorage
+            const newEl = { ...restOfEl };
+            if (src && !src.startsWith('db:')) newEl.src = src;
+            if (url) newEl.url = url;
+            return newEl;
+          });
+          return { ...restOfBlock, elements: lightElements };
+        });
+
+        localStorage.setItem(getStorageKey(), JSON.stringify(stateToSave));
       } catch (error) {
         console.error("Failed to save blocks to localStorage", error);
       }

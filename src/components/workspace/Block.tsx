@@ -29,7 +29,7 @@ interface BlockProps {
 }
 
 export default function BlockComponent({ block, onClone, onDelete, onUpdate, onUpdateElements, generateId }: BlockProps) {
-  const { id, elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null } = block
+  const { id, elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null, marginTop = 16, marginBottom = 16 } = block
   const themeContext = useContext(ThemeContext)
   const [isResizing, setIsResizing] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -190,8 +190,12 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
 
   return (
     <div 
-      className="relative group/block my-4 border-y overflow-hidden"
-      style={{ backgroundColor: (displayBgImage || displayBgVideo) ? 'transparent' : (theme.blockBg || 'hsl(var(--card))') }}
+      className="relative group/block border-y overflow-hidden"
+      style={{ 
+        backgroundColor: (displayBgImage || displayBgVideo) ? 'transparent' : (theme.blockBg || 'hsl(var(--card))'),
+        marginTop: `${marginTop}px`,
+        marginBottom: `${marginBottom}px`
+      }}
     >
       {displayBgImage && (
         <div className="absolute inset-0 z-0 bg-cover bg-center" style={{ backgroundImage: `url(${displayBgImage})`, opacity: opacity }} />
@@ -251,6 +255,16 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
                 <p className="text-sm text-muted-foreground">Customize this block's appearance.</p>
               </div>
               <div className="grid gap-4">
+                <div className="grid grid-cols-1 items-center gap-2">
+                  <Label>Margin Top</Label>
+                  <Slider defaultValue={[marginTop]} min={0} max={200} step={1} onValueChange={(v) => onUpdate(id, { marginTop: v[0] })} />
+                  <span className="text-sm text-muted-foreground text-center">{marginTop}px</span>
+                </div>
+                 <div className="grid grid-cols-1 items-center gap-2">
+                  <Label>Margin Bottom</Label>
+                  <Slider defaultValue={[marginBottom]} min={0} max={200} step={1} onValueChange={(v) => onUpdate(id, { marginBottom: v[0] })} />
+                  <span className="text-sm text-muted-foreground text-center">{marginBottom}px</span>
+                </div>
                 <div className="grid grid-cols-1 items-center gap-2">
                   <Label>Content Width</Label>
                   <Slider defaultValue={[width]} min={50} max={100} step={1} onValueChange={(v) => onUpdate(id, { width: v[0] })} />
