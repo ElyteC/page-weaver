@@ -3,7 +3,7 @@
 import type { Element } from '@/lib/types';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '../ui/button';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Move } from 'lucide-react';
 
 interface DraggableElementProps {
   element: Element;
@@ -49,15 +49,15 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
       const newXPercent = (newXpx / containerRect.width) * 100;
       const newYPercent = (newYpx / containerRect.height) * 100;
 
-      const elementWidthPercent = (startState.current.width / containerRect.width) * 100;
-      const elementHeightPercent = (startState.current.height / containerRect.height) * 100;
+      const elementWidthPercent = element.size.width;
+      const elementHeightPercent = element.size.height;
 
       const clampedX = Math.max(0, Math.min(newXPercent, 100 - elementWidthPercent));
       const clampedY = Math.max(0, Math.min(newYPercent, 100 - elementHeightPercent));
       
       onUpdate(element.id, { position: { x: clampedX, y: clampedY } });
     }
-  }, [onUpdate, element.id, containerRef]);
+  }, [onUpdate, element.id, containerRef, element.size.width, element.size.height]);
   
   const onMouseUp = useCallback(() => {
     setIsInteracting(false);
@@ -69,7 +69,6 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
 
   useEffect(() => {
     return () => {
-      // Cleanup listener if component unmounts while interacting
       document.removeEventListener('mousemove', onMouseMove);
       document.removeEventListener('mouseup', onMouseUp);
     };
@@ -84,7 +83,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
     interactionType.current = type;
     setIsInteracting(true);
     
-    const elementNode = (e.currentTarget as HTMLElement).closest('.group\\/element') as HTMLDivElement;
+    const elementNode = (e.currentTarget as HTMLElement).closest('.draggable-element-wrapper') as HTMLDivElement;
     if (elementNode && containerRef.current) {
         const rect = elementNode.getBoundingClientRect();
         const containerRect = containerRef.current.getBoundingClientRect();
@@ -98,36 +97,45 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
         };
     }
 
-    document.body.style.cursor = type === 'drag' ? 'move' : 'nwse-resize';
+    document.body.style.cursor = type === 'drag' ? 'move' : 'se-resize';
     document.addEventListener('mousemove', onMouseMove);
     document.addEventListener('mouseup', onMouseUp);
   };
   
   return (
     <div
-      className="group/element absolute p-1"
-      onMouseDown={(e) => handleInteractionStart(e, 'drag')}
+      className="group/element absolute p-1 draggable-element-wrapper"
       style={{
         left: `${element.position.x}%`,
         top: `${element.position.y}%`,
         width: `${element.size.width}%`,
         height: `${element.size.height}%`,
-        zIndex: isInteracting ? 1000 : 'auto',
+        zIndex: isInteracting ? 1000 : 50,
       }}
     >
       <div className="w-full h-full relative border border-transparent transition-colors group-hover/element:border-primary group-hover/element:border-dashed">
-        <Button 
-          variant="ghost" 
-          size="icon" 
-          className="absolute top-0 right-0 -translate-y-full h-7 w-7 text-destructive hover:text-destructive opacity-0 group-hover/element:opacity-100 transition-opacity z-30"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete(element.id);
-          }}
-          title="Delete element"
-        >
-          <Trash2 className="h-4 w-4" />
-        </Button>
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-[calc(100%+4px)] flex items-center bg-card border rounded-lg p-0.5 shadow-sm opacity-0 group-hover/element:opacity-100 transition-opacity z-[1002]">
+            <div 
+              className="p-1.5 cursor-move"
+              onMouseDown={(e: any) => handleInteractionStart(e, 'drag')}
+              title="Move element"
+            >
+              <Move className="h-4 w-4 text-muted-foreground" />
+            </div>
+            <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-7 w-7 text-destructive hover:text-destructive"
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                    e.stopPropagation();
+                    onDelete(element.id);
+                }}
+                title="Delete element"
+            >
+                <Trash2 className="h-4 w-4" />
+            </Button>
+        </div>
         
         <div className="w-full h-full">
           {children}
@@ -135,10 +143,9 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
         
         <div
           onMouseDown={(e) => {
-            e.stopPropagation();
             handleInteractionStart(e, 'resize');
           }}
-          className="absolute -right-1 -bottom-1 w-3 h-3 bg-primary border-2 border-card cursor-nwse-resize opacity-0 group-hover/element:opacity-100 transition-opacity rounded-full"
+          className="absolute -right-1 -bottom-1 w-3 h-3 bg-primary border-2 border-card cursor-se-resize opacity-0 group-hover/element:opacity-100 transition-opacity rounded-full"
           style={{ zIndex: 1001 }}
           title="Resize element"
         />
