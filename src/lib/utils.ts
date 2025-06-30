@@ -16,3 +16,5 @@ export function slugify(text: string): string {
     .replace(/[^\w-]+/g, '')
     .replace(/--+/g, '-');
 }
+
+export const generateDbKey = (prefix: string) => `${prefix}:${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;

@@ -4,9 +4,11 @@ import { Button } from "@/components/ui/button"
 import type { Element } from "@/lib/types"
 import { Link, Video as VideoIcon, Upload } from "lucide-react"
 import { Input } from "@/components/ui/input"
-import { useState, useRef } from "react"
+import { useState, useRef, useEffect } from "react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { cn } from "@/lib/utils"
+import { cn, generateDbKey } from "@/lib/utils"
+import { useFileStorage } from "@/hooks/useFileStorage"
+import { deleteFile, saveFile } from "@/lib/indexedDB"
 
 interface VideoElementProps {
   element: Element
@@ -17,8 +19,12 @@ export function VideoElement({ element, onUpdate }: VideoElementProps) {
   const { id, url, src } = element
   const [inputUrl, setInputUrl] = useState(url || "")
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const displaySrc = useFileStorage(src);
 
-  const handleUrlChange = () => {
+  const handleUrlChange = async () => {
+    if (src && src.startsWith('db:')) {
+      await deleteFile(src);
+    }
     let finalUrl = inputUrl
     if (inputUrl.includes("youtube.com/watch?v=")) {
       const videoId = inputUrl.split("v=")[1].split('&')[0]
@@ -34,15 +40,15 @@ export function VideoElement({ element, onUpdate }: VideoElementProps) {
     fileInputRef.current?.click()
   }
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (file) {
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        const dataUrl = e.target?.result as string
-        onUpdate(id, { src: dataUrl, url: undefined })
+      if (src && src.startsWith('db:')) {
+        await deleteFile(src);
       }
-      reader.readAsDataURL(file)
+      const dbKey = generateDbKey(`db:video:${id}`);
+      await saveFile(dbKey, file);
+      onUpdate(id, { src: dbKey, url: undefined });
     }
   }
 
@@ -90,12 +96,12 @@ export function VideoElement({ element, onUpdate }: VideoElementProps) {
         </Popover>
       </div>
       <div className="w-full h-full flex-grow">
-        {src ? (
+        {displaySrc ? (
           <div className="w-full h-full rounded-lg overflow-hidden border">
             <video
-              key={src}
+              key={displaySrc}
               className="w-full h-full object-cover"
-              src={src}
+              src={displaySrc}
               controls
               autoPlay
               loop

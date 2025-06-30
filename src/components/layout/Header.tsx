@@ -16,8 +16,10 @@ import { Label } from '../ui/label';
 import { Slider } from '../ui/slider';
 import { Input } from '../ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { cn } from '@/lib/utils';
+import { cn, generateDbKey } from '@/lib/utils';
 import { fontOptions } from '@/lib/fonts';
+import { useFileStorage } from '@/hooks/useFileStorage';
+import { deleteFile, saveFile } from '@/lib/indexedDB';
 
 const NavLinks = ({ items, isMobile = false, onLinkClick }: { items: any[], isMobile?: boolean, onLinkClick?: () => void }) => {
   if (!items || items.length === 0) return null;
@@ -102,16 +104,25 @@ const Header = () => {
 
   const { theme, setTheme } = themeContext
   const { menuItems } = navContext;
+  const displayLogoSrc = useFileStorage(theme.logoSrc);
 
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setTheme(prev => ({ ...prev, logoSrc: event.target?.result as string }));
-      };
-      reader.readAsDataURL(file);
+      if (theme.logoSrc && theme.logoSrc.startsWith('db:')) {
+        await deleteFile(theme.logoSrc);
+      }
+      const dbKey = generateDbKey('db:logo');
+      await saveFile(dbKey, file);
+      setTheme(prev => ({ ...prev, logoSrc: dbKey }));
     }
+  };
+
+  const removeLogo = async () => {
+    if (theme.logoSrc && theme.logoSrc.startsWith('db:')) {
+      await deleteFile(theme.logoSrc);
+    }
+    setTheme(t => ({...t, logoSrc: null}));
   };
   
   const handleTitleStyleToggle = (style: 'fontWeight' | 'fontStyle') => {
@@ -136,8 +147,8 @@ const Header = () => {
               <PopoverTrigger asChild>
                 <Link href="/" className="p-1 rounded-md hover:bg-muted cursor-pointer" title="Go to Homepage / Customize Logo">
                   <div>
-                    {theme.logoSrc ? (
-                      <Image src={theme.logoSrc} alt="Logo" width={theme.logoWidth} height={theme.logoHeight} className="object-contain" style={{ maxHeight: '64px', maxWidth: '200px' }}/>
+                    {displayLogoSrc ? (
+                      <Image src={displayLogoSrc} alt="Logo" width={theme.logoWidth} height={theme.logoHeight} className="object-contain" style={{ maxHeight: '64px', maxWidth: '200px' }}/>
                     ) : (
                       <Puzzle className="h-8 w-8 text-primary" />
                     )}
@@ -165,7 +176,7 @@ const Header = () => {
                       <Slider value={[theme.logoHeight]} onValueChange={(v) => setTheme(t => ({...t, logoHeight: v[0]}))} min={20} max={100} step={1} />
                     </div>
                     {theme.logoSrc && (
-                      <Button variant="destructive" size="sm" onClick={() => setTheme(t => ({...t, logoSrc: null}))}>
+                      <Button variant="destructive" size="sm" onClick={removeLogo}>
                         <Trash2 className="mr-2 h-4 w-4" /> Remove Logo
                       </Button>
                     )}

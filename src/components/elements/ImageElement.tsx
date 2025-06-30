@@ -4,10 +4,12 @@ import Image from 'next/image'
 import { Button } from "@/components/ui/button"
 import type { Element } from "@/lib/types"
 import { Upload, Link as LinkIcon, Image as ImageIcon } from "lucide-react"
-import { useRef, useState } from 'react'
-import { cn } from '@/lib/utils'
+import { useRef, useState, useEffect } from 'react'
+import { cn, generateDbKey } from '@/lib/utils'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
 import { Input } from '../ui/input'
+import { useFileStorage } from '@/hooks/useFileStorage'
+import { saveFile, deleteFile } from '@/lib/indexedDB'
 
 interface ImageElementProps {
   element: Element
@@ -17,25 +19,37 @@ interface ImageElementProps {
 export function ImageElement({ element, onUpdate }: ImageElementProps) {
   const { id, src } = element
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [inputUrl, setInputUrl] = useState(src || "")
+  const [inputUrl, setInputUrl] = useState("")
+  const displayUrl = useFileStorage(src);
+
+  useEffect(() => {
+    if (src && !src.startsWith('db:')) {
+      setInputUrl(src);
+    } else {
+      setInputUrl("");
+    }
+  }, [src]);
 
   const handleUploadClick = () => {
     fileInputRef.current?.click()
   }
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (file) {
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        const dataUrl = e.target?.result as string
-        onUpdate(id, { src: dataUrl })
+      if (src && src.startsWith('db:')) {
+        await deleteFile(src);
       }
-      reader.readAsDataURL(file)
+      const dbKey = generateDbKey(`db:image:${id}`);
+      await saveFile(dbKey, file);
+      onUpdate(id, { src: dbKey, url: undefined });
     }
   }
 
-  const handleUrlChange = () => {
+  const handleUrlChange = async () => {
+    if (src && src.startsWith('db:')) {
+      await deleteFile(src);
+    }
     onUpdate(id, { src: inputUrl });
   }
 
@@ -85,9 +99,9 @@ export function ImageElement({ element, onUpdate }: ImageElementProps) {
           "overflow-hidden rounded-lg border w-full h-full flex-grow",
         )}
       >
-        {src ? (
+        {displayUrl ? (
           <Image
-            src={src}
+            src={displayUrl}
             alt="Uploaded content"
             width={800}
             height={400}

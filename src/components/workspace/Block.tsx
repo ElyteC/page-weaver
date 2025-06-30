@@ -15,6 +15,9 @@ import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { DraggableElement } from "./DraggableElement"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { useFileStorage } from "@/hooks/useFileStorage"
+import { deleteFile, saveFile } from "@/lib/indexedDB"
+import { generateDbKey } from "@/lib/utils"
 
 interface BlockProps {
   block: Block
@@ -30,6 +33,9 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
   const themeContext = useContext(ThemeContext)
   const [isResizing, setIsResizing] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+
+  const displayBgImage = useFileStorage(bgImage)
+  const displayBgVideo = useFileStorage(bgVideo)
 
   if (!themeContext) {
     throw new Error("ThemeContext not found")
@@ -133,26 +139,38 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
     }
   }, [isResizing, handleResizeMouseMove, handleResizeMouseUp])
 
-  const handleBgImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBgImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (file) {
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        onUpdate(id, { bgImage: e.target?.result as string, bgVideo: null })
-      }
-      reader.readAsDataURL(file)
+      if (bgImage && bgImage.startsWith('db:')) await deleteFile(bgImage);
+      if (bgVideo && bgVideo.startsWith('db:')) await deleteFile(bgVideo);
+      
+      const dbKey = generateDbKey(`db:blockbg:${id}`);
+      await saveFile(dbKey, file);
+      onUpdate(id, { bgImage: dbKey, bgVideo: null });
+    }
+  }
+  
+  const removeBgImage = async () => {
+    if (bgImage && bgImage.startsWith('db:')) await deleteFile(bgImage);
+    onUpdate(id, { bgImage: null });
+  }
+
+  const handleBgVideoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (file) {
+      if (bgImage && bgImage.startsWith('db:')) await deleteFile(bgImage);
+      if (bgVideo && bgVideo.startsWith('db:')) await deleteFile(bgVideo);
+
+      const dbKey = generateDbKey(`db:blockvid:${id}`);
+      await saveFile(dbKey, file);
+      onUpdate(id, { bgVideo: dbKey, bgImage: null });
     }
   }
 
-  const handleBgVideoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (file) {
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        onUpdate(id, { bgVideo: e.target?.result as string, bgImage: null })
-      }
-      reader.readAsDataURL(file)
-    }
+  const removeBgVideo = async () => {
+    if (bgVideo && bgVideo.startsWith('db:')) await deleteFile(bgVideo);
+    onUpdate(id, { bgVideo: null });
   }
 
   const renderElement = (element: Element) => {
@@ -173,19 +191,19 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
   return (
     <div 
       className="relative group/block my-4 border-y overflow-hidden"
-      style={{ backgroundColor: (bgImage || bgVideo) ? 'transparent' : (theme.blockBg || 'hsl(var(--card))') }}
+      style={{ backgroundColor: (displayBgImage || displayBgVideo) ? 'transparent' : (theme.blockBg || 'hsl(var(--card))') }}
     >
-      {bgImage && (
-        <div className="absolute inset-0 z-0 bg-cover bg-center" style={{ backgroundImage: `url(${bgImage})`, opacity: opacity }} />
+      {displayBgImage && (
+        <div className="absolute inset-0 z-0 bg-cover bg-center" style={{ backgroundImage: `url(${displayBgImage})`, opacity: opacity }} />
       )}
-      {bgVideo && (
+      {displayBgVideo && (
         <video
-          key={bgVideo}
+          key={displayBgVideo}
           autoPlay
           loop
           muted
           playsInline
-          src={bgVideo}
+          src={displayBgVideo}
           className="absolute inset-0 z-0 w-full h-full object-cover"
           style={{ opacity: opacity }}
         />
@@ -246,12 +264,12 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
                 <div className="grid grid-cols-1 items-center gap-2">
                   <Label>Background Image</Label>
                   <Input type="file" accept="image/*" className="h-9" onChange={handleBgImageUpload} />
-                  {bgImage && <Button variant="outline" size="sm" onClick={() => onUpdate(id, { bgImage: null })}>Remove Image</Button>}
+                  {bgImage && <Button variant="outline" size="sm" onClick={removeBgImage}>Remove Image</Button>}
                 </div>
                 <div className="grid grid-cols-1 items-center gap-2">
                   <Label>Background Video</Label>
                   <Input type="file" accept="video/*" className="h-9" onChange={handleBgVideoUpload} />
-                  {bgVideo && <Button variant="outline" size="sm" onClick={() => onUpdate(id, { bgVideo: null })}>Remove Video</Button>}
+                  {bgVideo && <Button variant="outline" size="sm" onClick={removeBgVideo}>Remove Video</Button>}
                 </div>
               </div>
             </div>

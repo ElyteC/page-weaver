@@ -1,6 +1,7 @@
 "use client"
 
 import React, { createContext, useState, ReactNode, useEffect } from 'react'
+import { useFileStorage } from '@/hooks/useFileStorage';
 
 interface Theme {
   headerBg: string | null;
@@ -47,6 +48,9 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const [theme, setTheme] = useState<Theme>(defaultTheme)
   const [isLoaded, setIsLoaded] = useState(false)
 
+  const displayPageSkin = useFileStorage(theme.pageSkin);
+  const displayPageVideoSkin = useFileStorage(theme.pageVideoSkin);
+
   useEffect(() => {
     try {
       const savedTheme = localStorage.getItem('page-weaver-theme');
@@ -76,22 +80,22 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
         className="fixed inset-0 z-[-1]" 
         style={{ opacity: theme.pageOpacity }}
       >
-        {theme.pageSkin && (
+        {displayPageSkin && (
           <div
             className="absolute inset-0 bg-cover bg-center"
             style={{
-              backgroundImage: `url(${theme.pageSkin})`,
+              backgroundImage: `url(${displayPageSkin})`,
             }}
           />
         )}
-        {theme.pageVideoSkin && (
+        {displayPageVideoSkin && (
           <video
-            key={theme.pageVideoSkin}
+            key={displayPageVideoSkin}
             autoPlay
             loop
             muted
             playsInline
-            src={theme.pageVideoSkin}
+            src={displayPageVideoSkin}
             className="absolute inset-0 w-full h-full object-cover"
           />
         )}

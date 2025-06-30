@@ -17,6 +17,8 @@ import { Separator } from '@/components/ui/separator'
 import { NavigationContext } from '@/context/NavigationContext'
 import { Plus, Trash2 } from 'lucide-react'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+import { generateDbKey } from '@/lib/utils'
+import { deleteFile, saveFile } from '@/lib/indexedDB'
 
 interface SettingsPanelProps {
   open: boolean;
@@ -125,26 +127,36 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
     setTheme(prev => ({ ...prev, pageOpacity: value[0] }))
   }
 
-  const handleImageSkinUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageSkinUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (file) {
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        setTheme(prev => ({ ...prev, pageSkin: e.target?.result as string, pageVideoSkin: null }))
-      }
-      reader.readAsDataURL(file)
+      if (theme.pageSkin?.startsWith('db:')) await deleteFile(theme.pageSkin);
+      if (theme.pageVideoSkin?.startsWith('db:')) await deleteFile(theme.pageVideoSkin);
+      const dbKey = generateDbKey('db:pageskin');
+      await saveFile(dbKey, file);
+      setTheme(prev => ({ ...prev, pageSkin: dbKey, pageVideoSkin: null }))
     }
   }
+
+  const removeImageSkin = async () => {
+    if (theme.pageSkin?.startsWith('db:')) await deleteFile(theme.pageSkin);
+    setTheme(t => ({...t, pageSkin: null}));
+  }
   
-  const handleVideoSkinUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleVideoSkinUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (file) {
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        setTheme(prev => ({ ...prev, pageVideoSkin: e.target?.result as string, pageSkin: null }))
-      }
-      reader.readAsDataURL(file)
+      if (theme.pageSkin?.startsWith('db:')) await deleteFile(theme.pageSkin);
+      if (theme.pageVideoSkin?.startsWith('db:')) await deleteFile(theme.pageVideoSkin);
+      const dbKey = generateDbKey('db:pagevideo');
+      await saveFile(dbKey, file);
+      setTheme(prev => ({ ...prev, pageVideoSkin: dbKey, pageSkin: null }))
     }
+  }
+
+  const removeVideoSkin = async () => {
+    if (theme.pageVideoSkin?.startsWith('db:')) await deleteFile(theme.pageVideoSkin);
+    setTheme(t => ({...t, pageVideoSkin: null}));
   }
 
   return (
@@ -198,12 +210,12 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
             <div className="grid grid-cols-1 items-center gap-2">
                 <Label htmlFor="skin-upload">Upload Image Skin</Label>
                 <Input id="skin-upload" type="file" accept="image/*" onChange={handleImageSkinUpload} />
-                {theme.pageSkin && <Button variant="outline" size="sm" onClick={() => setTheme(t => ({...t, pageSkin: null}))}>Remove Image Skin</Button>}
+                {theme.pageSkin && <Button variant="outline" size="sm" onClick={removeImageSkin}>Remove Image Skin</Button>}
             </div>
              <div className="grid grid-cols-1 items-center gap-2">
                 <Label htmlFor="video-skin-upload">Upload Video Skin</Label>
                 <Input id="video-skin-upload" type="file" accept="video/*" onChange={handleVideoSkinUpload} />
-                {theme.pageVideoSkin && <Button variant="outline" size="sm" onClick={() => setTheme(t => ({...t, pageVideoSkin: null}))}>Remove Video Skin</Button>}
+                {theme.pageVideoSkin && <Button variant="outline" size="sm" onClick={removeVideoSkin}>Remove Video Skin</Button>}
             </div>
             <div className="grid grid-cols-1 items-center gap-2">
               <Label htmlFor="opacity-slider">Page Background Opacity</Label>

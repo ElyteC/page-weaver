@@ -7,6 +7,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
 import { Input } from "@/components/ui/input"
+import { useFileStorage } from "@/hooks/useFileStorage"
+import { deleteFile, saveFile } from "@/lib/indexedDB"
+import { generateDbKey } from "@/lib/utils"
 
 interface GridElementProps {
   element: Element
@@ -24,6 +27,8 @@ export function GridElement({ element, onUpdate }: GridElementProps) {
     gridColumnBorderWidth = 1,
   } = style
 
+  const displayGridBgImage = useFileStorage(gridBgImage);
+
   const handleColumnCountChange = (change: number) => {
     const newColumns = Math.max(1, Math.min(4, columns + change))
     onUpdate(id, { columns: newColumns })
@@ -33,22 +38,30 @@ export function GridElement({ element, onUpdate }: GridElementProps) {
     onUpdate(id, { style: { ...style, [key]: value } })
   }
 
-  const handleBgImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBgImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (file) {
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        setStyle('gridBgImage', e.target?.result as string)
+      if (gridBgImage && gridBgImage.startsWith('db:')) {
+        await deleteFile(gridBgImage);
       }
-      reader.readAsDataURL(file)
+      const dbKey = generateDbKey(`db:gridbg:${id}`);
+      await saveFile(dbKey, file);
+      setStyle('gridBgImage', dbKey);
     }
+  }
+  
+  const removeBgImage = async () => {
+    if (gridBgImage && gridBgImage.startsWith('db:')) {
+      await deleteFile(gridBgImage);
+    }
+    setStyle('gridBgImage', null);
   }
 
   return (
     <div className="relative group/grid w-full h-full p-2 flex flex-col">
        <div className="absolute inset-0 z-[-1] rounded-lg bg-cover bg-center"
          style={{ 
-            backgroundImage: gridBgImage ? `url(${gridBgImage})` : 'none',
+            backgroundImage: displayGridBgImage ? `url(${displayGridBgImage})` : 'none',
             backgroundColor: gridBgColor || 'transparent',
             opacity: gridBgOpacity,
          }}
@@ -92,7 +105,7 @@ export function GridElement({ element, onUpdate }: GridElementProps) {
                   <div className="grid grid-cols-1 items-center gap-2">
                       <Label className="text-xs">Image</Label>
                       <Input type="file" accept="image/*" className="h-9 text-xs" onChange={handleBgImageUpload} />
-                      {gridBgImage && <Button variant="outline" size="sm" onClick={() => setStyle('gridBgImage', null)}><Trash2 className="mr-2 h-4 w-4"/>Remove</Button>}
+                      {gridBgImage && <Button variant="outline" size="sm" onClick={removeBgImage}><Trash2 className="mr-2 h-4 w-4"/>Remove</Button>}
                   </div>
 
                   <Label className="font-semibold pt-2 text-sm">Columns</Label>
