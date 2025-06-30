@@ -4,7 +4,7 @@ import type { Element } from '@/lib/types';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '../ui/button';
 import { Trash2, Move, Copy, ArrowUpToLine, ArrowDownToLine } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from '../ui/dropdown-menu';
 
 interface DraggableElementProps {
   element: Element;
@@ -18,6 +18,7 @@ interface DraggableElementProps {
 
 export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onUpdate, onDelete, onClone, onOrderChange, containerRef, children }) => {
   const [isInteracting, setIsInteracting] = useState(false);
+  const [contextMenuOpen, setContextMenuOpen] = useState(false);
   
   const interactionPropsRef = useRef({ onUpdate, element, containerRef });
   useEffect(() => {
@@ -86,8 +87,10 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
   }, [handleMouseMove]);
 
   const handleInteractionStart = useCallback((e: React.MouseEvent, type: 'drag' | 'resize') => {
+    if (e.button !== 0) return; // Only allow left-click for drag/resize
+    
     const { containerRef } = interactionPropsRef.current;
-    if (e.button !== 0 || !containerRef.current) return;
+    if (!containerRef.current) return;
     
     e.preventDefault();
     e.stopPropagation();
@@ -114,6 +117,12 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
     document.addEventListener('mouseup', handleMouseUp);
   }, [handleMouseMove, handleMouseUp]);
   
+  const handleContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setContextMenuOpen(true);
+  };
+
   useEffect(() => {
     return () => {
       document.removeEventListener('mousemove', handleMouseMove);
@@ -122,8 +131,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
   }, [handleMouseMove, handleMouseUp]);
   
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+    <DropdownMenu open={contextMenuOpen} onOpenChange={setContextMenuOpen}>
         <div
           className="group/element absolute p-1 draggable-element-wrapper"
           style={{
@@ -134,7 +142,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
             zIndex: isInteracting ? 1001 : element.zIndex,
           }}
           onClick={(e) => e.stopPropagation()}
-          onContextMenu={(e) => e.preventDefault()}
+          onContextMenu={handleContextMenu}
         >
           <div className="w-full h-full relative border border-transparent transition-colors group-hover/element:border-primary group-hover/element:border-dashed">
             <div 
@@ -187,7 +195,6 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
             />
           </div>
         </div>
-      </DropdownMenuTrigger>
       <DropdownMenuContent onContextMenu={(e) => e.stopPropagation()} className="w-56">
         <DropdownMenuItem onSelect={() => onOrderChange(element.id, 'front')}>
           <ArrowUpToLine className="mr-2 h-4 w-4" />
