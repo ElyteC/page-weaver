@@ -30,6 +30,7 @@ export interface Element {
     gridColumnGap?: number;
     gridColumnBorderColor?: string;
     gridColumnBorderWidth?: number;
+    gridColumnBorderStyle?: 'solid' | 'dashed';
   };
   columns?: number;
 }

@@ -9,7 +9,8 @@ import { Slider } from "@/components/ui/slider"
 import { Input } from "@/components/ui/input"
 import { useFileStorage } from "@/hooks/useFileStorage"
 import { deleteFile, saveFile } from "@/lib/indexedDB"
-import { generateDbKey } from "@/lib/utils"
+import { cn, generateDbKey } from "@/lib/utils"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
 
 interface GridElementProps {
   element: Element
@@ -26,6 +27,7 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
     gridColumnGap = 16,
     gridColumnBorderColor = "hsl(var(--border))",
     gridColumnBorderWidth = 1,
+    gridColumnBorderStyle = 'dashed',
   } = style
 
   const displayGridBgImage = useFileStorage(gridBgImage);
@@ -115,6 +117,18 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
                         <Label className="text-xs">Spacing ({gridColumnGap}px)</Label>
                         <Slider value={[gridColumnGap]} min={0} max={64} step={1} onValueChange={(v) => setStyle('gridColumnGap', v[0])} />
                     </div>
+                     <div className="grid grid-cols-1 items-center gap-2">
+                        <Label className="text-xs">Border Style</Label>
+                        <Select value={gridColumnBorderStyle} onValueChange={(v) => setStyle('gridColumnBorderStyle', v)}>
+                          <SelectTrigger className="h-9">
+                            <SelectValue placeholder="Select style" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="solid">Solid</SelectItem>
+                            <SelectItem value="dashed">Dashed</SelectItem>
+                          </SelectContent>
+                        </Select>
+                    </div>
                     <div className="grid grid-cols-1 items-center gap-2">
                         <Label className="text-xs">Border Color</Label>
                         <Input type="color" value={gridColumnBorderColor || '#000000'} onChange={(e) => setStyle('gridColumnBorderColor', e.target.value)} className="h-9 p-1 bg-card" />
@@ -133,13 +147,15 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
         {Array.from({ length: columns }).map((_, i) => (
           <div 
             key={i} 
-            className="bg-muted/30 min-h-[100px] rounded-lg border-dashed flex items-center justify-center p-4"
+            className={cn(
+              "bg-muted/30 min-h-[100px] rounded-lg flex items-center justify-center p-4",
+              gridColumnBorderStyle === 'dashed' ? 'border-dashed' : 'border-solid'
+            )}
             style={{
               borderColor: gridColumnBorderColor,
               borderWidth: `${gridColumnBorderWidth}px`,
             }}
           >
-            <p className="text-muted-foreground text-sm text-center">Column {i + 1}</p>
           </div>
         ))}
       </div>
