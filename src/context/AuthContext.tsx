@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useState, ReactNode, useEffect, useContext, useCallback } from 'react';
+import React, { createContext, useState, ReactNode, useEffect, useContext, useCallback, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 
@@ -58,7 +58,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return localStorage.getItem(key) !== null;
   }, [getStorageKey]);
 
-  const login = async (email: string, password: string): Promise<boolean> => {
+  const login = useCallback(async (email: string, password: string): Promise<boolean> => {
     // Master user check
     if (email === MASTER_USER_EMAIL && password === MASTER_USER_PASS) {
       const user = { email };
@@ -86,9 +86,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     toast({ variant: "destructive", title: "Login Failed", description: "Invalid email or password." });
     return false;
-  };
+  }, [getStorageKey, toast]);
 
-  const register = async (email: string, password: string): Promise<boolean> => {
+  const register = useCallback(async (email: string, password: string): Promise<boolean> => {
     const key = getStorageKey();
     if (localStorage.getItem(key)) {
       toast({ variant: "destructive", title: "Registration Failed", description: "A user is already registered for this page." });
@@ -104,16 +104,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     sessionStorage.setItem('page-weaver-session-user', JSON.stringify(user));
     toast({ title: "Registration Successful", description: "You are now logged in." });
     return true;
-  };
+  }, [getStorageKey, toast]);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     setCurrentUser(null);
     setIsAuthenticated(false);
     sessionStorage.removeItem('page-weaver-session-user');
     toast({ title: "Logged Out" });
-  };
+  }, [toast]);
   
-  const recoverPassword = async (email: string): Promise<void> => {
+  const recoverPassword = useCallback(async (email: string): Promise<void> => {
     const key = getStorageKey();
     const storedUser = localStorage.getItem(key);
 
@@ -130,23 +130,36 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
 
     toast({ variant: "destructive", title: "Recovery Failed", description: "No user with that email found for this page." });
-  };
+  }, [getStorageKey, toast]);
 
-  const savePage = () => {
+  const savePage = useCallback(() => {
     if (savePageHandler) {
       savePageHandler();
       toast({ title: "Page Saved!", description: "Your changes have been saved successfully." });
     } else {
        toast({ variant: "destructive", title: "Save Error", description: "Could not save the page." });
     }
-  };
+  }, [savePageHandler, toast]);
 
-  const setSavePage = (handler: (() => void) | null) => {
+  const setSavePage = useCallback((handler: (() => void) | null) => {
     setSavePageHandler(() => handler);
-  };
+  }, []);
   
+  const value = useMemo(() => ({
+    isAuthenticated,
+    currentUser,
+    isReady,
+    login,
+    logout,
+    register,
+    recoverPassword,
+    checkUserExists,
+    savePage,
+    setSavePage
+  }), [isAuthenticated, currentUser, isReady, login, logout, register, recoverPassword, checkUserExists, savePage, setSavePage]);
+
   return (
-    <AuthContext.Provider value={{ isAuthenticated, currentUser, isReady, login, logout, register, recoverPassword, checkUserExists, savePage, setSavePage }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

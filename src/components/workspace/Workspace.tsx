@@ -29,7 +29,7 @@ export default function Workspace() {
   const [isClient, setIsClient] = useState(false)
   const { toast } = useToast()
   const pathname = usePathname()
-  const authContext = useAuth()
+  const { isAuthenticated, isReady, setSavePage } = useAuth()
 
   const getStorageKey = useCallback(() => `page-weaver-blocks-${pathname || '/'}`, [pathname]);
 
@@ -84,15 +84,15 @@ export default function Workspace() {
   }, [blocks, isClient, getStorageKey, toast]);
 
   useEffect(() => {
-    if (authContext) {
-      authContext.setSavePage(() => handleSave);
+    if (setSavePage) {
+      setSavePage(() => handleSave);
     }
     return () => {
-      if (authContext) {
-        authContext.setSavePage(null);
+      if (setSavePage) {
+        setSavePage(null);
       }
     }
-  }, [authContext, handleSave]);
+  }, [setSavePage, handleSave]);
 
 
   const addBlock = useCallback(() => {
@@ -134,7 +134,7 @@ export default function Workspace() {
     )
   }, [])
 
-  if (!isClient || !authContext.isReady) {
+  if (!isClient || !isReady) {
     return (
       <div className="flex items-center justify-center py-10">
         <p className="text-muted-foreground">Loading Workspace...</p>
@@ -153,10 +153,10 @@ export default function Workspace() {
           onUpdate={updateBlock}
           onUpdateElements={updateBlockElements}
           generateId={generateId}
-          isAuthenticated={authContext.isAuthenticated}
+          isAuthenticated={isAuthenticated}
         />
       ))}
-      {authContext.isAuthenticated && (
+      {isAuthenticated && (
         <div className="flex justify-center my-8">
           <Button onClick={addBlock} variant="outline" className="py-6 px-8 rounded-full border-dashed border-2 text-muted-foreground hover:bg-accent hover:text-accent-foreground hover:border-solid">
             <PlusCircle className="mr-2 h-5 w-5" />
