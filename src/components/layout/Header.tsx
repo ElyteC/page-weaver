@@ -1,11 +1,11 @@
 
 "use client"
 
-import { Puzzle, Settings, Menu as MenuIcon, ChevronDown, Upload, Trash2, Bold, Italic, Edit } from 'lucide-react';
+import { Puzzle, Settings, Menu as MenuIcon, ChevronDown, Upload, Trash2, Bold, Italic } from 'lucide-react';
 import Image from 'next/image'
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { useContext, useState, useRef, useMemo } from 'react';
+import { useContext, useState, useRef } from 'react';
 import SettingsPanel from '../workspace/SettingsPanel';
 import { ThemeContext } from '@/context/ThemeContext';
 import { NavigationContext } from '@/context/NavigationContext';
@@ -21,7 +21,6 @@ import { fontOptions } from '@/lib/fonts';
 import { useFileStorage } from '@/hooks/useFileStorage';
 import { deleteFile, saveFile } from '@/lib/indexedDB';
 import { useAuth } from '@/context/AuthContext';
-import { usePathname } from 'next/navigation';
 
 const NavLinks = ({ items, isMobile = false, onLinkClick }: { items: any[], isMobile?: boolean, onLinkClick?: () => void }) => {
   if (!items || items.length === 0) return null;
@@ -97,7 +96,6 @@ const Header = () => {
   const navContext = useContext(NavigationContext)
   const { isAuthenticated } = useAuth();
   const logoInputRef = useRef<HTMLInputElement>(null);
-  const pathname = usePathname();
 
   if (themeContext === undefined) {
     throw new Error("Header must be used within a ThemeProvider");
@@ -109,13 +107,6 @@ const Header = () => {
   const { theme, setTheme } = themeContext
   const { menuItems } = navContext;
   const displayLogoSrc = useFileStorage(theme.logoSrc);
-
-  const editorLink = useMemo(() => {
-    if (pathname.startsWith('/editor')) {
-      return pathname;
-    }
-    return `/editor${pathname === '/' ? '' : pathname}`;
-  }, [pathname]);
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -280,9 +271,6 @@ const Header = () => {
           <div className="flex items-center gap-2">
             <nav className="hidden md:flex items-center space-x-1 text-sm font-medium">
               <Button variant="ghost" asChild><Link href="/">Home</Link></Button>
-              {isAuthenticated && (
-                <Button variant="ghost" asChild><Link href={editorLink}><Edit className="mr-2 h-4 w-4" />Editor</Link></Button>
-              )}
               <NavLinks items={menuItems} />
             </nav>
             <div className="hidden md:flex items-center gap-2">
@@ -311,9 +299,6 @@ const Header = () => {
                 <SheetContent>
                   <div className="flex flex-col space-y-4 pt-8">
                     <Button variant="ghost" asChild className="w-full justify-start py-2 px-4"><Link href="/" onClick={() => setIsMobileMenuOpen(false)}>Home</Link></Button>
-                    {isAuthenticated && (
-                      <Button variant="ghost" asChild className="w-full justify-start py-2 px-4"><Link href={editorLink} onClick={() => setIsMobileMenuOpen(false)}><Edit className="mr-2 h-4 w-4" />Editor</Link></Button>
-                    )}
                     <NavLinks items={menuItems} isMobile onLinkClick={() => setIsMobileMenuOpen(false)} />
                     <Button className="mt-4">Get Started</Button>
                   </div>
