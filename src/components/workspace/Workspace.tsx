@@ -7,6 +7,7 @@ import type { Block as BlockType, Element as ElementType } from "@/lib/types"
 import BlockComponent from "./Block"
 import { Button } from "@/components/ui/button"
 import { PlusCircle } from "lucide-react"
+import { useAuth } from "@/context/AuthContext"
 
 const generateId = () => `id-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`
 
@@ -28,6 +29,7 @@ export default function Workspace() {
   const [isClient, setIsClient] = useState(false)
   const { toast } = useToast()
   const pathname = usePathname()
+  const authContext = useAuth()
 
   const getStorageKey = useCallback(() => `page-weaver-blocks-${pathname || '/'}`, [pathname]);
 
@@ -52,18 +54,19 @@ export default function Workspace() {
     }
   }, [pathname, getStorageKey])
 
-  useEffect(() => {
+  const handleSave = useCallback(() => {
     if (isClient) {
       try {
         const stateToSave = blocks.map(block => {
           const { elements, ...restOfBlock } = block;
           const lightElements = elements.map(el => {
             const { src, url, ...restOfEl } = el;
-             // Don't save large data URLs in localStorage
-            const newEl = { ...restOfEl };
+            // Don't save large data URLs in localStorage
+            const newEl: Partial<ElementType> = { ...restOfEl };
             if (src && !src.startsWith('db:')) newEl.src = src;
+            else if (src) newEl.src = src; // Keep db key
             if (url) newEl.url = url;
-            return newEl;
+            return newEl as ElementType;
           });
           return { ...restOfBlock, elements: lightElements };
         });
@@ -71,17 +74,30 @@ export default function Workspace() {
         localStorage.setItem(getStorageKey(), JSON.stringify(stateToSave));
       } catch (error) {
         console.error("Failed to save blocks to localStorage", error);
+        toast({
+            variant: 'destructive',
+            title: 'Save Failed',
+            description: 'Could not save page data. The data might be too large.',
+        });
       }
     }
-  }, [blocks, isClient, getStorageKey]);
+  }, [blocks, isClient, getStorageKey, toast]);
+
+  useEffect(() => {
+    if (authContext) {
+      authContext.setSavePage(() => handleSave);
+    }
+    return () => {
+      if (authContext) {
+        authContext.setSavePage(null);
+      }
+    }
+  }, [authContext, handleSave]);
+
 
   const addBlock = useCallback(() => {
     setBlocks((prevBlocks) => [...prevBlocks, createNewBlock()])
-    toast({
-      title: "Block Added",
-      description: "A new empty block has been added to your page.",
-    })
-  }, [toast])
+  }, [])
 
   const cloneBlock = useCallback((blockId: string) => {
     setBlocks((prevBlocks) => {
@@ -98,27 +114,15 @@ export default function Workspace() {
       newBlocks.splice(index + 1, 0, newBlock)
       return newBlocks
     })
-    toast({
-      title: "Block Cloned",
-      description: "The block has been successfully duplicated.",
-    })
-  }, [toast])
+  }, [])
 
   const deleteBlock = useCallback((blockId: string) => {
     if (blocks.length <= 1) {
       setBlocks([createNewBlock()]);
-      toast({
-        title: "Last Block Cleared",
-        description: "The last block has been cleared of all elements.",
-      })
     } else {
        setBlocks((prevBlocks) => prevBlocks.filter((b) => b.id !== blockId))
-        toast({
-        title: "Block Deleted",
-        description: "The block has been removed from your page.",
-      })
     }
-  }, [blocks.length, toast])
+  }, [blocks.length])
 
   const updateBlock = useCallback((blockId: string, newProps: Partial<BlockType>) => {
     setBlocks(prevBlocks => prevBlocks.map(b => b.id === blockId ? { ...b, ...newProps } : b));
@@ -130,7 +134,7 @@ export default function Workspace() {
     )
   }, [])
 
-  if (!isClient) {
+  if (!isClient || !authContext.isReady) {
     return (
       <div className="flex items-center justify-center py-10">
         <p className="text-muted-foreground">Loading Workspace...</p>
@@ -149,14 +153,17 @@ export default function Workspace() {
           onUpdate={updateBlock}
           onUpdateElements={updateBlockElements}
           generateId={generateId}
+          isAuthenticated={authContext.isAuthenticated}
         />
       ))}
-      <div className="flex justify-center my-8">
-        <Button onClick={addBlock} variant="outline" className="py-6 px-8 rounded-full border-dashed border-2 text-muted-foreground hover:bg-accent hover:text-accent-foreground hover:border-solid">
-          <PlusCircle className="mr-2 h-5 w-5" />
-          Add New Block
-        </Button>
-      </div>
+      {authContext.isAuthenticated && (
+        <div className="flex justify-center my-8">
+          <Button onClick={addBlock} variant="outline" className="py-6 px-8 rounded-full border-dashed border-2 text-muted-foreground hover:bg-accent hover:text-accent-foreground hover:border-solid">
+            <PlusCircle className="mr-2 h-5 w-5" />
+            Add New Block
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

@@ -20,6 +20,7 @@ import { cn, generateDbKey } from '@/lib/utils';
 import { fontOptions } from '@/lib/fonts';
 import { useFileStorage } from '@/hooks/useFileStorage';
 import { deleteFile, saveFile } from '@/lib/indexedDB';
+import { useAuth } from '@/context/AuthContext';
 
 const NavLinks = ({ items, isMobile = false, onLinkClick }: { items: any[], isMobile?: boolean, onLinkClick?: () => void }) => {
   if (!items || items.length === 0) return null;
@@ -93,6 +94,7 @@ const Header = () => {
   
   const themeContext = useContext(ThemeContext)
   const navContext = useContext(NavigationContext)
+  const { isAuthenticated } = useAuth();
   const logoInputRef = useRef<HTMLInputElement>(null);
 
   if (themeContext === undefined) {
@@ -144,8 +146,8 @@ const Header = () => {
         <div className="container flex h-auto py-2 items-center justify-between px-4">
           <div className='flex items-center gap-2'>
             <Popover>
-              <PopoverTrigger asChild>
-                <Link href="/" className="p-1 rounded-md hover:bg-muted cursor-pointer" title="Go to Homepage / Customize Logo">
+              <PopoverTrigger asChild disabled={!isAuthenticated}>
+                <Link href="/" className={cn("p-1 rounded-md", isAuthenticated && "hover:bg-muted cursor-pointer")} title="Go to Homepage / Customize Logo">
                   <div>
                     {displayLogoSrc ? (
                       <Image src={displayLogoSrc} alt="Logo" width={theme.logoWidth} height={theme.logoHeight} className="object-contain" style={{ maxHeight: '64px', maxWidth: '200px' }}/>
@@ -186,8 +188,8 @@ const Header = () => {
             </Popover>
 
             <Popover>
-              <PopoverTrigger asChild>
-                <div className="p-1 rounded-md hover:bg-muted cursor-pointer" title="Customize Title">
+              <PopoverTrigger asChild disabled={!isAuthenticated}>
+                <div className={cn("p-1 rounded-md", isAuthenticated && "hover:bg-muted cursor-pointer")} title="Customize Title">
                   <span
                     className={cn(
                       "text-xl",
@@ -274,16 +276,20 @@ const Header = () => {
             </nav>
             <div className="hidden md:flex items-center gap-2">
               <Button>Get Started</Button>
-              <Button variant="outline" size="icon" onClick={() => setIsSettingsOpen(true)}>
-                <Settings className="h-5 w-5" />
-                <span className="sr-only">Open Settings</span>
-              </Button>
+              {isAuthenticated && (
+                <Button variant="outline" size="icon" onClick={() => setIsSettingsOpen(true)}>
+                  <Settings className="h-5 w-5" />
+                  <span className="sr-only">Open Settings</span>
+                </Button>
+              )}
             </div>
             <div className="md:hidden flex items-center">
-               <Button variant="outline" size="icon" onClick={() => setIsSettingsOpen(true)} className="mr-2">
-                <Settings className="h-5 w-5" />
-                <span className="sr-only">Open Settings</span>
-              </Button>
+              {isAuthenticated && (
+                <Button variant="outline" size="icon" onClick={() => setIsSettingsOpen(true)} className="mr-2">
+                  <Settings className="h-5 w-5" />
+                  <span className="sr-only">Open Settings</span>
+                </Button>
+               )}
               <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
                 <SheetTrigger asChild>
                   <Button variant="outline" size="icon">

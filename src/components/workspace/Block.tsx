@@ -26,9 +26,10 @@ interface BlockProps {
   onUpdate: (id: string, newProps: Partial<Block>) => void
   onUpdateElements: (id: string, elements: Element[]) => void
   generateId: () => string
+  isAuthenticated: boolean;
 }
 
-export default function BlockComponent({ block, onClone, onDelete, onUpdate, onUpdateElements, generateId }: BlockProps) {
+export default function BlockComponent({ block, onClone, onDelete, onUpdate, onUpdateElements, generateId, isAuthenticated }: BlockProps) {
   const { id, elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null, marginTop = 16, marginBottom = 16 } = block
   const themeContext = useContext(ThemeContext)
   const [isResizing, setIsResizing] = useState(false)
@@ -110,6 +111,7 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
   };
 
   const handleResizeMouseDown = (e: React.MouseEvent) => {
+    if (!isAuthenticated) return;
     e.preventDefault()
     setIsResizing(true)
   }
@@ -188,9 +190,11 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
     }
   }
 
+  const blockClasses = isAuthenticated ? "group/block" : "";
+
   return (
     <div 
-      className="relative group/block border-y overflow-hidden"
+      className={`relative border-y overflow-hidden ${blockClasses}`}
       style={{ 
         backgroundColor: (displayBgImage || displayBgVideo) ? 'transparent' : (theme.blockBg || 'hsl(var(--card))'),
         marginTop: `${marginTop}px`,
@@ -213,89 +217,91 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
         />
       )}
 
-      <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover/block:opacity-100 transition-opacity z-40">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8">
-              <Plus className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-56">
-            <DropdownMenuLabel>Add Element</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => addElement('text')}>
-              <Type className="mr-2 h-4 w-4" />
-              <span>Text</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => addElement('image')}>
-              <ImageIcon className="mr-2 h-4 w-4" />
-              <span>Image</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => addElement('video')}>
-              <Video className="mr-2 h-4 w-4" />
-              <span>Video</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => addElement('grid')}>
-              <LayoutGrid className="mr-2 h-4 w-4" />
-              <span>Columns</span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+      {isAuthenticated && (
+        <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover/block:opacity-100 transition-opacity z-40">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-8 w-8">
+                <Plus className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-56">
+              <DropdownMenuLabel>Add Element</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => addElement('text')}>
+                <Type className="mr-2 h-4 w-4" />
+                <span>Text</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => addElement('image')}>
+                <ImageIcon className="mr-2 h-4 w-4" />
+                <span>Image</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => addElement('video')}>
+                <Video className="mr-2 h-4 w-4" />
+                <span>Video</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => addElement('grid')}>
+                <LayoutGrid className="mr-2 h-4 w-4" />
+                <span>Columns</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8">
-              <Settings2 className="h-4 w-4" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-80">
-            <div className="grid gap-4">
-              <div className="space-y-2">
-                <h4 className="font-medium leading-none">Block Settings</h4>
-                <p className="text-sm text-muted-foreground">Customize this block's appearance.</p>
-              </div>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-8 w-8">
+                <Settings2 className="h-4 w-4" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80">
               <div className="grid gap-4">
-                <div className="grid grid-cols-1 items-center gap-2">
-                  <Label>Margin Top</Label>
-                  <Slider defaultValue={[marginTop]} min={0} max={200} step={1} onValueChange={(v) => onUpdate(id, { marginTop: v[0] })} />
-                  <span className="text-sm text-muted-foreground text-center">{marginTop}px</span>
+                <div className="space-y-2">
+                  <h4 className="font-medium leading-none">Block Settings</h4>
+                  <p className="text-sm text-muted-foreground">Customize this block's appearance.</p>
                 </div>
-                 <div className="grid grid-cols-1 items-center gap-2">
-                  <Label>Margin Bottom</Label>
-                  <Slider defaultValue={[marginBottom]} min={0} max={200} step={1} onValueChange={(v) => onUpdate(id, { marginBottom: v[0] })} />
-                  <span className="text-sm text-muted-foreground text-center">{marginBottom}px</span>
-                </div>
-                <div className="grid grid-cols-1 items-center gap-2">
-                  <Label>Content Width</Label>
-                  <Slider defaultValue={[width]} min={50} max={100} step={1} onValueChange={(v) => onUpdate(id, { width: v[0] })} />
-                  <span className="text-sm text-muted-foreground text-center">{width}%</span>
-                </div>
-                <div className="grid grid-cols-1 items-center gap-2">
-                  <Label>Background Opacity</Label>
-                  <Slider defaultValue={[opacity]} min={0} max={1} step={0.05} onValueChange={(v) => onUpdate(id, { opacity: v[0] })} />
-                  <span className="text-sm text-muted-foreground text-center">{Math.round(opacity * 100)}%</span>
-                </div>
-                <div className="grid grid-cols-1 items-center gap-2">
-                  <Label>Background Image</Label>
-                  <Input type="file" accept="image/*" className="h-9" onChange={handleBgImageUpload} />
-                  {bgImage && <Button variant="outline" size="sm" onClick={removeBgImage}>Remove Image</Button>}
-                </div>
-                <div className="grid grid-cols-1 items-center gap-2">
-                  <Label>Background Video</Label>
-                  <Input type="file" accept="video/*" className="h-9" onChange={handleBgVideoUpload} />
-                  {bgVideo && <Button variant="outline" size="sm" onClick={removeBgVideo}>Remove Video</Button>}
+                <div className="grid gap-4">
+                  <div className="grid grid-cols-1 items-center gap-2">
+                    <Label>Margin Top</Label>
+                    <Slider defaultValue={[marginTop]} min={0} max={200} step={1} onValueChange={(v) => onUpdate(id, { marginTop: v[0] })} />
+                    <span className="text-sm text-muted-foreground text-center">{marginTop}px</span>
+                  </div>
+                  <div className="grid grid-cols-1 items-center gap-2">
+                    <Label>Margin Bottom</Label>
+                    <Slider defaultValue={[marginBottom]} min={0} max={200} step={1} onValueChange={(v) => onUpdate(id, { marginBottom: v[0] })} />
+                    <span className="text-sm text-muted-foreground text-center">{marginBottom}px</span>
+                  </div>
+                  <div className="grid grid-cols-1 items-center gap-2">
+                    <Label>Content Width</Label>
+                    <Slider defaultValue={[width]} min={50} max={100} step={1} onValueChange={(v) => onUpdate(id, { width: v[0] })} />
+                    <span className="text-sm text-muted-foreground text-center">{width}%</span>
+                  </div>
+                  <div className="grid grid-cols-1 items-center gap-2">
+                    <Label>Background Opacity</Label>
+                    <Slider defaultValue={[opacity]} min={0} max={1} step={0.05} onValueChange={(v) => onUpdate(id, { opacity: v[0] })} />
+                    <span className="text-sm text-muted-foreground text-center">{Math.round(opacity * 100)}%</span>
+                  </div>
+                  <div className="grid grid-cols-1 items-center gap-2">
+                    <Label>Background Image</Label>
+                    <Input type="file" accept="image/*" className="h-9" onChange={handleBgImageUpload} />
+                    {bgImage && <Button variant="outline" size="sm" onClick={removeBgImage}>Remove Image</Button>}
+                  </div>
+                  <div className="grid grid-cols-1 items-center gap-2">
+                    <Label>Background Video</Label>
+                    <Input type="file" accept="video/*" className="h-9" onChange={handleBgVideoUpload} />
+                    {bgVideo && <Button variant="outline" size="sm" onClick={removeBgVideo}>Remove Video</Button>}
+                  </div>
                 </div>
               </div>
-            </div>
-          </PopoverContent>
-        </Popover>
-        <Button variant="ghost" size="icon" onClick={() => onClone(id)} className="h-8 w-8">
-          <Copy className="h-4 w-4" />
-        </Button>
-        <Button variant="ghost" size="icon" onClick={() => onDelete(id)} className="h-8 w-8 text-destructive hover:text-destructive">
-          <Trash2 className="h-4 w-4" />
-        </Button>
-      </div>
+            </PopoverContent>
+          </Popover>
+          <Button variant="ghost" size="icon" onClick={() => onClone(id)} className="h-8 w-8">
+            <Copy className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="icon" onClick={() => onDelete(id)} className="h-8 w-8 text-destructive hover:text-destructive">
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
 
       <div 
         className="relative z-10 mx-auto" 
@@ -316,25 +322,30 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
                 onClone={cloneElement}
                 onOrderChange={handleElementOrderChange}
                 containerRef={containerRef}
+                isAuthenticated={isAuthenticated}
               >
                 {renderElement(element)}
               </DraggableElement>
             ))
           ) : (
-            <div className="w-full h-full flex items-center justify-center min-h-[20rem] border-2 border-dashed rounded-lg bg-muted/50">
-              <p className="text-muted-foreground">Use the '+' button above to add an element</p>
-            </div>
+            isAuthenticated && (
+              <div className="w-full h-full flex items-center justify-center min-h-[20rem] border-2 border-dashed rounded-lg bg-muted/50">
+                <p className="text-muted-foreground">Use the '+' button above to add an element</p>
+              </div>
+            )
           )}
         </div>
       </div>
 
-      <div 
-        onMouseDown={handleResizeMouseDown}
-        className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 w-24 h-5 flex items-center justify-center bg-card border rounded-full cursor-ns-resize z-30 opacity-0 group-hover/block:opacity-100 transition-opacity"
-        title="Drag to resize block"
-      >
-        <GripVertical className="h-4 w-4 text-muted-foreground" />
-      </div>
+      {isAuthenticated && (
+        <div 
+          onMouseDown={handleResizeMouseDown}
+          className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 w-24 h-5 flex items-center justify-center bg-card border rounded-full cursor-ns-resize z-30 opacity-0 group-hover/block:opacity-100 transition-opacity"
+          title="Drag to resize block"
+        >
+          <GripVertical className="h-4 w-4 text-muted-foreground" />
+        </div>
+      )}
     </div>
   )
 }

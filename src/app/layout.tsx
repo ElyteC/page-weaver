@@ -3,6 +3,8 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import { ThemeProvider } from '@/context/ThemeContext';
 import { NavigationProvider } from '@/context/NavigationContext';
+import { AuthProvider } from '@/context/AuthContext';
+import AuthControls from '@/components/auth/AuthControls';
 
 export const metadata: Metadata = {
   title: 'Page Weaver',
@@ -23,12 +25,15 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400;1,700&family=Montserrat:ital,wght@0,400;0,700;1,400;1,700&family=Open+Sans:ital,wght@0,400;0,700;1,400;1,700&family=Oswald:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Roboto:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased">
-        <ThemeProvider>
-          <NavigationProvider>
-            {children}
-            <Toaster />
-          </NavigationProvider>
-        </ThemeProvider>
+        <AuthProvider>
+          <ThemeProvider>
+            <NavigationProvider>
+              {children}
+              <Toaster />
+              <AuthControls />
+            </NavigationProvider>
+          </ThemeProvider>
+        </AuthProvider>
       </body>
     </html>
   );

@@ -9,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import Link from 'next/link';
+import { cn } from '@/lib/utils';
 
 interface DraggableElementProps {
   element: Element;
@@ -18,9 +19,10 @@ interface DraggableElementProps {
   onOrderChange: (id: string, direction: 'front' | 'back') => void;
   containerRef: React.RefObject<HTMLDivElement>;
   children: React.ReactNode;
+  isAuthenticated: boolean;
 }
 
-export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onUpdate, onDelete, onClone, onOrderChange, containerRef, children }) => {
+export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onUpdate, onDelete, onClone, onOrderChange, containerRef, children, isAuthenticated }) => {
   const [isInteracting, setIsInteracting] = useState(false);
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState(element.link || '');
@@ -92,7 +94,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
   }, [handleMouseMove]);
 
   const handleInteractionStart = useCallback((e: React.MouseEvent, type: 'drag' | 'resize') => {
-    if (e.button !== 0) return; 
+    if (!isAuthenticated || e.button !== 0) return;
     
     const { containerRef } = interactionPropsRef.current;
     if (!containerRef.current) return;
@@ -120,9 +122,10 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
     document.body.style.cursor = type === 'drag' ? 'move' : 'se-resize';
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
-  }, [handleMouseMove, handleMouseUp]);
+  }, [isAuthenticated, handleMouseMove, handleMouseUp]);
   
   const handleContextMenu = (e: React.MouseEvent) => {
+    if (!isAuthenticated) return;
     e.preventDefault();
     e.stopPropagation();
     setContextMenuOpen(true);
@@ -138,11 +141,13 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
       document.removeEventListener('mouseup', handleMouseUp);
     };
   }, [handleMouseMove, handleMouseUp]);
+
+  const wrapperClass = isAuthenticated ? "group/element" : "";
   
   return (
     <DropdownMenu open={contextMenuOpen} onOpenChange={setContextMenuOpen}>
         <div
-          className="group/element absolute p-1 draggable-element-wrapper"
+          className={cn("absolute p-1 draggable-element-wrapper", wrapperClass)}
           style={{
             left: `${element.position.x}%`,
             top: `${element.position.y}%`,
@@ -153,74 +158,85 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
           onClick={(e) => e.stopPropagation()}
           onContextMenu={handleContextMenu}
         >
-          <div className="w-full h-full relative border border-transparent transition-colors group-hover/element:border-primary group-hover/element:border-dashed">
-            <div 
-              className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-[calc(100%+4px)] flex items-center bg-card border rounded-lg p-0.5 shadow-sm opacity-0 group-hover/element:opacity-100 transition-opacity"
-              style={{ zIndex: 1002 }}
-              onMouseDown={(e) => e.stopPropagation()}
-            >
+          <div className={cn("w-full h-full relative border border-transparent", isAuthenticated ? "transition-colors group-hover/element:border-primary group-hover/element:border-dashed" : "")}>
+            {isAuthenticated && (
+              <>
                 <div 
-                  className="p-1.5 cursor-move"
-                  onMouseDown={(e) => handleInteractionStart(e, 'drag')}
-                  title="Move element"
+                  className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-[calc(100%+4px)] flex items-center bg-card border rounded-lg p-0.5 shadow-sm opacity-0 group-hover/element:opacity-100 transition-opacity"
+                  style={{ zIndex: 1002 }}
+                  onMouseDown={(e) => e.stopPropagation()}
                 >
-                  <Move className="h-4 w-4 text-muted-foreground" />
-                </div>
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  className="h-7 w-7"
-                  onMouseDown={(e) => {
-                      e.stopPropagation();
-                      onClone(element.id);
-                  }}
-                  title="Clone element"
-                >
-                  <Copy className="h-4 w-4 text-muted-foreground" />
-                </Button>
-                
-                <Popover onOpenChange={(open) => { if (open) setLinkUrl(element.link || '')}}>
-                  <PopoverTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-7 w-7" title="Set Link">
-                      <LinkIcon className="h-4 w-4 text-muted-foreground" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-80" onMouseDown={(e) => e.stopPropagation()}>
-                    <div className="grid gap-4">
-                      <div className="space-y-2">
-                        <h4 className="font-medium leading-none">Set Link</h4>
-                        <p className="text-sm text-muted-foreground">
-                          Enter a URL or an email address.
-                        </p>
-                      </div>
-                      <div className="grid gap-2">
-                        <Label htmlFor="element-link" className="sr-only">Link</Label>
-                        <Input
-                          id="element-link"
-                          value={linkUrl}
-                          onChange={(e) => setLinkUrl(e.target.value)}
-                          placeholder="https://... or mailto:..."
-                          className="h-8"
-                        />
-                        <Button onClick={handleSetLink} size="sm">Set Link</Button>
-                      </div>
+                    <div 
+                      className="p-1.5 cursor-move"
+                      onMouseDown={(e) => handleInteractionStart(e, 'drag')}
+                      title="Move element"
+                    >
+                      <Move className="h-4 w-4 text-muted-foreground" />
                     </div>
-                  </PopoverContent>
-                </Popover>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-7 w-7"
+                      onMouseDown={(e) => {
+                          e.stopPropagation();
+                          onClone(element.id);
+                      }}
+                      title="Clone element"
+                    >
+                      <Copy className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                    
+                    <Popover onOpenChange={(open) => { if (open) setLinkUrl(element.link || '')}}>
+                      <PopoverTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-7 w-7" title="Set Link">
+                          <LinkIcon className="h-4 w-4 text-muted-foreground" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-80" onMouseDown={(e) => e.stopPropagation()}>
+                        <div className="grid gap-4">
+                          <div className="space-y-2">
+                            <h4 className="font-medium leading-none">Set Link</h4>
+                            <p className="text-sm text-muted-foreground">
+                              Enter a URL or an email address.
+                            </p>
+                          </div>
+                          <div className="grid gap-2">
+                            <Label htmlFor="element-link" className="sr-only">Link</Label>
+                            <Input
+                              id="element-link"
+                              value={linkUrl}
+                              onChange={(e) => setLinkUrl(e.target.value)}
+                              placeholder="https://... or mailto:..."
+                              className="h-8"
+                            />
+                            <Button onClick={handleSetLink} size="sm">Set Link</Button>
+                          </div>
+                        </div>
+                      </PopoverContent>
+                    </Popover>
 
-                <Button 
-                    variant="ghost" 
-                    size="icon" 
-                    className="h-7 w-7 text-destructive hover:text-destructive"
-                    onMouseDown={(e) => {
-                        e.stopPropagation();
-                        onDelete(element.id);
-                    }}
-                    title="Delete element"
-                >
-                    <Trash2 className="h-4 w-4" />
-                </Button>
-            </div>
+                    <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-7 w-7 text-destructive hover:text-destructive"
+                        onMouseDown={(e) => {
+                            e.stopPropagation();
+                            onDelete(element.id);
+                        }}
+                        title="Delete element"
+                    >
+                        <Trash2 className="h-4 w-4" />
+                    </Button>
+                </div>
+                
+                <div
+                  onMouseDown={(e) => handleInteractionStart(e, 'resize')}
+                  className="absolute -right-1 -bottom-1 w-3 h-3 bg-primary border-2 border-card cursor-se-resize opacity-0 group-hover/element:opacity-100 transition-opacity rounded-full"
+                  style={{ zIndex: 1002 }}
+                  title="Resize element"
+                />
+              </>
+            )}
             
             <div className="w-full h-full">
               {children}
@@ -231,18 +247,16 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
                 href={element.link}
                 target={element.link.startsWith('mailto:') ? '_self' : '_blank'}
                 rel="noopener noreferrer"
-                className="absolute inset-0 z-20 group-hover/element:hidden cursor-pointer"
+                className="absolute inset-0 z-20 cursor-pointer"
                 aria-label={`Link to ${element.link}`}
-                onClick={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  if (isAuthenticated) {
+                    e.preventDefault(); // Prevent link navigation in edit mode
+                  }
+                  e.stopPropagation();
+                }}
               />
             )}
-            
-            <div
-              onMouseDown={(e) => handleInteractionStart(e, 'resize')}
-              className="absolute -right-1 -bottom-1 w-3 h-3 bg-primary border-2 border-card cursor-se-resize opacity-0 group-hover/element:opacity-100 transition-opacity rounded-full"
-              style={{ zIndex: 1002 }}
-              title="Resize element"
-            />
           </div>
         </div>
       <DropdownMenuContent onContextMenu={(e) => e.stopPropagation()} className="w-56">
