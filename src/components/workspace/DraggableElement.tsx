@@ -112,6 +112,8 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
         height: `${element.size.height}%`,
         zIndex: isInteracting ? 1000 : 50,
       }}
+      onMouseDown={(e) => e.stopPropagation()}
+      onContextMenu={(e) => e.stopPropagation()}
     >
       <div className="w-full h-full relative border border-transparent transition-colors group-hover/element:border-primary group-hover/element:border-dashed">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-[calc(100%+4px)] flex items-center bg-card border rounded-lg p-0.5 shadow-sm opacity-0 group-hover/element:opacity-100 transition-opacity z-[1002]">
@@ -137,7 +139,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
             </Button>
         </div>
         
-        <div className="w-full h-full" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="w-full h-full">
           {children}
         </div>
         
