@@ -12,36 +12,7 @@ const generateId = () => `id-${Date.now()}-${Math.random().toString(36).substrin
 
 const createNewBlock = (): BlockType => ({
   id: generateId(),
-  elements: [
-    {
-      id: generateId(),
-      type: 'image',
-      position: { x: 5, y: 10 },
-      size: { width: 30, height: 40 },
-      src: 'https://placehold.co/600x400.png',
-    },
-    {
-      id: generateId(),
-      type: 'text',
-      position: { x: 40, y: 15 },
-      size: { width: 55, height: 20 },
-      content: 'Este es un texto editable. Haz clic para cambiarlo.',
-      style: {
-        fontSize: 16,
-        fontWeight: 'normal',
-        fontStyle: 'normal',
-        textAlign: 'left',
-        fontFamily: 'font-body',
-      },
-    },
-    {
-      id: generateId(),
-      type: 'video',
-      position: { x: 40, y: 45 },
-      size: { width: 55, height: 40 },
-      url: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-    },
-  ],
+  elements: [],
   minHeight: 400,
   width: 100,
   opacity: 1,
@@ -65,7 +36,7 @@ export default function Workspace() {
       if (savedBlocks) {
         let parsedBlocks = JSON.parse(savedBlocks);
         
-        if (Array.isArray(parsedBlocks) && parsedBlocks.every(b => 'id' in b)) {
+        if (Array.isArray(parsedBlocks) && parsedBlocks.every(b => 'id' in b && 'elements' in b)) {
             setBlocks(parsedBlocks.length > 0 ? parsedBlocks : [createNewBlock()]);
         } else {
           setBlocks([createNewBlock()]);
@@ -120,20 +91,10 @@ export default function Workspace() {
 
   const deleteBlock = useCallback((blockId: string) => {
     if (blocks.length <= 1) {
-      setBlocks([
-        {
-          id: generateId(),
-          elements: [],
-          minHeight: 400,
-          width: 100,
-          opacity: 1,
-          bgImage: null,
-          bgVideo: null,
-        }
-      ]);
+      setBlocks([createNewBlock()]);
       toast({
         title: "Last Block Cleared",
-        description: "The last block has been cleared.",
+        description: "The last block has been cleared of all elements.",
       })
     } else {
        setBlocks((prevBlocks) => prevBlocks.filter((b) => b.id !== blockId))
