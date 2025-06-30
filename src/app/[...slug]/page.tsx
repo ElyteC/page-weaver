@@ -1,13 +1,13 @@
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
-import Workspace from '@/components/workspace/Workspace';
+import PublicPage from '@/components/renderer/PublicPage';
 
 export default function DynamicPage({ params }: { params: { slug: string[] } }) {
   return (
     <div className="flex flex-col min-h-screen">
       <Header />
       <main className="flex-grow">
-        <Workspace />
+        <PublicPage />
       </main>
       <Footer />
     </div>

@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
@@ -31,12 +32,19 @@ export default function Workspace() {
   const pathname = usePathname()
   const { isAuthenticated, isReady, setSavePage } = useAuth()
 
-  const getStorageKey = useCallback(() => `page-weaver-blocks-${pathname || '/'}`, [pathname]);
+  const getStorageKey = useCallback(() => {
+    let key = pathname || '/';
+    if (key.startsWith('/editor')) {
+      key = key.substring(7) || '/';
+    }
+    return `page-weaver-blocks-${key}`;
+  }, [pathname]);
 
   useEffect(() => {
     setIsClient(true)
     try {
-      const savedBlocks = localStorage.getItem(getStorageKey());
+      const storageKey = getStorageKey();
+      const savedBlocks = localStorage.getItem(storageKey);
       if (savedBlocks) {
         let parsedBlocks = JSON.parse(savedBlocks);
         
@@ -137,7 +145,15 @@ export default function Workspace() {
   if (!isClient || !isReady) {
     return (
       <div className="flex items-center justify-center py-10">
-        <p className="text-muted-foreground">Loading Workspace...</p>
+        <p className="text-muted-foreground">Loading Editor...</p>
+      </div>
+    )
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="flex items-center justify-center py-10">
+        <p className="text-muted-foreground">You must be logged in to access the editor.</p>
       </div>
     )
   }
