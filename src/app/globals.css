@@ -65,4 +65,7 @@
   body {
     @apply bg-background text-foreground;
   }
+  body.page-skin-active {
+    background-color: transparent;
+  }
 }

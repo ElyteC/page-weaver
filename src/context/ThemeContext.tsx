@@ -102,9 +102,20 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const displayPageSkin = useStoredFile(theme.pageSkin);
   const displayPageVideoSkin = useStoredFile(theme.pageVideoSkin);
   
+  useEffect(() => {
+    const isSkinActive = !!(displayPageSkin || displayPageVideoSkin);
+    if (isSkinActive) {
+      document.body.classList.add('page-skin-active');
+    } else {
+      document.body.classList.remove('page-skin-active');
+    }
+    return () => {
+        document.body.classList.remove('page-skin-active');
+    }
+  }, [displayPageSkin, displayPageVideoSkin]);
+
   return (
     <ThemeContext.Provider value={{ theme, setTheme }}>
-      <div className="fixed inset-0 z-[-2] bg-background" />
       <div 
         className="fixed inset-0 z-[-1]" 
         style={{ opacity: theme.pageOpacity }}

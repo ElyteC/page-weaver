@@ -1,10 +1,10 @@
+
 "use client"
 
 import type { Element } from '@/lib/types';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '../ui/button';
 import { Trash2, Move, Copy, ArrowUpToLine, ArrowDownToLine, Link as LinkIcon } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
@@ -28,7 +28,6 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
   containerRef, children, isAuthenticated 
 }) => {
   const [isInteracting, setIsInteracting] = useState(false);
-  const [contextMenuOpen, setContextMenuOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState(element.link || '');
   
   const isMobile = useIsMobile();
@@ -130,13 +129,6 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
   }, [handleMouseMove, handleMouseUp]);
-  
-  const handleContextMenu = (e: React.MouseEvent) => {
-    if (!canEdit) return;
-    e.preventDefault();
-    e.stopPropagation();
-    setContextMenuOpen(true);
-  };
 
   const handleSetLink = () => {
     onUpdate(element.id, { link: linkUrl });
@@ -152,135 +144,132 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
   const wrapperClass = canEdit ? "group/element" : "";
   
   return (
-    <DropdownMenu open={contextMenuOpen} onOpenChange={setContextMenuOpen}>
-        <div
-          className={cn(
-            "p-1 draggable-element-wrapper",
-            wrapperClass,
-            isMobile ? 'relative w-full h-auto !mb-4' : 'absolute'
-          )}
-          style={isMobile ? {
-            zIndex: element.zIndex
-          } : {
-            left: `${element.position.x}%`,
-            top: `${element.position.y}%`,
-            width: `${element.size.width}%`,
-            height: `${element.size.height}%`,
-            zIndex: isInteracting ? 1001 : element.zIndex,
-          }}
-          onClick={(e) => e.stopPropagation()}
-          onContextMenu={handleContextMenu}
-        >
-          <div className={cn(
-            "w-full h-full relative border border-transparent",
-            canEdit && "transition-colors group-hover/element:border-primary group-hover/element:border-dashed"
-          )}>
-            {canEdit && (
-              <>
+    <div
+      className={cn(
+        "p-1 draggable-element-wrapper",
+        wrapperClass,
+        isMobile ? 'relative w-full h-auto !mb-4' : 'absolute'
+      )}
+      style={isMobile ? {
+        zIndex: element.zIndex
+      } : {
+        left: `${element.position.x}%`,
+        top: `${element.position.y}%`,
+        width: `${element.size.width}%`,
+        height: `${element.size.height}%`,
+        zIndex: isInteracting ? 1001 : element.zIndex,
+      }}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className={cn(
+        "w-full h-full relative border border-transparent",
+        canEdit && "transition-colors group-hover/element:border-primary group-hover/element:border-dashed"
+      )}>
+        {canEdit && (
+          <>
+            <div 
+              className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-[calc(100%+4px)] flex items-center bg-card border rounded-lg p-0.5 shadow-sm opacity-0 group-hover/element:opacity-100 transition-opacity"
+              style={{ zIndex: 1002 }}
+              onMouseDown={(e) => e.stopPropagation()}
+            >
                 <div 
-                  className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-[calc(100%+4px)] flex items-center bg-card border rounded-lg p-0.5 shadow-sm opacity-0 group-hover/element:opacity-100 transition-opacity"
-                  style={{ zIndex: 1002 }}
-                  onMouseDown={(e) => e.stopPropagation()}
+                  className="p-1.5 cursor-move"
+                  onMouseDown={(e) => handleInteractionStart(e, 'drag')}
+                  title="Move element"
                 >
-                    <div 
-                      className="p-1.5 cursor-move"
-                      onMouseDown={(e) => handleInteractionStart(e, 'drag')}
-                      title="Move element"
-                    >
-                      <Move className="h-4 w-4 text-muted-foreground" />
-                    </div>
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      className="h-7 w-7"
-                      onMouseDown={(e) => { e.stopPropagation(); onDuplicate(element); }}
-                      title="Duplicate"
-                    >
-                      <Copy className="h-4 w-4 text-muted-foreground" />
-                    </Button>
-                    <Popover onOpenChange={(open) => { if (open) setLinkUrl(element.link || '')}}>
-                      <PopoverTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-7 w-7" title="Set Link">
-                          <LinkIcon className="h-4 w-4 text-muted-foreground" />
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-80" onMouseDown={(e) => e.stopPropagation()}>
-                        <div className="grid gap-4">
-                          <div className="space-y-2">
-                            <h4 className="font-medium leading-none">Set Link</h4>
-                            <p className="text-sm text-muted-foreground">
-                              Enter a URL or an email address.
-                            </p>
-                          </div>
-                          <div className="grid gap-2">
-                            <Label htmlFor="element-link" className="sr-only">Link</Label>
-                            <Input
-                              id="element-link"
-                              value={linkUrl}
-                              onChange={(e) => setLinkUrl(e.target.value)}
-                              placeholder="https://... or mailto:..."
-                              className="h-8"
-                            />
-                            <Button onClick={handleSetLink} size="sm">Set Link</Button>
-                          </div>
-                        </div>
-                      </PopoverContent>
-                    </Popover>
-
-                    <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-7 w-7 text-destructive hover:text-destructive"
-                        onMouseDown={(e) => {
-                            e.stopPropagation();
-                            onDelete(element.id);
-                        }}
-                        title="Delete element"
-                    >
-                        <Trash2 className="h-4 w-4" />
-                    </Button>
+                  <Move className="h-4 w-4 text-muted-foreground" />
                 </div>
-                
-                <div
-                  onMouseDown={(e) => handleInteractionStart(e, 'resize')}
-                  className="absolute -right-1 -bottom-1 w-3 h-3 bg-primary border-2 border-card cursor-se-resize opacity-0 group-hover/element:opacity-100 transition-opacity rounded-full"
-                  style={{ zIndex: 1002 }}
-                  title="Resize element"
-                />
-              </>
-            )}
-            
-            <div className="w-full h-full">
-              {children}
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="h-7 w-7"
+                  onClick={() => onDuplicate(element)}
+                  title="Duplicate"
+                >
+                  <Copy className="h-4 w-4 text-muted-foreground" />
+                </Button>
+                <Popover onOpenChange={(open) => { if (open) setLinkUrl(element.link || '')}}>
+                  <PopoverTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" title="Set Link">
+                      <LinkIcon className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-80" onMouseDown={(e) => e.stopPropagation()}>
+                    <div className="grid gap-4">
+                      <div className="space-y-2">
+                        <h4 className="font-medium leading-none">Set Link</h4>
+                        <p className="text-sm text-muted-foreground">
+                          Enter a URL or an email address.
+                        </p>
+                      </div>
+                      <div className="grid gap-2">
+                        <Label htmlFor="element-link" className="sr-only">Link</Label>
+                        <Input
+                          id="element-link"
+                          value={linkUrl}
+                          onChange={(e) => setLinkUrl(e.target.value)}
+                          placeholder="https://... or mailto:..."
+                          className="h-8"
+                        />
+                        <Button onClick={handleSetLink} size="sm">Set Link</Button>
+                      </div>
+                    </div>
+                  </PopoverContent>
+                </Popover>
+
+                <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    className="h-7 w-7 text-destructive hover:text-destructive"
+                    onClick={() => onDelete(element.id)}
+                    title="Delete element"
+                >
+                    <Trash2 className="h-4 w-4" />
+                </Button>
             </div>
 
-            {element.link && (
-              <Link
-                href={element.link}
-                target={element.link.startsWith('mailto:') ? '_self' : '_blank'}
-                rel="noopener noreferrer"
-                className="absolute inset-0 z-20 cursor-pointer"
-                aria-label={`Link to ${element.link}`}
-                onClick={(e) => {
-                  if (canEdit) {
-                    e.preventDefault(); // Prevent link navigation in edit mode
-                  }
-                  e.stopPropagation();
-                }}
-              />
-            )}
-          </div>
+            <div 
+              className="absolute top-1/2 -left-1 -translate-x-full -translate-y-1/2 flex flex-col items-center bg-card border rounded-lg p-0.5 shadow-sm opacity-0 group-hover/element:opacity-100 transition-opacity"
+              style={{ zIndex: 1003 }}
+              onMouseDown={(e) => e.stopPropagation()}
+            >
+              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onOrderChange(element.id, 'front')} title="Bring to Front">
+                <ArrowUpToLine className="h-4 w-4" />
+              </Button>
+              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onOrderChange(element.id, 'back')} title="Send to Back">
+                <ArrowDownToLine className="h-4 w-4" />
+              </Button>
+            </div>
+            
+            <div
+              onMouseDown={(e) => handleInteractionStart(e, 'resize')}
+              className="absolute -right-1 -bottom-1 w-3 h-3 bg-primary border-2 border-card cursor-se-resize opacity-0 group-hover/element:opacity-100 transition-opacity rounded-full"
+              style={{ zIndex: 1002 }}
+              title="Resize element"
+            />
+          </>
+        )}
+        
+        <div className="w-full h-full">
+          {children}
         </div>
-      <DropdownMenuContent onContextMenu={(e) => e.stopPropagation()} className="w-56">
-        <DropdownMenuItem onSelect={() => onOrderChange(element.id, 'front')}>
-          <ArrowUpToLine className="mr-2 h-4 w-4" />
-          <span>Bring to Front</span>
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => onOrderChange(element.id, 'back')}>
-          <ArrowDownToLine className="mr-2 h-4 w-4" />
-          <span>Send to Back</span>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+
+        {element.link && (
+          <Link
+            href={element.link}
+            target={element.link.startsWith('mailto:') ? '_self' : '_blank'}
+            rel="noopener noreferrer"
+            className="absolute inset-0 z-20 cursor-pointer"
+            aria-label={`Link to ${element.link}`}
+            onClick={(e) => {
+              if (canEdit) {
+                e.preventDefault(); // Prevent link navigation in edit mode
+              }
+              e.stopPropagation();
+            }}
+          />
+        )}
+      </div>
+    </div>
   );
 };
