@@ -12,30 +12,18 @@ export default function PublicPage() {
   const pathname = usePathname()
 
   const getStorageKey = useCallback(() => {
-    // This key must match the logic in Workspace.tsx
     const key = pathname || '/';
-    return `page-weaver-data-${key}`;
+    return `page-weaver-blocks-${key}`;
   }, [pathname]);
 
   useEffect(() => {
     setIsClient(true);
     try {
       const storageKey = getStorageKey();
-      const oldStorageKey = storageKey.replace('page-weaver-data-', 'page-weaver-blocks-');
+      const savedData = localStorage.getItem(storageKey);
       
-      const savedNewData = localStorage.getItem(storageKey);
-      const savedOldData = localStorage.getItem(oldStorageKey);
-
-      if (savedNewData) {
-        const data = JSON.parse(savedNewData);
-        if (data.blocks) { // New format
-            setBlocks(data.blocks);
-        } else { // Should not happen if new key is used, but for safety
-            setBlocks([]);
-        }
-      } else if (savedOldData) {
-        // Handle migration from old format
-        setBlocks(JSON.parse(savedOldData));
+      if (savedData) {
+        setBlocks(JSON.parse(savedData));
       } else {
         setBlocks([]);
       }

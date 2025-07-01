@@ -8,7 +8,6 @@ import { ImageElement } from "../elements/ImageElement"
 import { VideoElement } from "../elements/VideoElement"
 import { GridElement } from "../elements/GridElement"
 import { ThemeContext } from "@/context/ThemeContext"
-import { useFileStorage } from "@/hooks/useFileStorage"
 import PublicElement from "./PublicElement"
 import { useIsMobile } from "@/hooks/use-mobile"
 
@@ -20,9 +19,6 @@ export default function PublicBlock({ block }: PublicBlockProps) {
   const { elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null, marginTop = 16, marginBottom = 16 } = block
   const themeContext = useContext(ThemeContext)
   const isMobile = useIsMobile()
-
-  const displayBgImage = useFileStorage(bgImage)
-  const displayBgVideo = useFileStorage(bgVideo)
 
   if (!themeContext) {
     throw new Error("ThemeContext not found")
@@ -44,6 +40,9 @@ export default function PublicBlock({ block }: PublicBlockProps) {
         return null
     }
   }
+
+  const displayBgImage = bgImage;
+  const displayBgVideo = bgVideo;
 
   return (
     <div 

@@ -15,9 +15,6 @@ import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { DraggableElement } from "./DraggableElement"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { useFileStorage } from "@/hooks/useFileStorage"
-import { deleteFile, saveFile } from "@/lib/indexedDB"
-import { generateDbKey } from "@/lib/utils"
 import { useIsMobile } from "@/hooks/use-mobile"
 
 interface BlockProps {
@@ -37,8 +34,8 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
   const containerRef = useRef<HTMLDivElement>(null)
   const isMobile = useIsMobile()
 
-  const displayBgImage = useFileStorage(bgImage)
-  const displayBgVideo = useFileStorage(bgVideo)
+  const displayBgImage = bgImage;
+  const displayBgVideo = bgVideo;
 
   if (!themeContext) {
     throw new Error("ThemeContext not found")
@@ -144,37 +141,33 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
     }
   }, [isResizing, handleResizeMouseMove, handleResizeMouseUp])
 
-  const handleBgImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBgImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (file) {
-      if (bgImage && bgImage.startsWith('db:')) await deleteFile(bgImage);
-      if (bgVideo && bgVideo.startsWith('db:')) await deleteFile(bgVideo);
-      
-      const dbKey = generateDbKey(`db:blockbg:${id}`);
-      await saveFile(dbKey, file);
-      onUpdate(id, { bgImage: dbKey, bgVideo: null });
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        onUpdate(id, { bgImage: e.target?.result as string, bgVideo: null });
+      }
+      reader.readAsDataURL(file);
     }
   }
   
-  const removeBgImage = async () => {
-    if (bgImage && bgImage.startsWith('db:')) await deleteFile(bgImage);
+  const removeBgImage = () => {
     onUpdate(id, { bgImage: null });
   }
 
-  const handleBgVideoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBgVideoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (file) {
-      if (bgImage && bgImage.startsWith('db:')) await deleteFile(bgImage);
-      if (bgVideo && bgVideo.startsWith('db:')) await deleteFile(bgVideo);
-
-      const dbKey = generateDbKey(`db:blockvid:${id}`);
-      await saveFile(dbKey, file);
-      onUpdate(id, { bgVideo: dbKey, bgImage: null });
+       const reader = new FileReader();
+      reader.onload = (e) => {
+        onUpdate(id, { bgVideo: e.target?.result as string, bgImage: null });
+      }
+      reader.readAsDataURL(file);
     }
   }
 
-  const removeBgVideo = async () => {
-    if (bgVideo && bgVideo.startsWith('db:')) await deleteFile(bgVideo);
+  const removeBgVideo = () => {
     onUpdate(id, { bgVideo: null });
   }
 

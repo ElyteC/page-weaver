@@ -7,9 +7,7 @@ import { Link, Video as VideoIcon, Upload } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { useState, useRef, useEffect } from "react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { cn, generateDbKey } from "@/lib/utils"
-import { useFileStorage } from "@/hooks/useFileStorage"
-import { deleteFile, saveFile } from "@/lib/indexedDB"
+import { cn } from "@/lib/utils"
 
 interface VideoElementProps {
   element: Element
@@ -17,45 +15,20 @@ interface VideoElementProps {
   canEdit?: boolean
 }
 
-const dataURLtoBlob = (dataurl: string): Blob | null => {
-  const arr = dataurl.split(',');
-  if (arr.length < 2) { return null; }
-  const mimeMatch = arr[0].match(/:(.*?);/);
-  if (!mimeMatch) { return null; }
-  const mime = mimeMatch[1];
-  const bstr = atob(arr[1]);
-  let n = bstr.length;
-  const u8arr = new Uint8Array(n);
-  while (n--) {
-    u8arr[n] = bstr.charCodeAt(n);
-  }
-  return new Blob([u8arr], { type: mime });
-}
-
-
 export function VideoElement({ element, onUpdate, canEdit }: VideoElementProps) {
   const { id, url, src } = element
   const [inputUrl, setInputUrl] = useState(url || "")
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const displaySrc = useFileStorage(src);
-
-  const handleUrlChange = async () => {
-    if (src && src.startsWith('db:')) {
-      await deleteFile(src);
+  
+  useEffect(() => {
+    if (url) {
+        setInputUrl(url);
+    } else {
+        setInputUrl("");
     }
+  }, [url]);
 
-    if (inputUrl.startsWith('data:')) {
-      const blob = dataURLtoBlob(inputUrl);
-      if (blob) {
-        const dbKey = generateDbKey(`db:video:${id}`);
-        await saveFile(dbKey, blob);
-        onUpdate(id, { src: dbKey, url: undefined });
-      } else {
-        onUpdate(id, { src: undefined, url: undefined });
-      }
-      return;
-    }
-
+  const handleUrlChange = () => {
     let finalUrl = inputUrl
     if (inputUrl.includes("youtube.com/watch?v=")) {
       const videoId = inputUrl.split("v=")[1].split('&')[0]
@@ -72,17 +45,19 @@ export function VideoElement({ element, onUpdate, canEdit }: VideoElementProps) 
     fileInputRef.current?.click()
   }
 
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (file) {
-      if (src && src.startsWith('db:')) {
-        await deleteFile(src);
-      }
-      const dbKey = generateDbKey(`db:video:${id}`);
-      await saveFile(dbKey, file);
-      onUpdate(id, { src: dbKey, url: undefined });
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const result = e.target?.result as string;
+        onUpdate(id, { src: result, url: undefined });
+      };
+      reader.readAsDataURL(file);
     }
   }
+
+  const displaySrc = src || url;
 
   return (
     <div className="relative group/video w-full h-full flex flex-col">
@@ -112,7 +87,7 @@ export function VideoElement({ element, onUpdate, canEdit }: VideoElementProps) 
                 <div className="space-y-2">
                   <h4 className="font-medium leading-none">Video URL</h4>
                   <p className="text-sm text-muted-foreground">
-                    Paste a YouTube, video link, or data URI.
+                    Paste a YouTube or other video link.
                   </p>
                 </div>
                 <div className="grid gap-2">
@@ -121,7 +96,7 @@ export function VideoElement({ element, onUpdate, canEdit }: VideoElementProps) 
                     value={inputUrl}
                     onChange={(e) => setInputUrl(e.target.value)}
                     className="h-8"
-                    placeholder="https://... or data:video/..."
+                    placeholder="https://..."
                   />
                   <Button onClick={handleUrlChange} size="sm">Set URL</Button>
                 </div>
@@ -133,22 +108,10 @@ export function VideoElement({ element, onUpdate, canEdit }: VideoElementProps) 
       <div className="w-full h-full flex-grow">
         {displaySrc ? (
           <div className="w-full h-full rounded-lg overflow-hidden border">
-            <video
-              key={displaySrc}
-              className="w-full h-full object-cover"
-              src={displaySrc}
-              controls
-              autoPlay
-              loop
-              muted
-            />
-          </div>
-        ) : url ? (
-          <div className="w-full h-full rounded-lg overflow-hidden border">
-            {url.includes('youtube.com/embed') ? (
+            {displaySrc.includes('youtube.com/embed') ? (
               <iframe
                   className="w-full h-full"
-                  src={url}
+                  src={displaySrc}
                   title="Video player"
                   frameBorder="0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -156,9 +119,9 @@ export function VideoElement({ element, onUpdate, canEdit }: VideoElementProps) 
               ></iframe>
             ) : (
               <video
-                key={url}
+                key={displaySrc}
                 className="w-full h-full object-cover"
-                src={url}
+                src={displaySrc}
                 controls
                 autoPlay
                 loop

@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useEffect, useCallback, useRef } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { usePathname } from 'next/navigation'
 import { useToast } from "@/hooks/use-toast"
 import type { Block as BlockType, Element as ElementType } from "@/lib/types"
@@ -16,50 +16,28 @@ const createNewBlock = (): BlockType => ({
   id: generateId(),
   elements: [],
   minHeight: 400,
-  width: 100,
-  opacity: 1,
-  bgImage: null,
-  bgVideo: null,
-  marginTop: 16,
-  marginBottom: 16,
 });
-
-interface PageData {
-  blocks: BlockType[];
-}
 
 export default function Workspace() {
   const [blocks, setBlocks] = useState<BlockType[]>([createNewBlock()])
-  const blocksRef = useRef(blocks);
   const [isClient, setIsClient] = useState(false)
   
   const { toast } = useToast()
   const pathname = usePathname()
   const { isAuthenticated, isReady, setSavePage } = useAuth()
-
-  useEffect(() => {
-    blocksRef.current = blocks;
-  }, [blocks]);
-
+  
   const getStorageKey = useCallback(() => {
     const key = pathname || '/';
-    return `page-weaver-data-${key}`;
+    return `page-weaver-blocks-${key}`;
   }, [pathname]);
 
   useEffect(() => {
     setIsClient(true)
     try {
       const storageKey = getStorageKey();
-      const oldStorageKey = storageKey.replace('page-weaver-data-', 'page-weaver-blocks-');
-
-      const savedNewData = localStorage.getItem(storageKey);
-      const savedOldData = localStorage.getItem(oldStorageKey);
-      
-      if (savedNewData) {
-        const pageData = JSON.parse(savedNewData) as PageData;
-        setBlocks(pageData.blocks && pageData.blocks.length > 0 ? pageData.blocks : [createNewBlock()]);
-      } else if (savedOldData) {
-        const parsedBlocks = JSON.parse(savedOldData) as BlockType[];
+      const savedData = localStorage.getItem(storageKey);
+      if (savedData) {
+        const parsedBlocks = JSON.parse(savedData);
         setBlocks(parsedBlocks.length > 0 ? parsedBlocks : [createNewBlock()]);
       } else {
         setBlocks([createNewBlock()]);
@@ -73,80 +51,24 @@ export default function Workspace() {
   const handleSave = useCallback(() => {
     if (isClient) {
       try {
-        const stateToSave = blocksRef.current.map(block => {
-          const { elements, bgImage, bgVideo, ...restOfBlock } = block;
-
-          const lightElements = elements.map(el => {
-            // Create a new element object, excluding properties that might contain large data URIs
-            const { src, url, style, ...restOfEl } = el;
-            const newEl: Partial<ElementType> = { ...restOfEl };
-
-            // Only include 'src' if it's not a data URI
-            if (src && !src.startsWith('data:')) {
-              newEl.src = src;
-            }
-            // Only include 'url' if it's not a data URI
-            if (url && !url.startsWith('data:')) {
-              newEl.url = url;
-            }
-            
-            // Handle styles, specifically filtering out data URIs from grid backgrounds
-            if (style) {
-                const { gridBgImage, ...restOfStyle } = style;
-                const newStyle: typeof style = {...restOfStyle};
-                if (gridBgImage && !gridBgImage.startsWith('data:')) {
-                    newStyle.gridBgImage = gridBgImage;
-                }
-                newEl.style = newStyle;
-            }
-
-            return newEl as ElementType;
-          });
-
-          const newBlock: Partial<BlockType> = { ...restOfBlock, elements: lightElements };
-          if (bgImage && !bgImage.startsWith('data:')) {
-            newBlock.bgImage = bgImage;
-          }
-          if (bgVideo && !bgVideo.startsWith('data:')) {
-            newBlock.bgVideo = bgVideo;
-          }
-
-          return newBlock;
-        });
-        
-        const pageData: PageData = { blocks: stateToSave as BlockType[] };
-        const storageKey = getStorageKey();
-        localStorage.setItem(storageKey, JSON.stringify(pageData));
-        
-        const oldStorageKey = storageKey.replace('page-weaver-data-', 'page-weaver-blocks-');
-        if (localStorage.getItem(oldStorageKey)) {
-          localStorage.removeItem(oldStorageKey);
-        }
-
+        localStorage.setItem(getStorageKey(), JSON.stringify(blocks));
       } catch (error) {
         console.error("Failed to save data to localStorage", error);
-        if (error instanceof DOMException && error.name === 'QuotaExceededError') {
-           toast({
-              variant: 'destructive',
-              title: 'Save Failed: Storage Full',
-              description: 'Your browser storage is full. This can happen if you paste very large images or videos directly. Please try uploading files instead.',
-              duration: 10000,
-           });
-        } else {
-           toast({
-              variant: 'destructive',
-              title: 'Save Failed',
-              description: 'Could not save page data.',
-           });
-        }
+        toast({
+          variant: 'destructive',
+          title: 'Save Failed',
+          description: 'Could not save page data. You might be out of browser storage space.',
+        });
       }
     }
-  }, [isClient, getStorageKey, toast]);
+  }, [isClient, getStorageKey, blocks, toast]);
 
+  // Register the save handler with the AuthContext
   useEffect(() => {
     if (setSavePage) {
-      setSavePage(handleSave);
+      setSavePage(() => handleSave);
     }
+    // Cleanup on unmount
     return () => { 
       if (setSavePage) {
         setSavePage(null);

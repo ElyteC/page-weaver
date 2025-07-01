@@ -6,11 +6,9 @@ import { Button } from "@/components/ui/button"
 import type { Element } from "@/lib/types"
 import { Upload, Link as LinkIcon, Image as ImageIcon } from "lucide-react"
 import { useRef, useState, useEffect } from 'react'
-import { cn, generateDbKey } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
 import { Input } from '../ui/input'
-import { useFileStorage } from '@/hooks/useFileStorage'
-import { saveFile, deleteFile } from '@/lib/indexedDB'
 
 interface ImageElementProps {
   element: Element
@@ -18,34 +16,13 @@ interface ImageElementProps {
   canEdit?: boolean
 }
 
-const dataURLtoBlob = (dataurl: string): Blob | null => {
-  const arr = dataurl.split(',');
-  if (arr.length < 2) { return null; }
-  const mimeMatch = arr[0].match(/:(.*?);/);
-  if (!mimeMatch) { return null; }
-  const mime = mimeMatch[1];
-  const bstr = atob(arr[1]);
-  let n = bstr.length;
-  const u8arr = new Uint8Array(n);
-  while (n--) {
-    u8arr[n] = bstr.charCodeAt(n);
-  }
-  return new Blob([u8arr], { type: mime });
-}
-
-
 export function ImageElement({ element, onUpdate, canEdit }: ImageElementProps) {
   const { id, src } = element
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [inputUrl, setInputUrl] = useState("")
-  const displayUrl = useFileStorage(src);
+  const [inputUrl, setInputUrl] = useState(src || "")
 
   useEffect(() => {
-    if (src && !src.startsWith('db:')) {
-      setInputUrl(src);
-    } else {
-      setInputUrl("");
-    }
+    setInputUrl(src || "")
   }, [src]);
 
   const handleUploadClick = () => {
@@ -53,36 +30,20 @@ export function ImageElement({ element, onUpdate, canEdit }: ImageElementProps) 
     fileInputRef.current?.click()
   }
 
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (file) {
-      if (src && src.startsWith('db:')) {
-        await deleteFile(src);
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        const result = e.target?.result as string
+        onUpdate(id, { src: result })
       }
-      const dbKey = generateDbKey(`db:image:${id}`);
-      await saveFile(dbKey, file);
-      onUpdate(id, { src: dbKey, url: undefined });
+      reader.readAsDataURL(file)
     }
   }
 
-  const handleUrlChange = async () => {
-    if (src && src.startsWith('db:')) {
-      await deleteFile(src);
-    }
-
-    if (inputUrl.startsWith('data:')) {
-      const blob = dataURLtoBlob(inputUrl);
-      if (blob) {
-        const dbKey = generateDbKey(`db:image:${id}`);
-        await saveFile(dbKey, blob);
-        onUpdate(id, { src: dbKey, url: undefined });
-      } else {
-        // Handle error? For now, just clear it.
-        onUpdate(id, { src: undefined, url: undefined });
-      }
-    } else {
-      onUpdate(id, { src: inputUrl });
-    }
+  const handleUrlChange = () => {
+    onUpdate(id, { src: inputUrl })
   }
 
   return (
@@ -134,9 +95,9 @@ export function ImageElement({ element, onUpdate, canEdit }: ImageElementProps) 
           "overflow-hidden rounded-lg border w-full h-full flex-grow",
         )}
       >
-        {displayUrl ? (
+        {src ? (
           <Image
-            src={displayUrl}
+            src={src}
             alt="Uploaded content"
             width={800}
             height={400}

@@ -14,11 +14,8 @@ import { Slider } from '@/components/ui/slider'
 import { Button } from '@/components/ui/button'
 import { ThemeContext } from '@/context/ThemeContext'
 import { Separator } from '@/components/ui/separator'
-import { NavigationContext } from '@/context/NavigationContext'
 import { Plus, Trash2 } from 'lucide-react'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
-import { generateDbKey, slugify } from '@/lib/utils'
-import { deleteFile, saveFile } from '@/lib/indexedDB'
 import { FooterContext } from '@/context/FooterContext'
 import { socialIconsList } from '../icons/SocialIcons'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
@@ -133,90 +130,6 @@ const FooterSettings = () => {
 }
 
 
-const NavigationSettings = () => {
-  const navContext = useContext(NavigationContext);
-  if (!navContext) {
-    throw new Error("NavigationSettings must be used within a NavigationProvider");
-  }
-
-  const { menuItems, addMenuItem, updateMenuItem, deleteMenuItem, addSubItem } = navContext;
-  const [newItemName, setNewItemName] = useState("");
-
-  const handleAddMenuItem = () => {
-    if (newItemName.trim()) {
-      addMenuItem(newItemName.trim());
-      setNewItemName("");
-    }
-  };
-
-  return (
-    <div className="grid grid-cols-1 gap-4">
-      <h4 className="font-semibold">Navigation Menu</h4>
-      
-      <Accordion type="multiple" className="w-full">
-        {menuItems.map((item) => (
-          <AccordionItem value={item.id} key={item.id}>
-            <AccordionTrigger>
-              <span className="flex-1 text-left font-medium">{item.name}</span>
-            </AccordionTrigger>
-            <AccordionContent>
-              <div className="space-y-4 pl-2 pt-2">
-                <div className="flex items-center gap-2">
-                  <Input
-                    placeholder="Rename category..."
-                    value={item.name}
-                    onChange={(e) => updateMenuItem(item.id, { name: e.target.value })}
-                    className="h-9"
-                  />
-                  <Button size="icon" variant="ghost" onClick={() => deleteMenuItem(item.id)} className="text-destructive h-9 w-9 flex-shrink-0">
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-                
-                <Separator />
-
-                <h5 className="font-medium text-sm text-muted-foreground pt-2">Sub-items</h5>
-                <div className="space-y-2">
-                  {item.subItems.map((subItem) => (
-                    <div key={subItem.id} className="flex items-center gap-2">
-                      <Input
-                        value={subItem.name}
-                        onChange={(e) => updateMenuItem(subItem.id, { name: e.target.value })}
-                        className="h-8 text-sm"
-                      />
-                      <Button size="icon" variant="ghost" onClick={() => deleteMenuItem(subItem.id)} className="text-destructive h-8 w-8 flex-shrink-0">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-
-                <Button size="sm" variant="outline" className="w-full" onClick={() => {
-                  const subItemName = prompt("Enter sub-item name:");
-                  if (subItemName) addSubItem(item.id, subItemName);
-                }}>
-                  <Plus className="h-4 w-4 mr-2" /> Add Sub-item
-                </Button>
-              </div>
-            </AccordionContent>
-          </AccordionItem>
-        ))}
-      </Accordion>
-
-      <div className="flex items-center gap-2 pt-4">
-        <Input
-          placeholder="New menu category..."
-          value={newItemName}
-          onChange={(e) => setNewItemName(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && handleAddMenuItem()}
-        />
-        <Button onClick={handleAddMenuItem}>Add Category</Button>
-      </div>
-    </div>
-  );
-};
-
-
 export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps) {
   const context = useContext(ThemeContext)
 
@@ -233,36 +146,34 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
   const handleOpacityChange = (value: number[]) => {
     setTheme(prev => ({ ...prev, pageOpacity: value[0] }))
   }
-
-  const handleImageSkinUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  
+  const handleImageSkinUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (file) {
-      if (theme.pageSkin?.startsWith('db:')) await deleteFile(theme.pageSkin);
-      if (theme.pageVideoSkin?.startsWith('db:')) await deleteFile(theme.pageVideoSkin);
-      const dbKey = generateDbKey('db:pageskin');
-      await saveFile(dbKey, file);
-      setTheme(prev => ({ ...prev, pageSkin: dbKey, pageVideoSkin: null }))
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setTheme(prev => ({ ...prev, pageSkin: e.target?.result as string, pageVideoSkin: null }))
+      }
+      reader.readAsDataURL(file);
     }
   }
 
-  const removeImageSkin = async () => {
-    if (theme.pageSkin?.startsWith('db:')) await deleteFile(theme.pageSkin);
+  const removeImageSkin = () => {
     setTheme(t => ({...t, pageSkin: null}));
   }
   
-  const handleVideoSkinUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleVideoSkinUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (file) {
-      if (theme.pageSkin?.startsWith('db:')) await deleteFile(theme.pageSkin);
-      if (theme.pageVideoSkin?.startsWith('db:')) await deleteFile(theme.pageVideoSkin);
-      const dbKey = generateDbKey('db:pagevideo');
-      await saveFile(dbKey, file);
-      setTheme(prev => ({ ...prev, pageVideoSkin: dbKey, pageSkin: null }))
+       const reader = new FileReader();
+      reader.onload = (e) => {
+        setTheme(prev => ({ ...prev, pageVideoSkin: e.target?.result as string, pageSkin: null }))
+      }
+      reader.readAsDataURL(file);
     }
   }
 
-  const removeVideoSkin = async () => {
-    if (theme.pageVideoSkin?.startsWith('db:')) await deleteFile(theme.pageVideoSkin);
+  const removeVideoSkin = () => {
     setTheme(t => ({...t, pageVideoSkin: null}));
   }
 
@@ -277,12 +188,6 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
         </SheetHeader>
         <div className="grid gap-6 py-6">
           <Accordion type="multiple" className="w-full">
-            <AccordionItem value="navigation">
-              <AccordionTrigger className="text-base">Navigation</AccordionTrigger>
-              <AccordionContent>
-                <NavigationSettings />
-              </AccordionContent>
-            </AccordionItem>
             <AccordionItem value="colors">
               <AccordionTrigger className="text-base">Colors & Skin</AccordionTrigger>
               <AccordionContent>

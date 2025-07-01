@@ -1,6 +1,6 @@
 "use client"
 
-import { Twitter, Instagram, Linkedin, Puzzle } from 'lucide-react';
+import { Puzzle } from 'lucide-react';
 import Link from 'next/link';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';

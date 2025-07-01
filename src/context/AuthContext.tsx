@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { createContext, useState, ReactNode, useEffect, useContext, useCallback, useMemo, useRef } from 'react';
+import React, { createContext, useState, ReactNode, useEffect, useContext, useCallback, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 
@@ -32,7 +32,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isReady, setIsReady] = useState(false);
-  const savePageHandlerRef = useRef<(() => void) | null>(null);
+  const [savePageHandler, setSavePageHandler] = useState<(() => void) | null>(null);
   
   const pathname = usePathname();
   const { toast } = useToast();
@@ -135,18 +135,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     toast({ variant: "destructive", title: "Recovery Failed", description: "No user with that email found for this page." });
   }, [getStorageKey, toast]);
 
-  const setSavePage = useCallback((handler: (() => void) | null) => {
-    savePageHandlerRef.current = handler;
-  }, []);
-
   const savePage = useCallback(() => {
-    if (savePageHandlerRef.current) {
-      savePageHandlerRef.current();
+    if (savePageHandler) {
+      savePageHandler();
       toast({ title: "Page Saved!", description: "Your changes have been saved successfully." });
     } else {
        toast({ variant: "destructive", title: "Save Error", description: "Could not save the page." });
     }
-  }, [toast]);
+  }, [savePageHandler, toast]);
   
   const value = useMemo(() => ({
     isAuthenticated,
@@ -158,8 +154,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     recoverPassword,
     checkUserExists,
     savePage,
-    setSavePage
-  }), [isAuthenticated, currentUser, isReady, login, logout, register, recoverPassword, checkUserExists, savePage, setSavePage]);
+    setSavePage: setSavePageHandler
+  }), [isAuthenticated, currentUser, isReady, login, logout, register, recoverPassword, checkUserExists, savePage, setSavePageHandler]);
 
   return (
     <AuthContext.Provider value={value}>

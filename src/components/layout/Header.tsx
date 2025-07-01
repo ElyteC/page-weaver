@@ -16,10 +16,8 @@ import { Label } from '../ui/label';
 import { Slider } from '../ui/slider';
 import { Input } from '../ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { cn, generateDbKey } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import { fontOptions } from '@/lib/fonts';
-import { useFileStorage } from '@/hooks/useFileStorage';
-import { deleteFile, saveFile } from '@/lib/indexedDB';
 import { useAuth } from '@/context/AuthContext';
 
 const NavLinks = ({ items, isMobile = false, onLinkClick }: { items: any[], isMobile?: boolean, onLinkClick?: () => void }) => {
@@ -106,24 +104,20 @@ const Header = () => {
 
   const { theme, setTheme } = themeContext
   const { menuItems } = navContext;
-  const displayLogoSrc = useFileStorage(theme.logoSrc);
 
-  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (theme.logoSrc && theme.logoSrc.startsWith('db:')) {
-        await deleteFile(theme.logoSrc);
-      }
-      const dbKey = generateDbKey('db:logo');
-      await saveFile(dbKey, file);
-      setTheme(prev => ({ ...prev, logoSrc: dbKey }));
+        const reader = new FileReader();
+        reader.onload = (readEvent) => {
+            const result = readEvent.target?.result as string;
+            setTheme(prev => ({ ...prev, logoSrc: result }));
+        }
+        reader.readAsDataURL(file);
     }
   };
 
-  const removeLogo = async () => {
-    if (theme.logoSrc && theme.logoSrc.startsWith('db:')) {
-      await deleteFile(theme.logoSrc);
-    }
+  const removeLogo = () => {
     setTheme(t => ({...t, logoSrc: null}));
   };
   
@@ -135,7 +129,6 @@ const Header = () => {
         setTheme(t => ({...t, titleStyle: t.titleStyle === 'italic' ? 'normal' : 'italic'}));
     }
   };
-
 
   return (
     <>
@@ -149,8 +142,8 @@ const Header = () => {
               <PopoverTrigger asChild disabled={!isAuthenticated}>
                 <Link href="/" className={cn("p-1 rounded-md", isAuthenticated && "hover:bg-muted cursor-pointer")} title="Go to Homepage / Customize Logo">
                   <div>
-                    {displayLogoSrc ? (
-                      <Image src={displayLogoSrc} alt="Logo" width={theme.logoWidth} height={theme.logoHeight} className="object-contain" style={{ maxHeight: '64px', maxWidth: '200px' }}/>
+                    {theme.logoSrc ? (
+                      <Image src={theme.logoSrc} alt="Logo" width={theme.logoWidth} height={theme.logoHeight} className="object-contain" style={{ maxHeight: '64px', maxWidth: '200px' }}/>
                     ) : (
                       <Puzzle className="h-8 w-8 text-primary" />
                     )}

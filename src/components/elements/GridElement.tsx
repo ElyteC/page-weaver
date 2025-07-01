@@ -7,9 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
 import { Input } from "@/components/ui/input"
-import { useFileStorage } from "@/hooks/useFileStorage"
-import { deleteFile, saveFile } from "@/lib/indexedDB"
-import { cn, generateDbKey } from "@/lib/utils"
+import { cn } from "@/lib/utils"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
 
 interface GridElementProps {
@@ -30,8 +28,6 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
     gridColumnBorderStyle = 'dashed',
   } = style
 
-  const displayGridBgImage = useFileStorage(gridBgImage);
-
   const handleColumnCountChange = (change: number) => {
     const newColumns = Math.max(1, Math.min(4, columns + change))
     onUpdate(id, { columns: newColumns })
@@ -41,22 +37,18 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
     onUpdate(id, { style: { ...style, [key]: value } })
   }
 
-  const handleBgImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBgImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (file) {
-      if (gridBgImage && gridBgImage.startsWith('db:')) {
-        await deleteFile(gridBgImage);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setStyle('gridBgImage', e.target?.result as string);
       }
-      const dbKey = generateDbKey(`db:gridbg:${id}`);
-      await saveFile(dbKey, file);
-      setStyle('gridBgImage', dbKey);
+      reader.readAsDataURL(file);
     }
   }
   
   const removeBgImage = async () => {
-    if (gridBgImage && gridBgImage.startsWith('db:')) {
-      await deleteFile(gridBgImage);
-    }
     setStyle('gridBgImage', null);
   }
 
@@ -64,7 +56,7 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
     <div className="relative group/grid w-full h-full p-2 flex flex-col">
        <div className="absolute inset-0 z-[-1] rounded-lg bg-cover bg-center"
          style={{ 
-            backgroundImage: displayGridBgImage ? `url(${displayGridBgImage})` : 'none',
+            backgroundImage: gridBgImage ? `url(${gridBgImage})` : 'none',
             backgroundColor: gridBgColor || 'transparent',
             opacity: gridBgOpacity,
          }}
