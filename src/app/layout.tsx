@@ -5,7 +5,6 @@ import { ThemeProvider } from '@/context/ThemeContext';
 import { NavigationProvider } from '@/context/NavigationContext';
 import { AuthProvider } from '@/context/AuthContext';
 import AuthControls from '@/components/auth/AuthControls';
-import { ClipboardProvider } from '@/context/ClipboardContext';
 import EditableFooter from '@/components/layout/EditableFooter';
 
 export const metadata: Metadata = {
@@ -30,12 +29,10 @@ export default function RootLayout({
         <AuthProvider>
           <ThemeProvider>
             <NavigationProvider>
-              <ClipboardProvider>
-                {children}
-                <EditableFooter />
-                <Toaster />
-                <AuthControls />
-              </ClipboardProvider>
+              {children}
+              <EditableFooter />
+              <Toaster />
+              <AuthControls />
             </NavigationProvider>
           </ThemeProvider>
         </AuthProvider>

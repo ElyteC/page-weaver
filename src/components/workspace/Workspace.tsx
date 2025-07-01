@@ -8,7 +8,6 @@ import BlockComponent from "./Block"
 import { Button } from "@/components/ui/button"
 import { PlusCircle } from "lucide-react"
 import { useAuth } from "@/context/AuthContext"
-import { useClipboard } from "@/context/ClipboardContext"
 import { isLargeDataUri, saveFile } from "@/lib/fileStorage"
 
 const generateId = () => `id-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`
@@ -26,7 +25,6 @@ export default function Workspace() {
   const { toast } = useToast()
   const pathname = usePathname()
   const { isAuthenticated, isReady, setSavePage } = useAuth()
-  const { clipboardItem, setClipboardItem } = useClipboard();
   
   const getStorageKey = useCallback(() => {
     const key = pathname || '/';
@@ -149,52 +147,6 @@ export default function Workspace() {
     )
   }, [])
 
-  const handlePaste = useCallback((targetBlockId: string) => {
-    if (!clipboardItem) return;
-
-    const { element: elementToPaste, sourceBlockId } = clipboardItem;
-
-    setBlocks(prevBlocks => {
-        let newBlocks = [...prevBlocks];
-        let wasCut = false;
-        
-        // If it was a 'cut' operation, remove element from the source block first
-        if (sourceBlockId) {
-            const sourceBlockIndex = newBlocks.findIndex(b => b.id === sourceBlockId);
-            if (sourceBlockIndex !== -1) {
-                const sourceBlock = { ...newBlocks[sourceBlockIndex] };
-                if (sourceBlock.elements.some(el => el.id === elementToPaste.id)) {
-                  sourceBlock.elements = sourceBlock.elements.filter(el => el.id !== elementToPaste.id);
-                  newBlocks[sourceBlockIndex] = sourceBlock;
-                  wasCut = true;
-                }
-            }
-        }
-        
-        // Find target block and add the element
-        const targetBlockIndex = newBlocks.findIndex(b => b.id === targetBlockId);
-        if (targetBlockIndex === -1) return prevBlocks; 
-
-        const targetBlock = { ...newBlocks[targetBlockIndex] };
-        const newElement = {
-            ...elementToPaste,
-            id: wasCut ? elementToPaste.id : generateId(), 
-            position: { x: 10, y: 10 },
-            zIndex: targetBlock.elements.length,
-        };
-        targetBlock.elements = [...targetBlock.elements, newElement];
-        newBlocks[targetBlockIndex] = targetBlock;
-        
-        // Clear clipboard only after a successful cut & paste
-        if (wasCut) {
-            setClipboardItem(null);
-        }
-
-        return newBlocks;
-    });
-  }, [clipboardItem, setClipboardItem]);
-
-
   if (!isClient || !isReady) {
     return (
       <div className="flex items-center justify-center py-10">
@@ -213,7 +165,6 @@ export default function Workspace() {
           onDelete={deleteBlock}
           onUpdate={updateBlock}
           onUpdateElements={updateBlockElements}
-          onPaste={handlePaste}
           generateId={generateId}
           isAuthenticated={isAuthenticated}
         />

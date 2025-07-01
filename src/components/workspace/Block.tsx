@@ -3,7 +3,7 @@
 import { useContext, useState, useCallback, useEffect, useRef } from "react"
 import type { Block, Element, ElementType } from "@/lib/types"
 import { Button } from "@/components/ui/button"
-import { Copy, Trash2, GripVertical, Settings2, Plus, Type, Image as ImageIcon, Video, LayoutGrid, ClipboardPaste } from "lucide-react"
+import { Copy, Trash2, GripVertical, Settings2, Plus, Type, Image as ImageIcon, Video, LayoutGrid } from "lucide-react"
 import { TextElement } from "../elements/TextElement"
 import { ImageElement } from "../elements/ImageElement"
 import { VideoElement } from "../elements/VideoElement"
@@ -16,7 +16,6 @@ import { Input } from "@/components/ui/input"
 import { DraggableElement } from "./DraggableElement"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { useClipboard } from "@/context/ClipboardContext"
 import { useToast } from "@/hooks/use-toast"
 
 interface BlockProps {
@@ -25,13 +24,12 @@ interface BlockProps {
   onDelete: (id: string) => void
   onUpdate: (id: string, newProps: Partial<Block>) => void
   onUpdateElements: (id: string, elements: Element[]) => void;
-  onPaste: (blockId: string) => void;
   generateId: () => string
   isAuthenticated: boolean;
 }
 
 export default function BlockComponent({ 
-  block, onClone, onDelete, onUpdate, onUpdateElements, onPaste,
+  block, onClone, onDelete, onUpdate, onUpdateElements,
   generateId, isAuthenticated 
 }: BlockProps) {
   const { id, elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null, marginTop = 16, marginBottom = 16 } = block
@@ -39,8 +37,7 @@ export default function BlockComponent({
   const [isResizing, setIsResizing] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const isMobile = useIsMobile()
-  const { clipboardItem, setClipboardItem } = useClipboard();
-  const { toast } = useToast();
+  const { toast } = useToast()
 
   const displayBgImage = bgImage;
   const displayBgVideo = bgVideo;
@@ -81,16 +78,19 @@ export default function BlockComponent({
     onUpdateElements(id, elements.filter((el) => el.id !== elementId))
   }
   
-  const handleCut = (element: Element) => {
-    setClipboardItem({ element, sourceBlockId: id });
-    toast({ title: "Element Cut", description: "Paste it in another block." });
+  const handleDuplicate = (elementToDuplicate: Element) => {
+    const newElement: Element = {
+      ...elementToDuplicate,
+      id: generateId(),
+      position: {
+        x: elementToDuplicate.position.x + 2,
+        y: elementToDuplicate.position.y + 2,
+      },
+      zIndex: elements.length + 1,
+    };
+    onUpdateElements(id, [...elements, newElement]);
+    toast({ title: 'Element Duplicated' });
   };
-
-  const handleCopy = (element: Element) => {
-    setClipboardItem({ element, sourceBlockId: null });
-    toast({ title: "Element Copied" });
-  };
-
 
   const handleElementOrderChange = (elementId: string, direction: 'front' | 'back') => {
     let newElements = [...elements];
@@ -239,11 +239,6 @@ export default function BlockComponent({
                 <LayoutGrid className="mr-2 h-4 w-4" />
                 <span>Columns</span>
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => onPaste(id)} disabled={!clipboardItem}>
-                <ClipboardPaste className="mr-2 h-4 w-4" />
-                <span>Paste</span>
-              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -320,8 +315,7 @@ export default function BlockComponent({
                 onUpdate={updateElement} 
                 onDelete={deleteElement}
                 onOrderChange={handleElementOrderChange}
-                onCopy={handleCopy}
-                onCut={handleCut}
+                onDuplicate={handleDuplicate}
                 containerRef={containerRef}
                 isAuthenticated={isAuthenticated}
               >

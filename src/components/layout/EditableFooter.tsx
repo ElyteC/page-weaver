@@ -3,17 +3,16 @@
 import { useState, useEffect, useCallback, useRef, useContext } from "react";
 import type { Block, Element, ElementType } from "@/lib/types";
 import { Button } from "@/components/ui/button";
-import { Plus, Type, Image as ImageIcon, Video, LayoutGrid, ClipboardPaste } from "lucide-react";
+import { Plus, Type, Image as ImageIcon, Video, LayoutGrid } from "lucide-react";
 import { TextElement } from "../elements/TextElement";
 import { ImageElement } from "../elements/ImageElement";
 import { VideoElement } from "../elements/VideoElement";
 import { GridElement } from "../elements/GridElement";
 import { DraggableElement } from "../workspace/DraggableElement";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/context/AuthContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ThemeContext } from "@/context/ThemeContext";
-import { useClipboard } from "@/context/ClipboardContext";
 import { useToast } from "@/hooks/use-toast";
 import { saveFile, isLargeDataUri } from "@/lib/fileStorage";
 
@@ -40,7 +39,6 @@ export default function EditableFooter() {
   const isMobile = useIsMobile();
   const themeContext = useContext(ThemeContext);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { clipboardItem, setClipboardItem } = useClipboard();
   const { toast } = useToast();
 
   const canEdit = isAuthenticated && !isMobile;
@@ -131,6 +129,20 @@ export default function EditableFooter() {
     setFooterBlock(prev => ({ ...prev, elements: prev.elements.filter(el => el.id !== elementId) }));
   }
   
+  const handleDuplicate = (elementToDuplicate: Element) => {
+    const newElement = {
+      ...elementToDuplicate,
+      id: generateId(),
+      position: {
+        x: elementToDuplicate.position.x + 2,
+        y: elementToDuplicate.position.y + 2,
+      },
+      zIndex: footerBlock.elements.length + 1,
+    };
+    setFooterBlock(prev => ({ ...prev, elements: [...prev.elements, newElement]}));
+    toast({ title: "Element Duplicated" });
+  };
+  
   const handleElementOrderChange = (elementId: string, direction: 'front' | 'back') => {
     let newElements = [...footerBlock.elements];
     const zIndexes = newElements.map(el => el.zIndex || 0);
@@ -146,39 +158,6 @@ export default function EditableFooter() {
       targetElement.zIndex = minZ - 1;
     }
     setFooterBlock(prev => ({...prev, elements: newElements}));
-  };
-  
-  const handleCut = (element: Element) => {
-    setClipboardItem({ element, sourceBlockId: footerBlock.id });
-    toast({ title: "Element Cut", description: "Paste it in another block." });
-  };
-
-  const handleCopy = (element: Element) => {
-    setClipboardItem({ element, sourceBlockId: null });
-    toast({ title: "Element Copied" });
-  };
-  
-  const handlePaste = () => {
-    if (!clipboardItem) return;
-
-    const { element: elementToPaste, sourceBlockId } = clipboardItem;
-    
-    // If cut from the footer itself, do nothing on paste
-    if(sourceBlockId === footerBlock.id) return;
-    
-    const newElement = {
-        ...elementToPaste,
-        id: generateId(), 
-        position: { x: 10, y: 10 },
-        zIndex: footerBlock.elements.length,
-    };
-    
-    setFooterBlock(prev => ({ ...prev, elements: [...prev.elements, newElement]}));
-    
-    if(sourceBlockId) {
-       toast({ title: "Pasted, but source not cleared.", description: "Cut/Paste from page to footer moves as a copy."});
-       setClipboardItem(null);
-    }
   };
 
   const renderElement = (element: Element) => {
@@ -217,8 +196,6 @@ export default function EditableFooter() {
               <DropdownMenuItem onSelect={() => addElement('image')}><ImageIcon className="mr-2 h-4 w-4" />Image</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => addElement('video')}><Video className="mr-2 h-4 w-4" />Video</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => addElement('grid')}><LayoutGrid className="mr-2 h-4 w-4" />Grid</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={handlePaste} disabled={!clipboardItem || clipboardItem.sourceBlockId === footerBlock.id}><ClipboardPaste className="mr-2 h-4 w-4" />Paste</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -233,8 +210,7 @@ export default function EditableFooter() {
               onUpdate={updateElement} 
               onDelete={deleteElement}
               onOrderChange={handleElementOrderChange}
-              onCopy={handleCopy}
-              onCut={handleCut}
+              onDuplicate={handleDuplicate}
               containerRef={containerRef}
               isAuthenticated={isAuthenticated}
             >
