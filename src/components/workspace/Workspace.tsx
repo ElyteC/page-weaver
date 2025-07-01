@@ -1,7 +1,6 @@
-
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useContext, useRef } from "react"
 import { usePathname } from 'next/navigation'
 import { useToast } from "@/hooks/use-toast"
 import type { Block as BlockType, Element as ElementType } from "@/lib/types"
@@ -9,6 +8,7 @@ import BlockComponent from "./Block"
 import { Button } from "@/components/ui/button"
 import { PlusCircle } from "lucide-react"
 import { useAuth } from "@/context/AuthContext"
+import { useClipboard } from "@/context/ClipboardContext"
 
 const generateId = () => `id-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`
 
@@ -19,56 +19,72 @@ const createNewBlock = (): BlockType => ({
 });
 
 export default function Workspace() {
-  const [blocks, setBlocks] = useState<BlockType[]>([createNewBlock()])
+  const [blocks, setBlocks] = useState<BlockType[]>([])
   const [isClient, setIsClient] = useState(false)
   
   const { toast } = useToast()
   const pathname = usePathname()
   const { isAuthenticated, isReady, setSavePage } = useAuth()
+  const { clipboardItem, setClipboardItem } = useClipboard();
   
   const getStorageKey = useCallback(() => {
     const key = pathname || '/';
     return `page-weaver-blocks-${key}`;
   }, [pathname]);
 
+  const stateRef = useRef(blocks);
+  useEffect(() => {
+      stateRef.current = blocks;
+  }, [blocks]);
+
   useEffect(() => {
     setIsClient(true)
-    try {
-      const storageKey = getStorageKey();
-      const savedData = localStorage.getItem(storageKey);
-      if (savedData) {
+    const storageKey = getStorageKey();
+
+    const savedData = localStorage.getItem(storageKey);
+    if (savedData) {
+      try {
         const parsedBlocks = JSON.parse(savedData);
         setBlocks(parsedBlocks.length > 0 ? parsedBlocks : [createNewBlock()]);
-      } else {
+      } catch (e) {
         setBlocks([createNewBlock()]);
       }
-    } catch (error) {
-      console.error("Failed to load or parse data from localStorage, starting fresh.", error);
+    } else {
       setBlocks([createNewBlock()]);
     }
-  }, [pathname, getStorageKey])
+
+  }, [pathname, getStorageKey]);
 
   const handleSave = useCallback(() => {
     if (isClient) {
       try {
-        localStorage.setItem(getStorageKey(), JSON.stringify(blocks));
+        const stateToSave = stateRef.current;
+        const storageKey = getStorageKey();
+        // NOTE: This can still throw a quota exceeded error for large data URIs
+        localStorage.setItem(storageKey, JSON.stringify(stateToSave));
+        
+        toast({ title: "Page Saved!", description: "Your changes have been saved successfully." });
       } catch (error) {
-        console.error("Failed to save data to localStorage", error);
+        console.error("Failed to save data:", error);
+        
+        let description = 'Could not save page data.';
+        if (error instanceof Error && error.message.includes('exceeded the quota')) {
+            description = "Could not save page data. Content like a large pasted image might be too large. Please try uploading images via the toolbar instead."
+        }
+
         toast({
           variant: 'destructive',
           title: 'Save Failed',
-          description: 'Could not save page data. You might be out of browser storage space.',
+          description,
         });
       }
     }
-  }, [isClient, getStorageKey, blocks, toast]);
+  }, [isClient, getStorageKey, toast]);
 
-  // Register the save handler with the AuthContext
   useEffect(() => {
     if (setSavePage) {
       setSavePage(() => handleSave);
     }
-    // Cleanup on unmount
     return () => { 
       if (setSavePage) {
         setSavePage(null);
@@ -118,6 +134,79 @@ export default function Workspace() {
     )
   }, [])
 
+  const cloneElement = useCallback((blockId: string, elementToClone: ElementType) => {
+    setBlocks(prevBlocks => {
+      const newBlocks = [...prevBlocks];
+      const blockIndex = newBlocks.findIndex(b => b.id === blockId);
+      if (blockIndex === -1) return prevBlocks;
+
+      const block = { ...newBlocks[blockIndex] };
+      const newElements = [...block.elements];
+      
+      const newElement: ElementType = {
+        ...elementToClone,
+        id: generateId(),
+        position: {
+          x: Math.min(elementToClone.position.x + 2, 100 - elementToClone.size.width),
+          y: Math.min(elementToClone.position.y + 2, 100 - elementToClone.size.height),
+        },
+        zIndex: newElements.length,
+      };
+
+      const index = newElements.findIndex(el => el.id === elementToClone.id);
+      newElements.splice(index + 1, 0, newElement);
+      block.elements = newElements;
+      newBlocks[blockIndex] = block;
+      return newBlocks;
+    });
+  }, []);
+  
+  const handlePaste = useCallback((targetBlockId: string) => {
+    if (!clipboardItem) return;
+
+    const { element: elementToPaste, sourceBlockId } = clipboardItem;
+
+    setBlocks(prevBlocks => {
+        let newBlocks = [...prevBlocks];
+        let wasCut = false;
+        
+        // If it was a 'cut' operation, remove element from the source block first
+        if (sourceBlockId) {
+            const sourceBlockIndex = newBlocks.findIndex(b => b.id === sourceBlockId);
+            if (sourceBlockIndex !== -1) {
+                const sourceBlock = { ...newBlocks[sourceBlockIndex] };
+                if (sourceBlock.elements.some(el => el.id === elementToPaste.id)) {
+                  sourceBlock.elements = sourceBlock.elements.filter(el => el.id !== elementToPaste.id);
+                  newBlocks[sourceBlockIndex] = sourceBlock;
+                  wasCut = true;
+                }
+            }
+        }
+        
+        // Find target block and add the element
+        const targetBlockIndex = newBlocks.findIndex(b => b.id === targetBlockId);
+        if (targetBlockIndex === -1) return prevBlocks; 
+
+        const targetBlock = { ...newBlocks[targetBlockIndex] };
+        const newElement = {
+            ...elementToPaste,
+            id: wasCut ? elementToPaste.id : generateId(), 
+            position: { x: 10, y: 10 },
+            zIndex: targetBlock.elements.length,
+        };
+        targetBlock.elements = [...targetBlock.elements, newElement];
+        newBlocks[targetBlockIndex] = targetBlock;
+        
+        // Clear clipboard only after a successful cut & paste
+        if (wasCut) {
+            setClipboardItem(null);
+        }
+
+        return newBlocks;
+    });
+  }, [clipboardItem, setClipboardItem]);
+
+
   if (!isClient || !isReady) {
     return (
       <div className="flex items-center justify-center py-10">
@@ -136,6 +225,8 @@ export default function Workspace() {
           onDelete={deleteBlock}
           onUpdate={updateBlock}
           onUpdateElements={updateBlockElements}
+          onCloneElement={cloneElement}
+          onPaste={handlePaste}
           generateId={generateId}
           isAuthenticated={isAuthenticated}
         />

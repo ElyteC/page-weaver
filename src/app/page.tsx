@@ -1,7 +1,6 @@
 "use client";
 
 import Header from '@/components/layout/Header';
-import Footer from '@/components/layout/Footer';
 import PublicPage from '@/components/renderer/PublicPage';
 import Workspace from '@/components/workspace/Workspace';
 import { useAuth } from '@/context/AuthContext';
@@ -28,7 +27,6 @@ export default function Home() {
           <PublicPage />
         )}
       </main>
-      <Footer />
     </div>
   );
 }

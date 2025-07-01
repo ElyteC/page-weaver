@@ -3,7 +3,7 @@
 import { useContext, useState, useCallback, useEffect, useRef } from "react"
 import type { Block, Element, ElementType } from "@/lib/types"
 import { Button } from "@/components/ui/button"
-import { Copy, Trash2, GripVertical, Settings2, Plus, Type, Image as ImageIcon, Video, LayoutGrid } from "lucide-react"
+import { Copy, Trash2, GripVertical, Settings2, Plus, Type, Image as ImageIcon, Video, LayoutGrid, Scissors, CopyPlus, ClipboardPaste } from "lucide-react"
 import { TextElement } from "../elements/TextElement"
 import { ImageElement } from "../elements/ImageElement"
 import { VideoElement } from "../elements/VideoElement"
@@ -16,23 +16,32 @@ import { Input } from "@/components/ui/input"
 import { DraggableElement } from "./DraggableElement"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { useClipboard } from "@/context/ClipboardContext"
+import { useToast } from "@/hooks/use-toast"
 
 interface BlockProps {
   block: Block
   onClone: (id: string) => void
   onDelete: (id: string) => void
   onUpdate: (id: string, newProps: Partial<Block>) => void
-  onUpdateElements: (id: string, elements: Element[]) => void
+  onUpdateElements: (id: string, elements: Element[]) => void;
+  onCloneElement: (blockId: string, element: Element) => void;
+  onPaste: (blockId: string) => void;
   generateId: () => string
   isAuthenticated: boolean;
 }
 
-export default function BlockComponent({ block, onClone, onDelete, onUpdate, onUpdateElements, generateId, isAuthenticated }: BlockProps) {
+export default function BlockComponent({ 
+  block, onClone, onDelete, onUpdate, onUpdateElements, onCloneElement, onPaste,
+  generateId, isAuthenticated 
+}: BlockProps) {
   const { id, elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null, marginTop = 16, marginBottom = 16 } = block
   const themeContext = useContext(ThemeContext)
   const [isResizing, setIsResizing] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const isMobile = useIsMobile()
+  const { clipboardItem, setClipboardItem } = useClipboard();
+  const { toast } = useToast();
 
   const displayBgImage = bgImage;
   const displayBgVideo = bgVideo;
@@ -72,27 +81,18 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
   const deleteElement = (elementId: string) => {
     onUpdateElements(id, elements.filter((el) => el.id !== elementId))
   }
-
-  const cloneElement = (elementId: string) => {
-    const elementToClone = elements.find((el) => el.id === elementId);
-    if (!elementToClone) return;
-
-    const newElement: Element = {
-      ...elementToClone,
-      id: generateId(),
-      zIndex: elements.length,
-      position: {
-        x: Math.min(elementToClone.position.x + 2, 100 - elementToClone.size.width),
-        y: Math.min(elementToClone.position.y + 2, 100 - elementToClone.size.height),
-      },
-    };
-
-    const index = elements.findIndex((el) => el.id === elementId);
-    const newElements = [...elements];
-    newElements.splice(index + 1, 0, newElement);
-    onUpdateElements(id, newElements);
-  };
   
+  const handleCut = (element: Element) => {
+    setClipboardItem({ element, sourceBlockId: id });
+    toast({ title: "Element Cut", description: "Paste it in another block." });
+  };
+
+  const handleCopy = (element: Element) => {
+    setClipboardItem({ element, sourceBlockId: null });
+    toast({ title: "Element Copied" });
+  };
+
+
   const handleElementOrderChange = (elementId: string, direction: 'front' | 'back') => {
     let newElements = [...elements];
     const zIndexes = newElements.map(el => el.zIndex || 0);
@@ -240,6 +240,11 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
                 <LayoutGrid className="mr-2 h-4 w-4" />
                 <span>Columns</span>
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => onPaste(id)} disabled={!clipboardItem}>
+                <ClipboardPaste className="mr-2 h-4 w-4" />
+                <span>Paste</span>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -315,8 +320,10 @@ export default function BlockComponent({ block, onClone, onDelete, onUpdate, onU
                 element={element} 
                 onUpdate={updateElement} 
                 onDelete={deleteElement}
-                onClone={cloneElement}
+                onClone={() => onCloneElement(id, element)}
                 onOrderChange={handleElementOrderChange}
+                onCopy={handleCopy}
+                onCut={handleCut}
                 containerRef={containerRef}
                 isAuthenticated={isAuthenticated}
               >

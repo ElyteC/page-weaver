@@ -3,30 +3,37 @@
 import type { Element } from '@/lib/types';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '../ui/button';
-import { Trash2, Move, Copy, ArrowUpToLine, ArrowDownToLine, Link as LinkIcon } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from '../ui/dropdown-menu';
+import { Trash2, Move, Copy, ArrowUpToLine, ArrowDownToLine, Link as LinkIcon, Scissors, CopyPlus } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useToast } from '@/hooks/use-toast';
 
 interface DraggableElementProps {
   element: Element;
   onUpdate: (id: string, newProps: Partial<Element>) => void;
   onDelete: (id: string) => void;
-  onClone: (id: string) => void;
+  onClone: (element: Element) => void;
   onOrderChange: (id: string, direction: 'front' | 'back') => void;
+  onCopy: (element: Element) => void;
+  onCut: (element: Element) => void;
   containerRef: React.RefObject<HTMLDivElement>;
   children: React.ReactNode;
   isAuthenticated: boolean;
 }
 
-export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onUpdate, onDelete, onClone, onOrderChange, containerRef, children, isAuthenticated }) => {
+export const DraggableElement: React.FC<DraggableElementProps> = ({ 
+  element, onUpdate, onDelete, onClone, onOrderChange, onCopy, onCut, 
+  containerRef, children, isAuthenticated 
+}) => {
   const [isInteracting, setIsInteracting] = useState(false);
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState(element.link || '');
+  const { toast } = useToast();
 
   const isMobile = useIsMobile();
   const canEdit = isAuthenticated && !isMobile;
@@ -192,13 +199,30 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({ element, onU
                       className="h-7 w-7"
                       onMouseDown={(e) => {
                           e.stopPropagation();
-                          onClone(element.id);
+                          onClone(element);
                       }}
-                      title="Clone element"
+                      title="Duplicate element"
+                    >
+                      <CopyPlus className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-7 w-7"
+                      onMouseDown={(e) => { e.stopPropagation(); onCut(element); }}
+                      title="Cut"
+                    >
+                      <Scissors className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-7 w-7"
+                      onMouseDown={(e) => { e.stopPropagation(); onCopy(element); }}
+                      title="Copy"
                     >
                       <Copy className="h-4 w-4 text-muted-foreground" />
                     </Button>
-                    
                     <Popover onOpenChange={(open) => { if (open) setLinkUrl(element.link || '')}}>
                       <PopoverTrigger asChild>
                         <Button variant="ghost" size="icon" className="h-7 w-7" title="Set Link">
