@@ -15,6 +15,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { ThemeContext } from "@/context/ThemeContext";
 import { useClipboard } from "@/context/ClipboardContext";
 import { useToast } from "@/hooks/use-toast";
+import { saveFile, isLargeDataUri } from "@/lib/fileStorage";
 
 const STORAGE_KEY = 'page-weaver-footer-block';
 const generateId = () => `id-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
@@ -35,7 +36,7 @@ export default function EditableFooter() {
   const [footerBlock, setFooterBlock] = useState<Block>(createNewFooterBlock());
   const [isClient, setIsClient] = useState(false);
   
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, setSavePage } = useAuth();
   const isMobile = useIsMobile();
   const themeContext = useContext(ThemeContext);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -43,6 +44,39 @@ export default function EditableFooter() {
   const { toast } = useToast();
 
   const canEdit = isAuthenticated && !isMobile;
+
+  const stateRef = useRef(footerBlock);
+  useEffect(() => {
+      stateRef.current = footerBlock;
+  }, [footerBlock]);
+
+  const handleSaveFooter = useCallback(async () => {
+    if (isClient) {
+      try {
+        const stateToSave: Block = JSON.parse(JSON.stringify(stateRef.current));
+
+        if (stateToSave.bgImage && isLargeDataUri(stateToSave.bgImage)) {
+          stateToSave.bgImage = await saveFile(stateToSave.bgImage);
+        }
+        if (stateToSave.bgVideo && isLargeDataUri(stateToSave.bgVideo)) {
+          stateToSave.bgVideo = await saveFile(stateToSave.bgVideo);
+        }
+        for (const element of stateToSave.elements) {
+          if (element.src && isLargeDataUri(element.src)) {
+            element.src = await saveFile(element.src);
+          }
+          if (element.style?.gridBgImage && isLargeDataUri(element.style.gridBgImage)) {
+            element.style.gridBgImage = await saveFile(element.style.gridBgImage);
+          }
+        }
+        
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stateToSave));
+        setFooterBlock(stateToSave); // Update state with new db keys
+      } catch (error) {
+        console.error("Failed to save footer data:", error);
+      }
+    }
+  }, [isClient]);
 
   useEffect(() => {
     setIsClient(true);
@@ -60,14 +94,20 @@ export default function EditableFooter() {
   }, []);
 
   useEffect(() => {
-    if (isClient) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(footerBlock));
+    // This is a bit of a hack to add another save handler.
+    // A better implementation would have a centralized save manager.
+    if (setSavePage) {
+      setSavePage(prev => async () => {
+        if (prev) await prev();
+        await handleSaveFooter();
+      });
     }
-  }, [footerBlock, isClient]);
-  
-  const updateBlock = useCallback((id: string, newProps: Partial<Block>) => {
-    setFooterBlock(prev => ({ ...prev, ...newProps }));
-  }, []);
+    return () => {
+      if (setSavePage) {
+        setSavePage(null);
+      }
+    }
+  }, [setSavePage, handleSaveFooter]);
 
   const addElement = (type: ElementType) => {
     const newElement: Element = { 
@@ -91,22 +131,6 @@ export default function EditableFooter() {
     setFooterBlock(prev => ({ ...prev, elements: prev.elements.filter(el => el.id !== elementId) }));
   }
   
-  const cloneElement = (elementToClone: Element) => {
-     const newElement: Element = {
-      ...elementToClone,
-      id: generateId(),
-      position: {
-        x: Math.min(elementToClone.position.x + 2, 100 - elementToClone.size.width),
-        y: Math.min(elementToClone.position.y + 2, 100 - elementToClone.size.height),
-      },
-      zIndex: footerBlock.elements.length,
-    };
-    const index = footerBlock.elements.findIndex((el) => el.id === elementToClone.id);
-    const newElements = [...footerBlock.elements];
-    newElements.splice(index + 1, 0, newElement);
-    setFooterBlock(prev => ({...prev, elements: newElements}));
-  }
-
   const handleElementOrderChange = (elementId: string, direction: 'front' | 'back') => {
     let newElements = [...footerBlock.elements];
     const zIndexes = newElements.map(el => el.zIndex || 0);
@@ -115,11 +139,13 @@ export default function EditableFooter() {
     if (!targetElement) return;
 
     if (direction === 'front') {
-      targetElement.zIndex = Math.max(...zIndexes) + 1;
+      const maxZ = zIndexes.length > 0 ? Math.max(...zIndexes) : 0;
+      targetElement.zIndex = maxZ + 1;
     } else {
-      targetElement.zIndex = Math.min(...zIndexes) - 1;
+      const minZ = zIndexes.length > 0 ? Math.min(...zIndexes) : 0;
+      targetElement.zIndex = minZ - 1;
     }
-    setFooterBlock(prev => ({ ...prev, elements: newElements }));
+    setFooterBlock(prev => ({...prev, elements: newElements}));
   };
   
   const handleCut = (element: Element) => {
@@ -149,15 +175,11 @@ export default function EditableFooter() {
     
     setFooterBlock(prev => ({ ...prev, elements: [...prev.elements, newElement]}));
     
-    // If it was a 'cut' from another block, we can't remove it from here.
-    // The main workspace will handle removing it from its source block.
-    // We only clear if it was a cut operation.
     if(sourceBlockId) {
        toast({ title: "Pasted, but source not cleared.", description: "Cut/Paste from page to footer moves as a copy."});
-       setClipboardItem(null); // Clear to prevent multiple pastes of a cut item.
+       setClipboardItem(null);
     }
   };
-
 
   const renderElement = (element: Element) => {
     switch (element.type) {
@@ -210,7 +232,6 @@ export default function EditableFooter() {
               element={element} 
               onUpdate={updateElement} 
               onDelete={deleteElement}
-              onClone={cloneElement}
               onOrderChange={handleElementOrderChange}
               onCopy={handleCopy}
               onCut={handleCut}

@@ -3,7 +3,7 @@
 import type { Element } from '@/lib/types';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '../ui/button';
-import { Trash2, Move, Copy, ArrowUpToLine, ArrowDownToLine, Link as LinkIcon, Scissors, CopyPlus } from 'lucide-react';
+import { Trash2, Move, Copy, ArrowUpToLine, ArrowDownToLine, Link as LinkIcon, Scissors } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Input } from '../ui/input';
@@ -17,7 +17,6 @@ interface DraggableElementProps {
   element: Element;
   onUpdate: (id: string, newProps: Partial<Element>) => void;
   onDelete: (id: string) => void;
-  onClone: (element: Element) => void;
   onOrderChange: (id: string, direction: 'front' | 'back') => void;
   onCopy: (element: Element) => void;
   onCut: (element: Element) => void;
@@ -27,7 +26,7 @@ interface DraggableElementProps {
 }
 
 export const DraggableElement: React.FC<DraggableElementProps> = ({ 
-  element, onUpdate, onDelete, onClone, onOrderChange, onCopy, onCut, 
+  element, onUpdate, onDelete, onOrderChange, onCopy, onCut, 
   containerRef, children, isAuthenticated 
 }) => {
   const [isInteracting, setIsInteracting] = useState(false);
@@ -193,18 +192,6 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
                     >
                       <Move className="h-4 w-4 text-muted-foreground" />
                     </div>
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      className="h-7 w-7"
-                      onMouseDown={(e) => {
-                          e.stopPropagation();
-                          onClone(element);
-                      }}
-                      title="Duplicate element"
-                    >
-                      <CopyPlus className="h-4 w-4 text-muted-foreground" />
-                    </Button>
                     <Button 
                       variant="ghost" 
                       size="icon" 

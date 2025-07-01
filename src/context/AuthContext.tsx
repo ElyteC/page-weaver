@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { createContext, useState, ReactNode, useEffect, useContext, useCallback, useMemo } from 'react';
+import React, { createContext, useState, ReactNode, useEffect, useContext, useCallback, useMemo, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 
@@ -13,6 +13,8 @@ interface User {
   email: string;
 }
 
+type SaveHandler = () => Promise<void>;
+
 interface AuthContextProps {
   isAuthenticated: boolean;
   currentUser: User | null;
@@ -23,7 +25,7 @@ interface AuthContextProps {
   recoverPassword: (email: string) => Promise<void>;
   checkUserExists: () => boolean;
   savePage: () => Promise<void>;
-  setSavePage: (handler: (() => Promise<void>) | null) => void;
+  setSavePage: (handler: React.Dispatch<React.SetStateAction<SaveHandler | null>>) => void;
 }
 
 export const AuthContext = createContext<AuthContextProps | undefined>(undefined);
@@ -32,7 +34,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isReady, setIsReady] = useState(false);
-  const [savePageHandler, setSavePageHandler] = useState<(() => Promise<void>) | null>(null);
+  const [savePageHandler, setSavePageHandler] = useState<SaveHandler | null>(null);
   
   const pathname = usePathname();
   const { toast } = useToast();
@@ -153,8 +155,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     recoverPassword,
     checkUserExists,
     savePage,
-    setSavePage: setSavePageHandler
-  }), [isAuthenticated, currentUser, isReady, login, logout, register, recoverPassword, checkUserExists, savePage, setSavePageHandler]);
+    setSavePage: setSavePageHandler,
+  }), [isAuthenticated, currentUser, isReady, login, logout, register, recoverPassword, checkUserExists, savePage]);
 
   return (
     <AuthContext.Provider value={value}>

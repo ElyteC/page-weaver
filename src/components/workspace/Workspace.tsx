@@ -99,16 +99,11 @@ export default function Workspace() {
         });
       }
     }
-  }, [isClient, getStorageKey, toast, setBlocks]);
-
+  }, [isClient, getStorageKey, toast]);
+  
   useEffect(() => {
     if (setSavePage) {
-      setSavePage(() => handleSave);
-    }
-    return () => { 
-      if (setSavePage) {
-        setSavePage(null);
-      }
+      setSavePage(() => () => handleSave());
     }
   }, [setSavePage, handleSave]);
 
@@ -154,33 +149,6 @@ export default function Workspace() {
     )
   }, [])
 
-  const cloneElement = useCallback((blockId: string, elementToClone: ElementType) => {
-    setBlocks(prevBlocks => {
-      const newBlocks = [...prevBlocks];
-      const blockIndex = newBlocks.findIndex(b => b.id === blockId);
-      if (blockIndex === -1) return prevBlocks;
-
-      const block = { ...newBlocks[blockIndex] };
-      const newElements = [...block.elements];
-      
-      const newElement: ElementType = {
-        ...elementToClone,
-        id: generateId(),
-        position: {
-          x: Math.min(elementToClone.position.x + 2, 100 - elementToClone.size.width),
-          y: Math.min(elementToClone.position.y + 2, 100 - elementToClone.size.height),
-        },
-        zIndex: newElements.length,
-      };
-
-      const index = newElements.findIndex(el => el.id === elementToClone.id);
-      newElements.splice(index + 1, 0, newElement);
-      block.elements = newElements;
-      newBlocks[blockIndex] = block;
-      return newBlocks;
-    });
-  }, []);
-  
   const handlePaste = useCallback((targetBlockId: string) => {
     if (!clipboardItem) return;
 
@@ -245,7 +213,6 @@ export default function Workspace() {
           onDelete={deleteBlock}
           onUpdate={updateBlock}
           onUpdateElements={updateBlockElements}
-          onCloneElement={cloneElement}
           onPaste={handlePaste}
           generateId={generateId}
           isAuthenticated={isAuthenticated}

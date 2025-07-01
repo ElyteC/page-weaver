@@ -3,7 +3,7 @@
 import { useContext, useState, useCallback, useEffect, useRef } from "react"
 import type { Block, Element, ElementType } from "@/lib/types"
 import { Button } from "@/components/ui/button"
-import { Copy, Trash2, GripVertical, Settings2, Plus, Type, Image as ImageIcon, Video, LayoutGrid, Scissors, CopyPlus, ClipboardPaste } from "lucide-react"
+import { Copy, Trash2, GripVertical, Settings2, Plus, Type, Image as ImageIcon, Video, LayoutGrid, ClipboardPaste } from "lucide-react"
 import { TextElement } from "../elements/TextElement"
 import { ImageElement } from "../elements/ImageElement"
 import { VideoElement } from "../elements/VideoElement"
@@ -25,14 +25,13 @@ interface BlockProps {
   onDelete: (id: string) => void
   onUpdate: (id: string, newProps: Partial<Block>) => void
   onUpdateElements: (id: string, elements: Element[]) => void;
-  onCloneElement: (blockId: string, element: Element) => void;
   onPaste: (blockId: string) => void;
   generateId: () => string
   isAuthenticated: boolean;
 }
 
 export default function BlockComponent({ 
-  block, onClone, onDelete, onUpdate, onUpdateElements, onCloneElement, onPaste,
+  block, onClone, onDelete, onUpdate, onUpdateElements, onPaste,
   generateId, isAuthenticated 
 }: BlockProps) {
   const { id, elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null, marginTop = 16, marginBottom = 16 } = block
@@ -101,10 +100,10 @@ export default function BlockComponent({
     if (!targetElement) return;
 
     if (direction === 'front') {
-      const maxZ = Math.max(...zIndexes);
+      const maxZ = zIndexes.length > 0 ? Math.max(...zIndexes) : 0;
       targetElement.zIndex = maxZ + 1;
     } else { // 'back'
-      const minZ = Math.min(...zIndexes);
+      const minZ = zIndexes.length > 0 ? Math.min(...zIndexes) : 0;
       targetElement.zIndex = minZ - 1;
     }
     onUpdateElements(id, newElements);
@@ -320,7 +319,6 @@ export default function BlockComponent({
                 element={element} 
                 onUpdate={updateElement} 
                 onDelete={deleteElement}
-                onClone={() => onCloneElement(id, element)}
                 onOrderChange={handleElementOrderChange}
                 onCopy={handleCopy}
                 onCut={handleCut}
