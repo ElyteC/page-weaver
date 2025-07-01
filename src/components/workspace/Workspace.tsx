@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
 import { usePathname } from 'next/navigation'
 import { useToast } from "@/hooks/use-toast"
 import type { Block as BlockType, Element as ElementType } from "@/lib/types"
@@ -35,6 +35,12 @@ export default function Workspace() {
   const { toast } = useToast()
   const pathname = usePathname()
   const { isAuthenticated, isReady, setSavePage } = useAuth()
+
+  const blocksRef = useRef(blocks);
+  useEffect(() => {
+    blocksRef.current = blocks;
+  }, [blocks]);
+
 
   const getStorageKey = useCallback(() => {
     let key = pathname || '/';
@@ -71,7 +77,7 @@ export default function Workspace() {
   const handleSave = useCallback(() => {
     if (isClient) {
       try {
-        const stateToSave = blocks.map(block => {
+        const stateToSave = blocksRef.current.map(block => {
           const { elements, ...restOfBlock } = block;
           const lightElements = elements.map(el => {
             const { src, url, ...restOfEl } = el;
@@ -102,7 +108,7 @@ export default function Workspace() {
         });
       }
     }
-  }, [blocks, isClient, getStorageKey, toast]);
+  }, [isClient, getStorageKey, toast]);
 
   useEffect(() => {
     if (setSavePage) setSavePage(() => handleSave);
@@ -132,12 +138,14 @@ export default function Workspace() {
   }, [])
 
   const deleteBlock = useCallback((blockId: string) => {
-    if (blocks.length <= 1) {
-      setBlocks([createNewBlock()]);
-    } else {
-       setBlocks((prevBlocks) => prevBlocks.filter((b) => b.id !== blockId))
-    }
-  }, [blocks.length])
+    setBlocks((prevBlocks) => {
+      if (prevBlocks.length <= 1) {
+        return [createNewBlock()];
+      } else {
+        return prevBlocks.filter((b) => b.id !== blockId);
+      }
+    });
+  }, [])
 
   const updateBlock = useCallback((blockId: string, newProps: Partial<BlockType>) => {
     setBlocks(prevBlocks => prevBlocks.map(b => b.id === blockId ? { ...b, ...newProps } : b));
