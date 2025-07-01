@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 import { fontOptions } from '@/lib/fonts';
 import { useAuth } from '@/context/AuthContext';
 import { useStoredFile } from '@/hooks/useStoredFile';
+import { Skeleton } from '../ui/skeleton';
 
 const NavLinks = ({ items, isMobile = false, onLinkClick }: { items: any[], isMobile?: boolean, onLinkClick?: () => void }) => {
   if (!items || items.length === 0) return null;
@@ -103,7 +104,7 @@ const Header = () => {
     throw new Error("Header must be used within a NavigationProvider");
   }
 
-  const { theme, setTheme } = themeContext
+  const { theme, setTheme, isLoaded } = themeContext
   const { menuItems } = navContext;
   const displayLogoSrc = useStoredFile(theme.logoSrc);
 
@@ -140,128 +141,137 @@ const Header = () => {
       >
         <div className="container flex h-auto py-2 items-center justify-between px-4">
           <div className='flex items-center gap-2'>
-            <Popover>
-              <PopoverTrigger asChild disabled={!isAuthenticated}>
-                <Link href="/" className={cn("p-1 rounded-md", isAuthenticated && "hover:bg-muted cursor-pointer")} title="Go to Homepage / Customize Logo">
-                  <div>
-                    {displayLogoSrc ? (
-                      <Image src={displayLogoSrc} alt="Logo" width={theme.logoWidth} height={theme.logoHeight} className="object-contain" style={{ maxHeight: '64px', maxWidth: '200px' }} unoptimized/>
-                    ) : (
-                      <Puzzle className="h-8 w-8 text-primary" />
-                    )}
-                  </div>
-                </Link>
-              </PopoverTrigger>
-              <PopoverContent className="w-80" onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}>
-                <div className="grid gap-4">
-                  <div className="space-y-2">
-                    <h4 className="font-medium leading-none">Customize Logo</h4>
-                    <p className="text-sm text-muted-foreground">Upload and resize your logo.</p>
-                  </div>
-                  <div className="grid gap-4">
-                    <Button variant="outline" onClick={() => logoInputRef.current?.click()}>
-                      <Upload className="mr-2 h-4 w-4" /> Upload Image
-                    </Button>
-                    <Input type="file" accept="image/*" ref={logoInputRef} className="hidden" onChange={handleLogoUpload} />
+            { !isLoaded ? (
+              <>
+                <Skeleton className="h-8 w-8" />
+                <Skeleton className="h-6 w-32" />
+              </>
+            ) : (
+              <>
+                <Popover>
+                  <PopoverTrigger asChild disabled={!isAuthenticated}>
+                    <Link href="/" className={cn("p-1 rounded-md", isAuthenticated && "hover:bg-muted cursor-pointer")} title="Go to Homepage / Customize Logo">
+                      <div>
+                        {displayLogoSrc ? (
+                          <Image src={displayLogoSrc} alt="Logo" width={theme.logoWidth} height={theme.logoHeight} className="object-contain" style={{ maxHeight: '64px', maxWidth: '200px' }} unoptimized/>
+                        ) : (
+                          <Puzzle className="h-8 w-8 text-primary" />
+                        )}
+                      </div>
+                    </Link>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-80" onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}>
+                    <div className="grid gap-4">
+                      <div className="space-y-2">
+                        <h4 className="font-medium leading-none">Customize Logo</h4>
+                        <p className="text-sm text-muted-foreground">Upload and resize your logo.</p>
+                      </div>
+                      <div className="grid gap-4">
+                        <Button variant="outline" onClick={() => logoInputRef.current?.click()}>
+                          <Upload className="mr-2 h-4 w-4" /> Upload Image
+                        </Button>
+                        <Input type="file" accept="image/*" ref={logoInputRef} className="hidden" onChange={handleLogoUpload} />
 
-                    <div className="grid gap-2">
-                      <Label>Width ({theme.logoWidth}px)</Label>
-                      <Slider value={[theme.logoWidth]} onValueChange={(v) => setTheme(t => ({...t, logoWidth: v[0]}))} min={20} max={200} step={1} />
+                        <div className="grid gap-2">
+                          <Label>Width ({theme.logoWidth}px)</Label>
+                          <Slider value={[theme.logoWidth]} onValueChange={(v) => setTheme(t => ({...t, logoWidth: v[0]}))} min={20} max={200} step={1} />
+                        </div>
+                        <div className="grid gap-2">
+                          <Label>Height ({theme.logoHeight}px)</Label>
+                          <Slider value={[theme.logoHeight]} onValueChange={(v) => setTheme(t => ({...t, logoHeight: v[0]}))} min={20} max={100} step={1} />
+                        </div>
+                        {theme.logoSrc && (
+                          <Button variant="destructive" size="sm" onClick={removeLogo}>
+                            <Trash2 className="mr-2 h-4 w-4" /> Remove Logo
+                          </Button>
+                        )}
+                      </div>
                     </div>
-                    <div className="grid gap-2">
-                      <Label>Height ({theme.logoHeight}px)</Label>
-                      <Slider value={[theme.logoHeight]} onValueChange={(v) => setTheme(t => ({...t, logoHeight: v[0]}))} min={20} max={100} step={1} />
-                    </div>
-                    {theme.logoSrc && (
-                      <Button variant="destructive" size="sm" onClick={removeLogo}>
-                        <Trash2 className="mr-2 h-4 w-4" /> Remove Logo
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </PopoverContent>
-            </Popover>
+                  </PopoverContent>
+                </Popover>
 
-            <Popover>
-              <PopoverTrigger asChild disabled={!isAuthenticated}>
-                <div className={cn("p-1 rounded-md", isAuthenticated && "hover:bg-muted cursor-pointer")} title="Customize Title">
-                  <span
-                    className={cn(
-                      "text-xl",
-                      theme.titleFont,
-                      theme.titleWeight === 'bold' && 'font-bold',
-                      theme.titleStyle === 'italic' && 'italic',
-                    )}
-                    style={{ fontSize: `${theme.titleSize}px` }}
-                  >
-                    {theme.titleText}
-                  </span>
-                </div>
-              </PopoverTrigger>
-              <PopoverContent className="w-80">
-                <div className="grid gap-4">
-                  <div className="space-y-2">
-                    <h4 className="font-medium leading-none">Customize Title</h4>
-                    <p className="text-sm text-muted-foreground">Edit the site title and its style.</p>
-                  </div>
-                  <div className="grid gap-4">
-                    <div className="grid gap-2">
-                      <Label>Text</Label>
-                      <Input 
-                        value={theme.titleText} 
-                        onChange={(e) => setTheme(t => ({...t, titleText: e.target.value}))} 
-                        className="h-8"
-                      />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label>Font</Label>
-                      <Select
-                        value={theme.titleFont}
-                        onValueChange={(value) => setTheme(t => ({...t, titleFont: value}))}
+                <Popover>
+                  <PopoverTrigger asChild disabled={!isAuthenticated}>
+                    <div className={cn("p-1 rounded-md", isAuthenticated && "hover:bg-muted cursor-pointer")} title="Customize Title">
+                      <span
+                        className={cn(
+                          "text-xl",
+                          theme.titleFont,
+                          theme.titleWeight === 'bold' && 'font-bold',
+                          theme.titleStyle === 'italic' && 'italic',
+                        )}
+                        style={{ fontSize: `${theme.titleSize}px` }}
                       >
-                        <SelectTrigger className="h-8">
-                          <SelectValue placeholder="Select a font" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {fontOptions.map(font => (
-                            <SelectItem key={font.value} value={font.value}>
-                              {font.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        {theme.titleText}
+                      </span>
                     </div>
-                    <div className="grid gap-2">
-                      <Label>Size ({theme.titleSize}px)</Label>
-                      <Slider 
-                        value={[theme.titleSize]} 
-                        onValueChange={(v) => setTheme(t => ({...t, titleSize: v[0]}))} 
-                        min={12} max={48} step={1} 
-                      />
+                  </PopoverTrigger>
+                  <PopoverContent className="w-80">
+                    <div className="grid gap-4">
+                      <div className="space-y-2">
+                        <h4 className="font-medium leading-none">Customize Title</h4>
+                        <p className="text-sm text-muted-foreground">Edit the site title and its style.</p>
+                      </div>
+                      <div className="grid gap-4">
+                        <div className="grid gap-2">
+                          <Label>Text</Label>
+                          <Input 
+                            value={theme.titleText} 
+                            onChange={(e) => setTheme(t => ({...t, titleText: e.target.value}))} 
+                            className="h-8"
+                          />
+                        </div>
+                        <div className="grid gap-2">
+                          <Label>Font</Label>
+                          <Select
+                            value={theme.titleFont}
+                            onValueChange={(value) => setTheme(t => ({...t, titleFont: value}))}
+                          >
+                            <SelectTrigger className="h-8">
+                              <SelectValue placeholder="Select a font" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {fontOptions.map(font => (
+                                <SelectItem key={font.value} value={font.value}>
+                                  {font.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="grid gap-2">
+                          <Label>Size ({theme.titleSize}px)</Label>
+                          <Slider 
+                            value={[theme.titleSize]} 
+                            onValueChange={(v) => setTheme(t => ({...t, titleSize: v[0]}))} 
+                            min={12} max={48} step={1} 
+                          />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Label>Style</Label>
+                          <Button 
+                            variant={theme.titleWeight === 'bold' ? 'secondary' : 'outline'} 
+                            size="icon" 
+                            className="h-8 w-8"
+                            onClick={() => handleTitleStyleToggle('fontWeight')}
+                          >
+                            <Bold className="h-4 w-4" />
+                          </Button>
+                          <Button 
+                            variant={theme.titleStyle === 'italic' ? 'secondary' : 'outline'} 
+                            size="icon" 
+                            className="h-8 w-8"
+                            onClick={() => handleTitleStyleToggle('fontStyle')}
+                          >
+                            <Italic className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Label>Style</Label>
-                      <Button 
-                        variant={theme.titleWeight === 'bold' ? 'secondary' : 'outline'} 
-                        size="icon" 
-                        className="h-8 w-8"
-                        onClick={() => handleTitleStyleToggle('fontWeight')}
-                      >
-                        <Bold className="h-4 w-4" />
-                      </Button>
-                      <Button 
-                        variant={theme.titleStyle === 'italic' ? 'secondary' : 'outline'} 
-                        size="icon" 
-                        className="h-8 w-8"
-                        onClick={() => handleTitleStyleToggle('fontStyle')}
-                      >
-                        <Italic className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </PopoverContent>
-            </Popover>
+                  </PopoverContent>
+                </Popover>
+              </>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <nav className="hidden md:flex items-center space-x-1 text-sm font-medium">

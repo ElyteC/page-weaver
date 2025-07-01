@@ -17,7 +17,7 @@ interface PublicBlockProps {
 }
 
 export default function PublicBlock({ block }: PublicBlockProps) {
-  const { elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null, marginTop = 16, marginBottom = 16 } = block
+  const { elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null, bgColor = null, marginTop = 16, marginBottom = 16 } = block
   const themeContext = useContext(ThemeContext)
   const isMobile = useIsMobile()
 
@@ -49,7 +49,7 @@ export default function PublicBlock({ block }: PublicBlockProps) {
   const hasBlockBgMedia = !!(displayBgImage || displayBgVideo);
   const blockBackgroundColor = hasBlockBgMedia 
     ? 'transparent' 
-    : theme.blockBg || (hasPageSkin ? 'transparent' : 'hsl(var(--card))');
+    : bgColor || theme.blockBg || (hasPageSkin ? 'transparent' : 'hsl(var(--card))');
 
   return (
     <div 
@@ -77,11 +77,11 @@ export default function PublicBlock({ block }: PublicBlockProps) {
       )}
 
       <div 
-        className="relative z-10 mx-auto" 
+        className="relative z-10 mx-auto px-4 sm:px-6 lg:px-8" 
         style={{ maxWidth: `${width}%` }}
       >
         <div
-          className="relative w-full py-8 px-4 md:px-8"
+          className="relative w-full py-8"
           style={{ minHeight: isMobile ? 'auto' : `${minHeight}px` }}
         >
           {elements.map((element) => (

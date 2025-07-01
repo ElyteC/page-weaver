@@ -44,6 +44,7 @@ export interface Block {
   opacity?: number; // Block background opacity
   bgImage?: string | null; // Data URI for image background
   bgVideo?: string | null; // Data URI for video background
+  bgColor?: string | null;
   marginTop?: number; // In pixels
   marginBottom?: number; // In pixels
 }

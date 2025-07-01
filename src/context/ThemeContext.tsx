@@ -26,6 +26,7 @@ interface Theme {
 interface ThemeContextProps {
   theme: Theme;
   setTheme: React.Dispatch<React.SetStateAction<Theme>>;
+  isLoaded: boolean;
 }
 
 const defaultTheme: Theme = {
@@ -115,7 +116,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   }, [displayPageSkin, displayPageVideoSkin]);
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme, isLoaded }}>
       <div 
         className="fixed inset-0 z-[-1]" 
         style={{ opacity: theme.pageOpacity }}

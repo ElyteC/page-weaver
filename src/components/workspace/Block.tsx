@@ -34,7 +34,7 @@ export default function BlockComponent({
   block, onClone, onDelete, onUpdate, onUpdateElements,
   generateId, isAuthenticated 
 }: BlockProps) {
-  const { id, elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null, marginTop = 16, marginBottom = 16 } = block
+  const { id, elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null, bgColor = null, marginTop = 16, marginBottom = 16 } = block
   const themeContext = useContext(ThemeContext)
   const [isResizing, setIsResizing] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -147,7 +147,7 @@ export default function BlockComponent({
     if (file) {
       const reader = new FileReader();
       reader.onload = (e) => {
-        onUpdate(id, { bgImage: e.target?.result as string, bgVideo: null });
+        onUpdate(id, { bgImage: e.target?.result as string, bgVideo: null, bgColor: null });
       }
       reader.readAsDataURL(file);
     }
@@ -162,7 +162,7 @@ export default function BlockComponent({
     if (file) {
        const reader = new FileReader();
       reader.onload = (e) => {
-        onUpdate(id, { bgVideo: e.target?.result as string, bgImage: null });
+        onUpdate(id, { bgVideo: e.target?.result as string, bgImage: null, bgColor: null });
       }
       reader.readAsDataURL(file);
     }
@@ -193,7 +193,7 @@ export default function BlockComponent({
   const hasBlockBgMedia = !!(displayBgImage || displayBgVideo);
   const blockBackgroundColor = hasBlockBgMedia 
     ? 'transparent' 
-    : theme.blockBg || (hasPageSkin ? 'transparent' : 'hsl(var(--card))');
+    : bgColor || theme.blockBg || (hasPageSkin ? 'transparent' : 'hsl(var(--card))');
 
   return (
     <div 
@@ -278,6 +278,15 @@ export default function BlockComponent({
                     <Slider defaultValue={[width]} min={50} max={100} step={1} onValueChange={(v) => onUpdate(id, { width: v[0] })} />
                     <span className="text-sm text-muted-foreground text-center">{width}%</span>
                   </div>
+                   <div className="grid grid-cols-1 items-center gap-2">
+                    <Label>Background Color</Label>
+                    <Input
+                        type="color"
+                        value={bgColor || '#ffffff'}
+                        onChange={(e) => onUpdate(id, { bgColor: e.target.value, bgImage: null, bgVideo: null })}
+                        className="h-9 p-1 bg-card"
+                    />
+                  </div>
                   <div className="grid grid-cols-1 items-center gap-2">
                     <Label>Background Opacity</Label>
                     <Slider defaultValue={[opacity]} min={0} max={1} step={0.05} onValueChange={(v) => onUpdate(id, { opacity: v[0] })} />
@@ -307,12 +316,12 @@ export default function BlockComponent({
       )}
 
       <div 
-        className="relative z-10 mx-auto" 
+        className="relative z-10 mx-auto px-4 sm:px-6 lg:px-8" 
         style={{ maxWidth: `${width}%` }}
       >
         <div
           ref={containerRef}
-          className="relative w-full py-8 px-4 md:px-8"
+          className="relative w-full py-8"
           style={{ minHeight: isMobile ? 'auto' : `${minHeight}px` }}
         >
           {elements.length > 0 ? (
