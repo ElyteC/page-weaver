@@ -43,7 +43,8 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
     <div className="relative group/text w-full h-full">
        {canEdit && (
         <div 
-          className="absolute top-0 right-0 -mt-8 hidden group-hover/text:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
+          className="absolute bottom-0 right-0 translate-y-full mt-2 hidden group-hover/text:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
+          onMouseDown={(e) => e.stopPropagation()}
         >
           <Popover>
             <PopoverTrigger asChild>
