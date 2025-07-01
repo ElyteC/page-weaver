@@ -1,6 +1,7 @@
+
 'use client';
 
-import React, { createContext, useState, ReactNode, useEffect, useContext, useCallback, useMemo } from 'react';
+import React, { createContext, useState, ReactNode, useEffect, useContext, useCallback, useMemo, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 
@@ -31,7 +32,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isReady, setIsReady] = useState(false);
-  const [savePageHandler, setSavePageHandler] = useState<(() => void) | null>(null);
+  const savePageHandlerRef = useRef<(() => void) | null>(null);
   
   const pathname = usePathname();
   const { toast } = useToast();
@@ -134,18 +135,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     toast({ variant: "destructive", title: "Recovery Failed", description: "No user with that email found for this page." });
   }, [getStorageKey, toast]);
 
+  const setSavePage = useCallback((handler: (() => void) | null) => {
+    savePageHandlerRef.current = handler;
+  }, []);
+
   const savePage = useCallback(() => {
-    if (savePageHandler) {
-      savePageHandler();
+    if (savePageHandlerRef.current) {
+      savePageHandlerRef.current();
       toast({ title: "Page Saved!", description: "Your changes have been saved successfully." });
     } else {
        toast({ variant: "destructive", title: "Save Error", description: "Could not save the page." });
     }
-  }, [savePageHandler, toast]);
-
-  const setSavePage = useCallback((handler: (() => void) | null) => {
-    setSavePageHandler(() => handler);
-  }, []);
+  }, [toast]);
   
   const value = useMemo(() => ({
     isAuthenticated,

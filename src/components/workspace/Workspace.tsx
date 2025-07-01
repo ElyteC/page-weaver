@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useEffect, useCallback, useRef } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { usePathname } from 'next/navigation'
 import { useToast } from "@/hooks/use-toast"
 import type { Block as BlockType, Element as ElementType } from "@/lib/types"
@@ -35,11 +35,6 @@ export default function Workspace() {
   const { toast } = useToast()
   const pathname = usePathname()
   const { isAuthenticated, isReady, setSavePage } = useAuth()
-
-  const blocksRef = useRef(blocks);
-  useEffect(() => {
-    blocksRef.current = blocks;
-  }, [blocks]);
 
 
   const getStorageKey = useCallback(() => {
@@ -77,7 +72,7 @@ export default function Workspace() {
   const handleSave = useCallback(() => {
     if (isClient) {
       try {
-        const stateToSave = blocksRef.current.map(block => {
+        const stateToSave = blocks.map(block => {
           const { elements, ...restOfBlock } = block;
           const lightElements = elements.map(el => {
             const { src, url, ...restOfEl } = el;
@@ -108,11 +103,17 @@ export default function Workspace() {
         });
       }
     }
-  }, [isClient, getStorageKey, toast]);
+  }, [isClient, getStorageKey, toast, blocks]);
 
   useEffect(() => {
-    if (setSavePage) setSavePage(() => handleSave);
-    return () => { if (setSavePage) setSavePage(null); }
+    if (setSavePage) {
+      setSavePage(handleSave);
+    }
+    return () => { 
+      if (setSavePage) {
+        setSavePage(null);
+      }
+    }
   }, [setSavePage, handleSave]);
 
 
