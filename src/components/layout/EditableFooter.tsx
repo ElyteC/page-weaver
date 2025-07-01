@@ -21,9 +21,50 @@ import { useStoredFile } from "@/hooks/useStoredFile";
 const STORAGE_KEY = 'page-weaver-footer-block';
 const generateId = () => `id-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
 
-const createNewFooterBlock = (): Block => ({
+const createText = (
+  id: string,
+  content: string,
+  { x, y, w, h }: { x: number; y: number; w: number; h: number },
+  options: Partial<Element> = {}
+): Element => ({
+  id,
+  type: 'text',
+  content,
+  position: { x, y },
+  size: { width: w, height: h },
+  zIndex: (options.zIndex || 1),
+  link: options.link,
+  style: {
+    fontSize: 14,
+    textAlign: 'left',
+    ...options.style
+  },
+});
+
+const createDefaultFooterBlock = (): Block => ({
   id: 'footer-block',
-  elements: [],
+  elements: [
+    // Column 1: Company
+    createText('footer-company-title', 'Company', { x: 5, y: 10, w: 20, h: 10 }, { style: { fontWeight: 'bold', fontSize: 16 } }),
+    createText('footer-about-link', 'About Us', { x: 5, y: 25, w: 20, h: 8 }, { link: '#' }),
+    createText('footer-team-link', 'Team', { x: 5, y: 35, w: 20, h: 8 }, { link: '#' }),
+    createText('footer-contact-link', 'Contact', { x: 5, y: 45, w: 20, h: 8 }, { link: 'mailto:info@example.com' }),
+
+    // Column 2: Legal
+    createText('footer-legal-title', 'Legal', { x: 30, y: 10, w: 20, h: 10 }, { style: { fontWeight: 'bold', fontSize: 16 } }),
+    createText('footer-terms-link', 'Terms & Conditions', { x: 30, y: 25, w: 20, h: 8 }, { link: '#' }),
+    createText('footer-privacy-link', 'Privacy Policy', { x: 30, y: 35, w: 20, h: 8 }, { link: '#' }),
+    createText('footer-cookies-link', 'Cookies', { x: 30, y: 45, w: 20, h: 8 }, { link: '#' }),
+    
+    // Column 3: Social Media
+    createText('footer-social-title', 'Social', { x: 55, y: 10, w: 20, h: 10 }, { style: { fontWeight: 'bold', fontSize: 16 } }),
+    createText('footer-twitter-link', 'Twitter / X', { x: 55, y: 25, w: 20, h: 8 }, { link: '#' }),
+    createText('footer-linkedin-link', 'LinkedIn', { x: 55, y: 35, w: 20, h: 8 }, { link: '#' }),
+    createText('footer-instagram-link', 'Instagram', { x: 55, y: 45, w: 20, h: 8 }, { link: '#' }),
+    
+    // Bottom copyright
+    createText('footer-copyright', '© 2024 Page Weaver. All Rights Reserved.', { x: 5, y: 85, w: 90, h: 10 }, { style: { fontSize: 12, textAlign: 'center' } }),
+  ],
   minHeight: 250,
   width: 100,
   opacity: 1,
@@ -34,7 +75,7 @@ const createNewFooterBlock = (): Block => ({
 });
 
 export default function EditableFooter() {
-  const [footerBlock, setFooterBlock] = useState<Block>(createNewFooterBlock());
+  const [footerBlock, setFooterBlock] = useState<Block>(createDefaultFooterBlock());
   const [isClient, setIsClient] = useState(false);
   
   const { isAuthenticated, registerSaveHandler, unregisterSaveHandler } = useAuth();
@@ -85,11 +126,11 @@ export default function EditableFooter() {
       if (savedData) {
         setFooterBlock(JSON.parse(savedData));
       } else {
-        setFooterBlock(createNewFooterBlock());
+        setFooterBlock(createDefaultFooterBlock());
       }
     } catch (error) {
       console.error("Failed to load footer data from localStorage.", error);
-      setFooterBlock(createNewFooterBlock());
+      setFooterBlock(createDefaultFooterBlock());
     }
   }, []);
 
@@ -179,11 +220,17 @@ export default function EditableFooter() {
   const displayBgImage = useStoredFile(footerBlock.bgImage);
   const displayBgVideo = useStoredFile(footerBlock.bgVideo);
 
+  const hasPageSkin = !!(theme.pageSkin || theme.pageVideoSkin);
+  const hasBlockBgMedia = !!(displayBgImage || displayBgVideo);
+  const blockBackgroundColor = hasBlockBgMedia 
+    ? 'transparent' 
+    : theme.footerBg || (hasPageSkin ? 'transparent' : 'hsl(var(--card))');
+
   return (
     <footer 
       className={`relative border-t overflow-hidden ${blockClasses}`}
       style={{ 
-        backgroundColor: (displayBgImage || displayBgVideo) ? 'transparent' : (theme.footerBg || 'hsl(var(--card))'),
+        backgroundColor: blockBackgroundColor
       }}
     >
       {displayBgImage && (

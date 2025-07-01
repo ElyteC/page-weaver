@@ -41,15 +41,15 @@ export default function BlockComponent({
   const isMobile = useIsMobile()
   const { toast } = useToast()
 
-  const displayBgImage = useStoredFile(bgImage);
-  const displayBgVideo = useStoredFile(bgVideo);
-
   if (!themeContext) {
     throw new Error("ThemeContext not found")
   }
 
   const { theme } = themeContext
   const canEdit = isAuthenticated && !isMobile
+
+  const displayBgImage = useStoredFile(bgImage);
+  const displayBgVideo = useStoredFile(bgVideo);
 
   const addElement = (type: ElementType) => {
     const newElement: Element = { 
@@ -189,11 +189,17 @@ export default function BlockComponent({
 
   const blockClasses = canEdit ? "group/block" : "";
 
+  const hasPageSkin = !!(theme.pageSkin || theme.pageVideoSkin);
+  const hasBlockBgMedia = !!(displayBgImage || displayBgVideo);
+  const blockBackgroundColor = hasBlockBgMedia 
+    ? 'transparent' 
+    : theme.blockBg || (hasPageSkin ? 'transparent' : 'hsl(var(--card))');
+
   return (
     <div 
       className={`relative border-y overflow-hidden ${blockClasses}`}
       style={{ 
-        backgroundColor: (displayBgImage || displayBgVideo) ? 'transparent' : (theme.blockBg || 'hsl(var(--card))'),
+        backgroundColor: blockBackgroundColor,
         marginTop: `${marginTop}px`,
         marginBottom: `${marginBottom}px`
       }}

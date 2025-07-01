@@ -45,11 +45,17 @@ export default function PublicBlock({ block }: PublicBlockProps) {
   const displayBgImage = useStoredFile(bgImage);
   const displayBgVideo = useStoredFile(bgVideo);
 
+  const hasPageSkin = !!(theme.pageSkin || theme.pageVideoSkin);
+  const hasBlockBgMedia = !!(displayBgImage || displayBgVideo);
+  const blockBackgroundColor = hasBlockBgMedia 
+    ? 'transparent' 
+    : theme.blockBg || (hasPageSkin ? 'transparent' : 'hsl(var(--card))');
+
   return (
     <div 
       className="relative border-y overflow-hidden"
       style={{ 
-        backgroundColor: (displayBgImage || displayBgVideo) ? 'transparent' : (theme.blockBg || 'hsl(var(--card))'),
+        backgroundColor: blockBackgroundColor,
         marginTop: `${marginTop}px`,
         marginBottom: `${marginBottom}px`
       }}
