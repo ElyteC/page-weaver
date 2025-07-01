@@ -9,6 +9,8 @@ import { useRef, useState, useEffect } from 'react'
 import { cn } from '@/lib/utils'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
 import { Input } from '../ui/input'
+import { isLargeDataUri, saveFile } from '@/lib/fileStorage'
+import { useStoredFile } from '@/hooks/useStoredFile'
 
 interface ImageElementProps {
   element: Element
@@ -17,13 +19,14 @@ interface ImageElementProps {
 }
 
 export function ImageElement({ element, onUpdate, canEdit }: ImageElementProps) {
-  const { id, src } = element
+  const { id } = element
+  const storedSrc = useStoredFile(element.src);
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [inputUrl, setInputUrl] = useState(src || "")
+  const [inputUrl, setInputUrl] = useState(element.src || "")
 
   useEffect(() => {
-    setInputUrl(src || "")
-  }, [src]);
+    setInputUrl(element.src || "")
+  }, [element.src]);
 
   const handleUploadClick = () => {
     if (!canEdit) return;
@@ -34,16 +37,26 @@ export function ImageElement({ element, onUpdate, canEdit }: ImageElementProps) 
     const file = event.target.files?.[0]
     if (file) {
       const reader = new FileReader()
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         const result = e.target?.result as string
-        onUpdate(id, { src: result })
+        if (isLargeDataUri(result)) {
+            const dbKey = await saveFile(result);
+            onUpdate(id, { src: dbKey });
+        } else {
+            onUpdate(id, { src: result });
+        }
       }
       reader.readAsDataURL(file)
     }
   }
 
-  const handleUrlChange = () => {
-    onUpdate(id, { src: inputUrl })
+  const handleUrlChange = async () => {
+    if (isLargeDataUri(inputUrl)) {
+        const dbKey = await saveFile(inputUrl);
+        onUpdate(id, { src: dbKey });
+    } else {
+        onUpdate(id, { src: inputUrl });
+    }
   }
 
   return (
@@ -95,9 +108,9 @@ export function ImageElement({ element, onUpdate, canEdit }: ImageElementProps) 
           "overflow-hidden rounded-lg border w-full h-full flex-grow",
         )}
       >
-        {src ? (
+        {storedSrc ? (
           <Image
-            src={src}
+            src={storedSrc}
             alt="Uploaded content"
             width={800}
             height={400}

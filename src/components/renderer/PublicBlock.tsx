@@ -10,6 +10,7 @@ import { GridElement } from "../elements/GridElement"
 import { ThemeContext } from "@/context/ThemeContext"
 import PublicElement from "./PublicElement"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { useStoredFile } from "@/hooks/useStoredFile"
 
 interface PublicBlockProps {
   block: Block
@@ -41,8 +42,8 @@ export default function PublicBlock({ block }: PublicBlockProps) {
     }
   }
 
-  const displayBgImage = bgImage;
-  const displayBgVideo = bgVideo;
+  const displayBgImage = useStoredFile(bgImage);
+  const displayBgVideo = useStoredFile(bgVideo);
 
   return (
     <div 

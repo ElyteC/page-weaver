@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback, useContext, useRef } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
 import { usePathname } from 'next/navigation'
 import { useToast } from "@/hooks/use-toast"
 import type { Block as BlockType, Element as ElementType } from "@/lib/types"
@@ -60,7 +60,6 @@ export default function Workspace() {
       try {
         const stateToSave = stateRef.current;
         const storageKey = getStorageKey();
-        // NOTE: This can still throw a quota exceeded error for large data URIs
         localStorage.setItem(storageKey, JSON.stringify(stateToSave));
         
         toast({ title: "Page Saved!", description: "Your changes have been saved successfully." });
@@ -68,8 +67,8 @@ export default function Workspace() {
         console.error("Failed to save data:", error);
         
         let description = 'Could not save page data.';
-        if (error instanceof Error && error.message.includes('exceeded the quota')) {
-            description = "Could not save page data. Content like a large pasted image might be too large. Please try uploading images via the toolbar instead."
+        if (error instanceof Error && (error.name === 'QuotaExceededError' || error.message.includes('exceeded the quota'))) {
+            description = "Could not save page data. Content like a large pasted image might be too large for browser storage. Please try uploading smaller files or using the upload buttons instead."
         }
 
         toast({

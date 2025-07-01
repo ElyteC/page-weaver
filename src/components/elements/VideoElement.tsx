@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input"
 import { useState, useRef, useEffect } from "react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
+import { useStoredFile } from "@/hooks/useStoredFile"
+import { isLargeDataUri, saveFile } from "@/lib/fileStorage"
 
 interface VideoElementProps {
   element: Element
@@ -16,7 +18,8 @@ interface VideoElementProps {
 }
 
 export function VideoElement({ element, onUpdate, canEdit }: VideoElementProps) {
-  const { id, url, src } = element
+  const { id, url } = element
+  const storedSrc = useStoredFile(element.src);
   const [inputUrl, setInputUrl] = useState(url || "")
   const fileInputRef = useRef<HTMLInputElement>(null)
   
@@ -49,15 +52,20 @@ export function VideoElement({ element, onUpdate, canEdit }: VideoElementProps) 
     const file = event.target.files?.[0]
     if (file) {
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         const result = e.target?.result as string;
-        onUpdate(id, { src: result, url: undefined });
+        if (isLargeDataUri(result)) {
+            const dbKey = await saveFile(result);
+            onUpdate(id, { src: dbKey, url: undefined });
+        } else {
+            onUpdate(id, { src: result, url: undefined });
+        }
       };
       reader.readAsDataURL(file);
     }
   }
 
-  const displaySrc = src || url;
+  const displaySrc = storedSrc || url;
 
   return (
     <div className="relative group/video w-full h-full flex flex-col">

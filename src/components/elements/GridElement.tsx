@@ -1,3 +1,4 @@
+
 "use client"
 
 import type { Element } from "@/lib/types"
@@ -9,6 +10,8 @@ import { Slider } from "@/components/ui/slider"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
+import { isLargeDataUri, saveFile } from "@/lib/fileStorage"
+import { useStoredFile } from "@/hooks/useStoredFile"
 
 interface GridElementProps {
   element: Element
@@ -28,6 +31,8 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
     gridColumnBorderStyle = 'dashed',
   } = style
 
+  const storedGridBgImage = useStoredFile(gridBgImage);
+
   const handleColumnCountChange = (change: number) => {
     const newColumns = Math.max(1, Math.min(4, columns + change))
     onUpdate(id, { columns: newColumns })
@@ -41,8 +46,14 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
     const file = event.target.files?.[0]
     if (file) {
       const reader = new FileReader();
-      reader.onload = (e) => {
-        setStyle('gridBgImage', e.target?.result as string);
+      reader.onload = async (e) => {
+        const result = e.target?.result as string;
+        if (isLargeDataUri(result)) {
+            const dbKey = await saveFile(result);
+            setStyle('gridBgImage', dbKey);
+        } else {
+            setStyle('gridBgImage', result);
+        }
       }
       reader.readAsDataURL(file);
     }
@@ -56,7 +67,7 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
     <div className="relative group/grid w-full h-full p-2 flex flex-col">
        <div className="absolute inset-0 z-[-1] rounded-lg bg-cover bg-center"
          style={{ 
-            backgroundImage: gridBgImage ? `url(${gridBgImage})` : 'none',
+            backgroundImage: storedGridBgImage ? `url(${storedGridBgImage})` : 'none',
             backgroundColor: gridBgColor || 'transparent',
             opacity: gridBgOpacity,
          }}
