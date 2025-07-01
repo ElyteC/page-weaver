@@ -1,3 +1,4 @@
+
 "use client"
 
 import { Button } from "@/components/ui/button"
@@ -16,6 +17,22 @@ interface VideoElementProps {
   canEdit?: boolean
 }
 
+const dataURLtoBlob = (dataurl: string): Blob | null => {
+  const arr = dataurl.split(',');
+  if (arr.length < 2) { return null; }
+  const mimeMatch = arr[0].match(/:(.*?);/);
+  if (!mimeMatch) { return null; }
+  const mime = mimeMatch[1];
+  const bstr = atob(arr[1]);
+  let n = bstr.length;
+  const u8arr = new Uint8Array(n);
+  while (n--) {
+    u8arr[n] = bstr.charCodeAt(n);
+  }
+  return new Blob([u8arr], { type: mime });
+}
+
+
 export function VideoElement({ element, onUpdate, canEdit }: VideoElementProps) {
   const { id, url, src } = element
   const [inputUrl, setInputUrl] = useState(url || "")
@@ -26,6 +43,19 @@ export function VideoElement({ element, onUpdate, canEdit }: VideoElementProps) 
     if (src && src.startsWith('db:')) {
       await deleteFile(src);
     }
+
+    if (inputUrl.startsWith('data:')) {
+      const blob = dataURLtoBlob(inputUrl);
+      if (blob) {
+        const dbKey = generateDbKey(`db:video:${id}`);
+        await saveFile(dbKey, blob);
+        onUpdate(id, { src: dbKey, url: undefined });
+      } else {
+        onUpdate(id, { src: undefined, url: undefined });
+      }
+      return;
+    }
+
     let finalUrl = inputUrl
     if (inputUrl.includes("youtube.com/watch?v=")) {
       const videoId = inputUrl.split("v=")[1].split('&')[0]
@@ -82,7 +112,7 @@ export function VideoElement({ element, onUpdate, canEdit }: VideoElementProps) 
                 <div className="space-y-2">
                   <h4 className="font-medium leading-none">Video URL</h4>
                   <p className="text-sm text-muted-foreground">
-                    Paste a YouTube or video link.
+                    Paste a YouTube, video link, or data URI.
                   </p>
                 </div>
                 <div className="grid gap-2">
@@ -91,7 +121,7 @@ export function VideoElement({ element, onUpdate, canEdit }: VideoElementProps) 
                     value={inputUrl}
                     onChange={(e) => setInputUrl(e.target.value)}
                     className="h-8"
-                    placeholder="https://www.youtube.com/watch?v=..."
+                    placeholder="https://... or data:video/..."
                   />
                   <Button onClick={handleUrlChange} size="sm">Set URL</Button>
                 </div>

@@ -1,3 +1,4 @@
+
 "use client"
 
 import Image from 'next/image'
@@ -16,6 +17,22 @@ interface ImageElementProps {
   onUpdate: (id: string, newProps: Partial<Element>) => void
   canEdit?: boolean
 }
+
+const dataURLtoBlob = (dataurl: string): Blob | null => {
+  const arr = dataurl.split(',');
+  if (arr.length < 2) { return null; }
+  const mimeMatch = arr[0].match(/:(.*?);/);
+  if (!mimeMatch) { return null; }
+  const mime = mimeMatch[1];
+  const bstr = atob(arr[1]);
+  let n = bstr.length;
+  const u8arr = new Uint8Array(n);
+  while (n--) {
+    u8arr[n] = bstr.charCodeAt(n);
+  }
+  return new Blob([u8arr], { type: mime });
+}
+
 
 export function ImageElement({ element, onUpdate, canEdit }: ImageElementProps) {
   const { id, src } = element
@@ -52,7 +69,20 @@ export function ImageElement({ element, onUpdate, canEdit }: ImageElementProps) 
     if (src && src.startsWith('db:')) {
       await deleteFile(src);
     }
-    onUpdate(id, { src: inputUrl });
+
+    if (inputUrl.startsWith('data:')) {
+      const blob = dataURLtoBlob(inputUrl);
+      if (blob) {
+        const dbKey = generateDbKey(`db:image:${id}`);
+        await saveFile(dbKey, blob);
+        onUpdate(id, { src: dbKey, url: undefined });
+      } else {
+        // Handle error? For now, just clear it.
+        onUpdate(id, { src: undefined, url: undefined });
+      }
+    } else {
+      onUpdate(id, { src: inputUrl });
+    }
   }
 
   return (
@@ -82,7 +112,7 @@ export function ImageElement({ element, onUpdate, canEdit }: ImageElementProps) 
               <div className="grid gap-4">
                 <div className="space-y-2">
                   <h4 className="font-medium leading-none">Image URL</h4>
-                  <p className="text-sm text-muted-foreground">Paste an image link.</p>
+                  <p className="text-sm text-muted-foreground">Paste an image link or a data URI.</p>
                 </div>
                 <div className="grid gap-2">
                   <Input
@@ -90,7 +120,7 @@ export function ImageElement({ element, onUpdate, canEdit }: ImageElementProps) 
                     value={inputUrl}
                     onChange={(e) => setInputUrl(e.target.value)}
                     className="h-8"
-                    placeholder="https://example.com/image.png"
+                    placeholder="https://... or data:image/..."
                   />
                   <Button onClick={handleUrlChange} size="sm">Set Image</Button>
                 </div>
