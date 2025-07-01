@@ -19,6 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { cn } from '@/lib/utils';
 import { fontOptions } from '@/lib/fonts';
 import { useAuth } from '@/context/AuthContext';
+import { useStoredFile } from '@/hooks/useStoredFile';
 
 const NavLinks = ({ items, isMobile = false, onLinkClick }: { items: any[], isMobile?: boolean, onLinkClick?: () => void }) => {
   if (!items || items.length === 0) return null;
@@ -104,6 +105,7 @@ const Header = () => {
 
   const { theme, setTheme } = themeContext
   const { menuItems } = navContext;
+  const displayLogoSrc = useStoredFile(theme.logoSrc);
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -142,8 +144,8 @@ const Header = () => {
               <PopoverTrigger asChild disabled={!isAuthenticated}>
                 <Link href="/" className={cn("p-1 rounded-md", isAuthenticated && "hover:bg-muted cursor-pointer")} title="Go to Homepage / Customize Logo">
                   <div>
-                    {theme.logoSrc ? (
-                      <Image src={theme.logoSrc} alt="Logo" width={theme.logoWidth} height={theme.logoHeight} className="object-contain" style={{ maxHeight: '64px', maxWidth: '200px' }}/>
+                    {displayLogoSrc ? (
+                      <Image src={displayLogoSrc} alt="Logo" width={theme.logoWidth} height={theme.logoHeight} className="object-contain" style={{ maxHeight: '64px', maxWidth: '200px' }} unoptimized/>
                     ) : (
                       <Puzzle className="h-8 w-8 text-primary" />
                     )}

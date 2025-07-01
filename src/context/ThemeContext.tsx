@@ -1,6 +1,10 @@
+
 "use client"
 
-import React, { createContext, useState, ReactNode, useEffect } from 'react'
+import React, { createContext, useState, ReactNode, useEffect, useRef, useCallback } from 'react'
+import { useAuth } from './AuthContext'
+import { isLargeDataUri, saveFile } from '@/lib/fileStorage'
+import { useStoredFile } from '@/hooks/useStoredFile'
 
 interface Theme {
   headerBg: string | null;
@@ -46,6 +50,12 @@ export const ThemeContext = createContext<ThemeContextProps | undefined>(undefin
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const [theme, setTheme] = useState<Theme>(defaultTheme)
   const [isLoaded, setIsLoaded] = useState(false)
+  const { registerSaveHandler, unregisterSaveHandler } = useAuth();
+  
+  const themeRef = useRef(theme);
+  useEffect(() => {
+    themeRef.current = theme;
+  }, [theme]);
 
   useEffect(() => {
     try {
@@ -58,16 +68,39 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
     }
     setIsLoaded(true)
   }, [])
+  
+  const handleSaveTheme = useCallback(async () => {
+    if (isLoaded) {
+      const themeToSave = { ...themeRef.current };
+      
+      if (themeToSave.logoSrc && isLargeDataUri(themeToSave.logoSrc)) {
+        themeToSave.logoSrc = await saveFile(themeToSave.logoSrc);
+      }
+      if (themeToSave.pageSkin && isLargeDataUri(themeToSave.pageSkin)) {
+        themeToSave.pageSkin = await saveFile(themeToSave.pageSkin);
+      }
+      if (themeToSave.pageVideoSkin && isLargeDataUri(themeToSave.pageVideoSkin)) {
+        themeToSave.pageVideoSkin = await saveFile(themeToSave.pageVideoSkin);
+      }
+
+      localStorage.setItem('page-weaver-theme', JSON.stringify(themeToSave));
+      setTheme(themeToSave);
+    }
+  }, [isLoaded]);
 
   useEffect(() => {
-    if (isLoaded) {
-      try {
-        localStorage.setItem('page-weaver-theme', JSON.stringify(theme));
-      } catch (error) {
-        console.error("Could not save theme to localStorage", error);
-      }
+    if (registerSaveHandler) {
+      registerSaveHandler(handleSaveTheme);
     }
-  }, [theme, isLoaded])
+    return () => {
+      if (unregisterSaveHandler) {
+        unregisterSaveHandler(handleSaveTheme);
+      }
+    };
+  }, [registerSaveHandler, unregisterSaveHandler, handleSaveTheme]);
+  
+  const displayPageSkin = useStoredFile(theme.pageSkin);
+  const displayPageVideoSkin = useStoredFile(theme.pageVideoSkin);
   
   return (
     <ThemeContext.Provider value={{ theme, setTheme }}>
@@ -76,22 +109,22 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
         className="fixed inset-0 z-[-1]" 
         style={{ opacity: theme.pageOpacity }}
       >
-        {theme.pageSkin && (
+        {displayPageSkin && (
           <div
             className="absolute inset-0 bg-cover bg-center"
             style={{
-              backgroundImage: `url(${theme.pageSkin})`,
+              backgroundImage: `url(${displayPageSkin})`,
             }}
           />
         )}
-        {theme.pageVideoSkin && (
+        {displayPageVideoSkin && (
           <video
-            key={theme.pageVideoSkin}
+            key={displayPageVideoSkin}
             autoPlay
             loop
             muted
             playsInline
-            src={theme.pageVideoSkin}
+            src={displayPageVideoSkin}
             className="absolute inset-0 w-full h-full object-cover"
           />
         )}
