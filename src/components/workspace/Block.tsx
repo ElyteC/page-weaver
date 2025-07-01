@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useContext, useState, useCallback, useEffect, useRef } from "react"
@@ -17,6 +18,7 @@ import { DraggableElement } from "./DraggableElement"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useToast } from "@/hooks/use-toast"
+import { useStoredFile } from "@/hooks/useStoredFile"
 
 interface BlockProps {
   block: Block
@@ -39,8 +41,8 @@ export default function BlockComponent({
   const isMobile = useIsMobile()
   const { toast } = useToast()
 
-  const displayBgImage = bgImage;
-  const displayBgVideo = bgVideo;
+  const displayBgImage = useStoredFile(bgImage);
+  const displayBgVideo = useStoredFile(bgVideo);
 
   if (!themeContext) {
     throw new Error("ThemeContext not found")

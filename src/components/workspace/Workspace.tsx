@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useCallback, useRef } from "react"
@@ -24,7 +25,7 @@ export default function Workspace() {
   
   const { toast } = useToast()
   const pathname = usePathname()
-  const { isAuthenticated, isReady, setSavePage } = useAuth()
+  const { isAuthenticated, isReady, registerSaveHandler, unregisterSaveHandler } = useAuth()
   
   const getStorageKey = useCallback(() => {
     const key = pathname || '/';
@@ -81,7 +82,6 @@ export default function Workspace() {
         
         setBlocks(stateToSave);
 
-        toast({ title: "Page Saved!", description: "Your changes have been saved successfully." });
       } catch (error) {
         console.error("Failed to save data:", error);
         
@@ -100,10 +100,15 @@ export default function Workspace() {
   }, [isClient, getStorageKey, toast]);
   
   useEffect(() => {
-    if (setSavePage) {
-      setSavePage(() => () => handleSave());
+    if (registerSaveHandler && unregisterSaveHandler) {
+        registerSaveHandler(handleSave);
     }
-  }, [setSavePage, handleSave]);
+    return () => {
+        if (unregisterSaveHandler) {
+            unregisterSaveHandler(handleSave);
+        }
+    }
+  }, [registerSaveHandler, unregisterSaveHandler, handleSave]);
 
 
   const addBlock = useCallback(() => {

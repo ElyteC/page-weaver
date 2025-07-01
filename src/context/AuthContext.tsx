@@ -25,7 +25,8 @@ interface AuthContextProps {
   recoverPassword: (email: string) => Promise<void>;
   checkUserExists: () => boolean;
   savePage: () => Promise<void>;
-  setSavePage: (handler: React.Dispatch<React.SetStateAction<SaveHandler | null>>) => void;
+  registerSaveHandler: (handler: SaveHandler) => void;
+  unregisterSaveHandler: (handler: SaveHandler) => void;
 }
 
 export const AuthContext = createContext<AuthContextProps | undefined>(undefined);
@@ -34,7 +35,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isReady, setIsReady] = useState(false);
-  const [savePageHandler, setSavePageHandler] = useState<SaveHandler | null>(null);
+  const saveHandlersRef = useRef<Set<SaveHandler>>(new Set());
   
   const pathname = usePathname();
   const { toast } = useToast();
@@ -137,13 +138,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     toast({ variant: "destructive", title: "Recovery Failed", description: "No user with that email found for this page." });
   }, [getStorageKey, toast]);
 
+  const registerSaveHandler = useCallback((handler: SaveHandler) => {
+    saveHandlersRef.current.add(handler);
+  }, []);
+
+  const unregisterSaveHandler = useCallback((handler: SaveHandler) => {
+    saveHandlersRef.current.delete(handler);
+  }, []);
+
   const savePage = useCallback(async () => {
-    if (savePageHandler) {
-      await savePageHandler();
-    } else {
-       toast({ variant: "destructive", title: "Save Error", description: "Could not save the page: Save handler not found." });
+    try {
+        for (const handler of saveHandlersRef.current) {
+            await handler();
+        }
+        toast({ title: "Page Saved!", description: "Your changes have been saved successfully." });
+    } catch (error) {
+        console.error("A critical error occurred during the save process:", error);
+        toast({
+          variant: 'destructive',
+          title: 'Save Failed',
+          description: "An unexpected error occurred. Check the console for details.",
+        });
     }
-  }, [savePageHandler, toast]);
+  }, [toast]);
   
   const value = useMemo(() => ({
     isAuthenticated,
@@ -155,8 +172,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     recoverPassword,
     checkUserExists,
     savePage,
-    setSavePage: setSavePageHandler,
-  }), [isAuthenticated, currentUser, isReady, login, logout, register, recoverPassword, checkUserExists, savePage]);
+    registerSaveHandler,
+    unregisterSaveHandler,
+  }), [isAuthenticated, currentUser, isReady, login, logout, register, recoverPassword, checkUserExists, savePage, registerSaveHandler, unregisterSaveHandler]);
 
   return (
     <AuthContext.Provider value={value}>

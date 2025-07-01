@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useCallback, useRef, useContext } from "react";
@@ -15,6 +16,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { ThemeContext } from "@/context/ThemeContext";
 import { useToast } from "@/hooks/use-toast";
 import { saveFile, isLargeDataUri } from "@/lib/fileStorage";
+import { useStoredFile } from "@/hooks/useStoredFile";
 
 const STORAGE_KEY = 'page-weaver-footer-block';
 const generateId = () => `id-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
@@ -35,7 +37,7 @@ export default function EditableFooter() {
   const [footerBlock, setFooterBlock] = useState<Block>(createNewFooterBlock());
   const [isClient, setIsClient] = useState(false);
   
-  const { isAuthenticated, setSavePage } = useAuth();
+  const { isAuthenticated, registerSaveHandler, unregisterSaveHandler } = useAuth();
   const isMobile = useIsMobile();
   const themeContext = useContext(ThemeContext);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -92,20 +94,15 @@ export default function EditableFooter() {
   }, []);
 
   useEffect(() => {
-    // This is a bit of a hack to add another save handler.
-    // A better implementation would have a centralized save manager.
-    if (setSavePage) {
-      setSavePage(prev => async () => {
-        if (prev) await prev();
-        await handleSaveFooter();
-      });
+    if (registerSaveHandler && unregisterSaveHandler) {
+      registerSaveHandler(handleSaveFooter);
     }
     return () => {
-      if (setSavePage) {
-        setSavePage(null);
+      if (unregisterSaveHandler) {
+        unregisterSaveHandler(handleSaveFooter);
       }
     }
-  }, [setSavePage, handleSaveFooter]);
+  }, [registerSaveHandler, unregisterSaveHandler, handleSaveFooter]);
 
   const addElement = (type: ElementType) => {
     const newElement: Element = { 
@@ -179,11 +176,31 @@ export default function EditableFooter() {
   const { theme } = themeContext;
   const blockClasses = canEdit ? "group/block" : "";
 
+  const displayBgImage = useStoredFile(footerBlock.bgImage);
+  const displayBgVideo = useStoredFile(footerBlock.bgVideo);
+
   return (
     <footer 
       className={`relative border-t overflow-hidden ${blockClasses}`}
-      style={{ backgroundColor: theme.footerBg || 'hsl(var(--card))' }}
+      style={{ 
+        backgroundColor: (displayBgImage || displayBgVideo) ? 'transparent' : (theme.footerBg || 'hsl(var(--card))'),
+      }}
     >
+      {displayBgImage && (
+        <div className="absolute inset-0 z-0 bg-cover bg-center" style={{ backgroundImage: `url(${displayBgImage})`, opacity: footerBlock.opacity }} />
+      )}
+      {displayBgVideo && (
+        <video
+          key={displayBgVideo}
+          autoPlay
+          loop
+          muted
+          playsInline
+          src={displayBgVideo}
+          className="absolute inset-0 z-0 w-full h-full object-cover"
+          style={{ opacity: footerBlock.opacity }}
+        />
+      )}
       {canEdit && (
         <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover/block:opacity-100 transition-opacity z-40">
           <DropdownMenu>
