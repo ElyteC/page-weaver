@@ -74,19 +74,47 @@ export default function Workspace() {
     if (isClient) {
       try {
         const stateToSave = blocksRef.current.map(block => {
-          const { elements, ...restOfBlock } = block;
+          const { elements, bgImage, bgVideo, ...restOfBlock } = block;
+
           const lightElements = elements.map(el => {
-            const { src, url, ...restOfEl } = el;
+            // Create a new element object, excluding properties that might contain large data URIs
+            const { src, url, style, ...restOfEl } = el;
             const newEl: Partial<ElementType> = { ...restOfEl };
-            if (src && !src.startsWith('db:')) newEl.src = src;
-            else if (src) newEl.src = src;
-            if (url) newEl.url = url;
+
+            // Only include 'src' if it's not a data URI
+            if (src && !src.startsWith('data:')) {
+              newEl.src = src;
+            }
+            // Only include 'url' if it's not a data URI
+            if (url && !url.startsWith('data:')) {
+              newEl.url = url;
+            }
+            
+            // Handle styles, specifically filtering out data URIs from grid backgrounds
+            if (style) {
+                const { gridBgImage, ...restOfStyle } = style;
+                const newStyle: typeof style = {...restOfStyle};
+                if (gridBgImage && !gridBgImage.startsWith('data:')) {
+                    newStyle.gridBgImage = gridBgImage;
+                }
+                newEl.style = newStyle;
+            }
+
             return newEl as ElementType;
           });
-          return { ...restOfBlock, elements: lightElements };
-        });
 
-        const pageData: PageData = { blocks: stateToSave };
+          const newBlock: Partial<BlockType> = { ...restOfBlock, elements: lightElements };
+          if (bgImage && !bgImage.startsWith('data:')) {
+            newBlock.bgImage = bgImage;
+          }
+          if (bgVideo && !bgVideo.startsWith('data:')) {
+            newBlock.bgVideo = bgVideo;
+          }
+
+          return newBlock;
+        });
+        
+        const pageData: PageData = { blocks: stateToSave as BlockType[] };
         const storageKey = getStorageKey();
         localStorage.setItem(storageKey, JSON.stringify(pageData));
         
@@ -97,11 +125,20 @@ export default function Workspace() {
 
       } catch (error) {
         console.error("Failed to save data to localStorage", error);
-        toast({
-            variant: 'destructive',
-            title: 'Save Failed',
-            description: 'Could not save page data. The data might be too large.',
-        });
+        if (error instanceof DOMException && error.name === 'QuotaExceededError') {
+           toast({
+              variant: 'destructive',
+              title: 'Save Failed: Storage Full',
+              description: 'Your browser storage is full. This can happen if you paste very large images or videos directly. Please try uploading files instead.',
+              duration: 10000,
+           });
+        } else {
+           toast({
+              variant: 'destructive',
+              title: 'Save Failed',
+              description: 'Could not save page data.',
+           });
+        }
       }
     }
   }, [isClient, getStorageKey, toast]);
