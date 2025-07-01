@@ -13,10 +13,7 @@ export default function PublicPage() {
 
   const getStorageKey = useCallback(() => {
     // This key must match the logic in Workspace.tsx
-    let key = pathname || '/';
-    if (key.startsWith('/editor')) {
-      key = key.substring(7) || '/';
-    }
+    const key = pathname || '/';
     return `page-weaver-data-${key}`;
   }, [pathname]);
 

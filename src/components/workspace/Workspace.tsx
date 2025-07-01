@@ -38,10 +38,7 @@ export default function Workspace() {
 
 
   const getStorageKey = useCallback(() => {
-    let key = pathname || '/';
-    if (key.startsWith('/editor')) {
-      key = key.substring(7) || '/';
-    }
+    const key = pathname || '/';
     return `page-weaver-data-${key}`;
   }, [pathname]);
 
@@ -162,14 +159,6 @@ export default function Workspace() {
     return (
       <div className="flex items-center justify-center py-10">
         <p className="text-muted-foreground">Loading Editor...</p>
-      </div>
-    )
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <div className="flex items-center justify-center py-10">
-        <p className="text-muted-foreground">You must be logged in to access the editor.</p>
       </div>
     )
   }
