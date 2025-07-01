@@ -6,4 +6,8 @@ export const fontOptions = [
   { name: 'Montserrat', value: 'font-montserrat' },
   { name: 'Oswald', value: 'font-oswald' },
   { name: 'Playfair Display', value: 'font-playfair' },
+  { name: 'Poppins', value: 'font-poppins' },
+  { name: 'Raleway', value: 'font-raleway' },
+  { name: 'Merriweather', value: 'font-merriweather' },
+  { name: 'Nunito', value: 'font-nunito' },
 ];

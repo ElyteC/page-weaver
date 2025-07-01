@@ -266,7 +266,7 @@ export default function EditableFooter() {
       )}
 
       <div className="relative z-10 mx-auto" style={{ maxWidth: `${footerBlock.width}%` }}>
-        <div ref={containerRef} className="relative w-full py-8" style={{ minHeight: `${footerBlock.minHeight}px` }}>
+        <div ref={containerRef} className="relative w-full py-8 px-4 md:px-8" style={{ minHeight: `${footerBlock.minHeight}px` }}>
           {footerBlock.elements.map((element) => (
              <DraggableElement 
               key={element.id} 

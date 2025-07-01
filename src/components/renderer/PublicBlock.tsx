@@ -81,7 +81,7 @@ export default function PublicBlock({ block }: PublicBlockProps) {
         style={{ maxWidth: `${width}%` }}
       >
         <div
-          className="relative w-full py-8"
+          className="relative w-full py-8 px-4 md:px-8"
           style={{ minHeight: isMobile ? 'auto' : `${minHeight}px` }}
         >
           {elements.map((element) => (

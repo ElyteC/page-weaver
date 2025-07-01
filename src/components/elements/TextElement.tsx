@@ -8,6 +8,7 @@ import { Label } from "../ui/label"
 import { Slider } from "../ui/slider"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
 import { fontOptions } from "@/lib/fonts"
+import { Input } from "../ui/input"
 
 interface TextElementProps {
   element: Element
@@ -22,7 +23,8 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
     fontStyle = 'normal', 
     textAlign = 'left',
     fontFamily = 'font-body',
-    fontSize = 16
+    fontSize = 16,
+    color,
   } = style
 
   const toggleStyle = (key: 'fontWeight' | 'fontStyle', value: 'bold' | 'italic', defaultValue: 'normal') => {
@@ -82,6 +84,15 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
                       min={8} max={72} step={1} 
                     />
                   </div>
+                   <div className="grid gap-2">
+                    <Label>Color</Label>
+                    <Input
+                        type="color"
+                        value={color || '#000000'}
+                        onChange={(e) => setStyle('color', e.target.value)}
+                        className="h-8 p-1 bg-card"
+                    />
+                  </div>
                 </div>
               </div>
             </PopoverContent>
@@ -119,6 +130,7 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
           fontWeight: fontWeight,
           fontStyle: fontStyle,
           textAlign: textAlign,
+          color: color,
         }}
       />
     </div>

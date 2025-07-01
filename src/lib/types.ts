@@ -23,6 +23,7 @@ export interface Element {
     textAlign?: 'left' | 'center' | 'right';
     fontFamily?: string;
     fontSize?: number;
+    color?: string;
     // Grid styles
     gridBgImage?: string | null;
     gridBgColor?: string | null;

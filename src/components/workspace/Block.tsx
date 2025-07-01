@@ -312,7 +312,7 @@ export default function BlockComponent({
       >
         <div
           ref={containerRef}
-          className="relative w-full py-8"
+          className="relative w-full py-8 px-4 md:px-8"
           style={{ minHeight: isMobile ? 'auto' : `${minHeight}px` }}
         >
           {elements.length > 0 ? (

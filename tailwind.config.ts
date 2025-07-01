@@ -19,6 +19,10 @@ export default {
         montserrat: ['Montserrat', 'sans-serif'],
         oswald: ['Oswald', 'sans-serif'],
         playfair: ['"Playfair Display"', 'serif'],
+        poppins: ['Poppins', 'sans-serif'],
+        raleway: ['Raleway', 'sans-serif'],
+        merriweather: ['Merriweather', 'serif'],
+        nunito: ['Nunito', 'sans-serif'],
       },
       colors: {
         background: 'hsl(var(--background))',
