@@ -22,8 +22,8 @@ interface AuthContextProps {
   register: (email: string, password: string) => Promise<boolean>;
   recoverPassword: (email: string) => Promise<void>;
   checkUserExists: () => boolean;
-  savePage: () => void;
-  setSavePage: (handler: (() => void) | null) => void;
+  savePage: () => Promise<void>;
+  setSavePage: (handler: (() => Promise<void>) | null) => void;
 }
 
 export const AuthContext = createContext<AuthContextProps | undefined>(undefined);
@@ -32,7 +32,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isReady, setIsReady] = useState(false);
-  const [savePageHandler, setSavePageHandler] = useState<(() => void) | null>(null);
+  const [savePageHandler, setSavePageHandler] = useState<(() => Promise<void>) | null>(null);
   
   const pathname = usePathname();
   const { toast } = useToast();
@@ -135,12 +135,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     toast({ variant: "destructive", title: "Recovery Failed", description: "No user with that email found for this page." });
   }, [getStorageKey, toast]);
 
-  const savePage = useCallback(() => {
+  const savePage = useCallback(async () => {
     if (savePageHandler) {
-      savePageHandler();
-      toast({ title: "Page Saved!", description: "Your changes have been saved successfully." });
+      await savePageHandler();
     } else {
-       toast({ variant: "destructive", title: "Save Error", description: "Could not save the page." });
+       toast({ variant: "destructive", title: "Save Error", description: "Could not save the page: Save handler not found." });
     }
   }, [savePageHandler, toast]);
   

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { PlusCircle } from "lucide-react"
 import { useAuth } from "@/context/AuthContext"
 import { useClipboard } from "@/context/ClipboardContext"
+import { isLargeDataUri, saveFile } from "@/lib/fileStorage"
 
 const generateId = () => `id-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`
 
@@ -55,13 +56,33 @@ export default function Workspace() {
 
   }, [pathname, getStorageKey]);
 
-  const handleSave = useCallback(() => {
+  const handleSave = useCallback(async () => {
     if (isClient) {
       try {
-        const stateToSave = stateRef.current;
+        const stateToSave: BlockType[] = JSON.parse(JSON.stringify(stateRef.current));
+
+        for (const block of stateToSave) {
+          if (block.bgImage && isLargeDataUri(block.bgImage)) {
+            block.bgImage = await saveFile(block.bgImage);
+          }
+          if (block.bgVideo && isLargeDataUri(block.bgVideo)) {
+            block.bgVideo = await saveFile(block.bgVideo);
+          }
+          for (const element of block.elements) {
+            if (element.src && isLargeDataUri(element.src)) {
+              element.src = await saveFile(element.src);
+            }
+            if (element.style?.gridBgImage && isLargeDataUri(element.style.gridBgImage)) {
+              element.style.gridBgImage = await saveFile(element.style.gridBgImage);
+            }
+          }
+        }
+
         const storageKey = getStorageKey();
         localStorage.setItem(storageKey, JSON.stringify(stateToSave));
         
+        setBlocks(stateToSave);
+
         toast({ title: "Page Saved!", description: "Your changes have been saved successfully." });
       } catch (error) {
         console.error("Failed to save data:", error);
@@ -78,7 +99,7 @@ export default function Workspace() {
         });
       }
     }
-  }, [isClient, getStorageKey, toast]);
+  }, [isClient, getStorageKey, toast, setBlocks]);
 
   useEffect(() => {
     if (setSavePage) {
