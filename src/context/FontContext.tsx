@@ -11,8 +11,6 @@ interface FontContextProps {
   deleteCustomFont: (fontValue: string) => void;
 }
 
-export const FontContext = createContext<FontContextProps | undefined>(undefined);
-
 const FONT_WEIGHTS: { [key: string]: string } = {
   thin: '100',
   extralight: '200',
@@ -41,30 +39,41 @@ function parseFontFileName(filename: string): { familyName: string; weight: stri
 
   const nameParts = baseName.split(/[-_\s]+/);
   let familyNameParts = [];
+  let weightFound = false;
 
   for (let i = 0; i < nameParts.length; i++) {
     const part = nameParts[i].toLowerCase();
     if (FONT_WEIGHTS[part]) {
       weight = FONT_WEIGHTS[part];
+      weightFound = true;
     } else if (part === 'italic' || part === 'oblique') {
       style = 'italic';
     } else {
       familyNameParts.push(nameParts[i]);
     }
   }
+  
+  if (!weightFound && familyNameParts.length > 1) {
+    const lastPart = familyNameParts[familyNameParts.length - 1].toLowerCase();
+    if (FONT_WEIGHTS[lastPart]) {
+        weight = FONT_WEIGHTS[lastPart];
+        familyNameParts.pop();
+    }
+  }
 
   let familyName = familyNameParts.join(' ').replace(/[-_]/g, ' ').replace(/\b(Regular|Normal)\b/gi, '').trim();
   if (!familyName) {
-      const remainingName = nameParts.join(' ').replace(/[-_]/g, ' ').replace(/\b(Regular|Normal|Italic|Oblique)\b/gi, '').trim();
+      const remainingName = nameParts.join(' ').replace(/[-_]/g, ' ').replace(/\b(Regular|Normal|Italic|Oblique|Thin|ExtraLight|Light|Medium|SemiBold|DemiBold|Bold|ExtraBold|Black|Heavy)\b/gi, '').trim();
       familyName = remainingName || 'Untitled';
   }
   
-  // Capitalize first letter of each word
   familyName = familyName.split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 
   return { familyName, weight, style };
 }
 
+
+export const FontContext = createContext<FontContextProps | undefined>(undefined);
 
 export const FontProvider = ({ children }: { children: ReactNode }) => {
     const [fonts, setFonts] = useState<FontOption[]>([defaultFont]);
@@ -139,6 +148,7 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
 
     const addCustomFonts = useCallback((zipFile: File) => {
         (async () => {
+            let newFontsAdded = false;
             try {
                 const zip = await JSZip.loadAsync(zipFile);
                 const fontDataPromises: Promise<{ familyName: string, weight: string, style: 'normal' | 'italic', src: string } | null>[] = [];
@@ -170,7 +180,7 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
                 const resolvedFontsData = (await Promise.all(fontDataPromises)).filter((f): f is { familyName: string, weight: string, style: 'normal' | 'italic', src: string } => f !== null);
                 
                 if (resolvedFontsData.length === 0) {
-                        toast({ variant: "default", title: "No fonts found", description: "The ZIP file did not contain any valid font files." });
+                        setTimeout(() => toast({ variant: "default", title: "No fonts found", description: "The ZIP file did not contain any valid font files." }), 0);
                         return;
                 }
 
@@ -178,7 +188,6 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
                     const fontMap = new Map<string, FontOption>();
                     currentFonts.filter(f => f && f.isCustom).forEach(f => fontMap.set(f.family, { ...f, variants: [...(f.variants || [])] }));
 
-                    let newFontsAdded = false;
                     resolvedFontsData.forEach(data => {
                         const fontFamily = data.familyName;
                         if (!fontMap.has(fontFamily)) {
@@ -210,45 +219,61 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
                         ];
                         const customFontsToSave = updatedFonts.filter(f => f && f.isCustom);
                         localStorage.setItem('page-weaver-custom-fonts', JSON.stringify(customFontsToSave));
-                        toast({ title: "Fonts updated!", description: `New fonts and variants have been added.` });
                         return updatedFonts;
+                    }
+                    
+                    return currentFonts;
+                });
+
+                setTimeout(() => {
+                    if (newFontsAdded) {
+                        toast({ title: "Fonts updated!", description: `New fonts and variants have been added.` });
                     } else {
                         toast({ title: "No new fonts found", description: "All fonts in the ZIP file already exist." });
-                        return currentFonts;
                     }
-                });
+                }, 0);
 
             } catch (error) {
                 console.error("Failed to process ZIP file", error);
-                toast({ variant: "destructive", title: "Error", description: "Could not process the ZIP file." });
+                setTimeout(() => toast({ variant: "destructive", title: "Error", description: "Could not process the ZIP file." }), 0);
             }
         })();
     }, [toast]);
     
     const deleteCustomFont = useCallback((fontValue: string) => {
+        let fontName = '';
+        let wasDeleted = false;
+
         setFonts(currentFonts => {
             const fontToDelete = currentFonts.find(f => f && f.value === fontValue);
             if (!fontToDelete || !fontToDelete.isCustom) {
+                wasDeleted = false;
+                return currentFonts;
+            }
+
+            wasDeleted = true;
+            fontName = fontToDelete.name;
+            const updatedFonts = currentFonts.filter(f => f && f.value !== fontValue);
+            
+            const customFontsToSave = updatedFonts.filter(f => f && f.isCustom);
+            localStorage.setItem('page-weaver-custom-fonts', JSON.stringify(customFontsToSave));
+            return updatedFonts;
+        });
+
+        setTimeout(() => {
+            if (wasDeleted) {
+                toast({
+                    title: 'Font Deleted',
+                    description: `The font "${fontName}" has been removed.`,
+                });
+            } else {
                 toast({
                     variant: 'destructive',
                     title: 'Error',
                     description: 'Cannot delete a default font.',
                 });
-                return currentFonts;
             }
-
-            const updatedFonts = currentFonts.filter(f => f && f.value !== fontValue);
-            
-            const customFontsToSave = updatedFonts.filter(f => f && f.isCustom);
-            localStorage.setItem('page-weaver-custom-fonts', JSON.stringify(customFontsToSave));
-            
-            toast({
-                title: 'Font Deleted',
-                description: `The font "${fontToDelete.name}" has been removed.`,
-            });
-            
-            return updatedFonts;
-        });
+        }, 0);
     }, [toast]);
 
     const value = { fonts, addCustomFonts, deleteCustomFont };
