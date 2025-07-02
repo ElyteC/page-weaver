@@ -47,19 +47,26 @@ export default function PublicBlock({ block }: PublicBlockProps) {
 
   const hasPageSkin = !!(theme.pageSkin || theme.pageVideoSkin);
   const hasBlockBgMedia = !!(displayBgImage || displayBgVideo);
-  const blockBackgroundColor = hasBlockBgMedia 
-    ? 'transparent' 
-    : bgColor || theme.blockBg || (hasPageSkin ? 'transparent' : 'hsl(var(--card))');
+  const blockEffectiveBgColor = bgColor || theme.blockBg || (hasPageSkin ? 'transparent' : 'hsl(var(--card))');
 
   return (
     <div 
       className="relative border-y overflow-hidden"
       style={{ 
-        backgroundColor: blockBackgroundColor,
+        backgroundColor: 'transparent',
         marginTop: `${marginTop}px`,
         marginBottom: `${marginBottom}px`
       }}
     >
+      {!hasBlockBgMedia && blockEffectiveBgColor !== 'transparent' && (
+        <div 
+          className="absolute inset-0 z-0" 
+          style={{ 
+            backgroundColor: blockEffectiveBgColor, 
+            opacity: opacity 
+          }} 
+        />
+      )}
       {displayBgImage && (
         <div className="absolute inset-0 z-0 bg-cover bg-center" style={{ backgroundImage: `url(${displayBgImage})`, opacity: opacity }} />
       )}
