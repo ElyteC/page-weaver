@@ -6,6 +6,7 @@ import { NavigationProvider } from '@/context/NavigationContext';
 import { AuthProvider } from '@/context/AuthContext';
 import AuthControls from '@/components/auth/AuthControls';
 import EditableFooter from '@/components/layout/EditableFooter';
+import { FontProvider } from '@/context/FontContext';
 
 export const metadata: Metadata = {
   title: 'Page Weaver',
@@ -26,14 +27,16 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <AuthProvider>
-          <ThemeProvider>
-            <NavigationProvider>
-              {children}
-              <EditableFooter />
-              <Toaster />
-              <AuthControls />
-            </NavigationProvider>
-          </ThemeProvider>
+          <FontProvider>
+            <ThemeProvider>
+              <NavigationProvider>
+                {children}
+                <EditableFooter />
+                <Toaster />
+                <AuthControls />
+              </NavigationProvider>
+            </ThemeProvider>
+          </FontProvider>
         </AuthProvider>
       </body>
     </html>

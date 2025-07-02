@@ -17,16 +17,22 @@ import { Slider } from '../ui/slider';
 import { Input } from '../ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { cn } from '@/lib/utils';
-import { fontOptions } from '@/lib/fonts';
 import { useAuth } from '@/context/AuthContext';
 import { useStoredFile } from '@/hooks/useStoredFile';
 import { Skeleton } from '../ui/skeleton';
+import { useFonts } from '@/context/FontContext';
 
-const NavLinks = ({ items, isMobile = false, onLinkClick, fontFamily, fontColor }: { items: any[], isMobile?: boolean, onLinkClick?: () => void, fontFamily?: string, fontColor?: string }) => {
+const NavLinks = ({ items, isMobile = false, onLinkClick, fontFamily, fontColor, menuFontFamilyClass }: { items: any[], isMobile?: boolean, onLinkClick?: () => void, fontFamily?: string, fontColor?: string, menuFontFamilyClass?: string }) => {
   if (!items || items.length === 0) return null;
+  const { fonts } = useFonts();
+  const selectedFont = fonts.find(f => f.value === fontFamily);
+  const isCustomFont = selectedFont?.isCustom;
 
   const LinkComponent = ({ item, className }: { item: any, className?: string }) => (
-    <Button variant="ghost" asChild className={cn(className, fontFamily)} style={{ color: fontColor }}>
+    <Button variant="ghost" asChild 
+      className={cn(className, !isCustomFont ? menuFontFamilyClass : '')} 
+      style={{ color: fontColor, fontFamily: isCustomFont ? fontFamily : undefined }}
+    >
       <Link href={item.path} onClick={onLinkClick}>{item.name}</Link>
     </Button>
   );
@@ -38,7 +44,10 @@ const NavLinks = ({ items, isMobile = false, onLinkClick, fontFamily, fontColor 
           <AccordionItem value={item.id} key={item.id}>
             {item.subItems && item.subItems.length > 0 ? (
               <>
-                <AccordionTrigger className={cn("flex justify-between w-full py-2 px-4 text-left", fontFamily)} style={{ color: fontColor }}>
+                <AccordionTrigger 
+                  className={cn("flex justify-between w-full py-2 px-4 text-left", !isCustomFont ? menuFontFamilyClass : '')} 
+                  style={{ color: fontColor, fontFamily: isCustomFont ? fontFamily : undefined }}
+                >
                   {item.name}
                 </AccordionTrigger>
                 <AccordionContent>
@@ -65,7 +74,10 @@ const NavLinks = ({ items, isMobile = false, onLinkClick, fontFamily, fontColor 
         item.subItems && item.subItems.length > 0 ? (
           <Popover key={item.id}>
             <PopoverTrigger asChild>
-              <Button variant="ghost" className={cn(fontFamily)} style={{ color: fontColor }}>
+              <Button variant="ghost" 
+                className={cn(!isCustomFont ? menuFontFamilyClass : '')} 
+                style={{ color: fontColor, fontFamily: isCustomFont ? fontFamily : undefined }}
+              >
                 {item.name} <ChevronDown className="h-4 w-4 ml-1" />
               </Button>
             </PopoverTrigger>
@@ -92,8 +104,9 @@ const Header = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   
-  const themeContext = useContext(ThemeContext)
-  const navContext = useContext(NavigationContext)
+  const themeContext = useContext(ThemeContext);
+  const navContext = useContext(NavigationContext);
+  const { fonts } = useFonts();
   const { isAuthenticated } = useAuth();
   const logoInputRef = useRef<HTMLInputElement>(null);
 
@@ -135,6 +148,9 @@ const Header = () => {
         setTheme(t => ({...t, titleStyle: t.titleStyle === 'italic' ? 'normal' : 'italic'}));
     }
   };
+  
+  const selectedTitleFont = fonts.find(f => f.value === theme.titleFont);
+  const isCustomTitleFont = selectedTitleFont?.isCustom;
 
   return (
     <>
@@ -217,11 +233,11 @@ const Header = () => {
                       <span
                         className={cn(
                           "text-xl",
-                          theme.titleFont,
+                          !isCustomTitleFont && theme.titleFont,
                           theme.titleWeight === 'bold' && 'font-bold',
                           theme.titleStyle === 'italic' && 'italic',
                         )}
-                        style={{ fontSize: `${theme.titleSize}px` }}
+                        style={{ fontSize: `${theme.titleSize}px`, fontFamily: isCustomTitleFont ? theme.titleFont : undefined }}
                       >
                         {theme.titleText}
                       </span>
@@ -252,8 +268,8 @@ const Header = () => {
                               <SelectValue placeholder="Select a font" />
                             </SelectTrigger>
                             <SelectContent>
-                              {fontOptions.map(font => (
-                                <SelectItem key={font.value} value={font.value}>
+                              {fonts.map(font => (
+                                <SelectItem key={font.value} value={font.value} style={{fontFamily: font.isCustom ? font.value : 'inherit'}} className={!font.isCustom ? font.value : ''}>
                                   {font.name}
                                 </SelectItem>
                               ))}
@@ -297,7 +313,7 @@ const Header = () => {
           <div className="flex items-center gap-2 flex-grow" style={{justifyContent: theme.menuJustifyContent}}>
             <nav className="hidden md:flex items-center space-x-1 text-sm font-medium">
               <Button variant="ghost" asChild className={cn(theme.menuFontFamily)} style={{color: theme.menuFontColor}}><Link href="/">Home</Link></Button>
-              <NavLinks items={menuItems} fontFamily={theme.menuFontFamily} fontColor={theme.menuFontColor} />
+              <NavLinks items={menuItems} fontFamily={theme.menuFontFamily} fontColor={theme.menuFontColor} menuFontFamilyClass={theme.menuFontFamily} />
             </nav>
             <div className="hidden md:flex items-center gap-2">
               <Button>Get Started</Button>
@@ -325,7 +341,7 @@ const Header = () => {
                 <SheetContent>
                   <div className="flex flex-col space-y-4 pt-8">
                     <Button variant="ghost" asChild className="w-full justify-start py-2 px-4"><Link href="/" onClick={() => setIsMobileMenuOpen(false)}>Home</Link></Button>
-                    <NavLinks items={menuItems} isMobile onLinkClick={() => setIsMobileMenuOpen(false)} fontFamily={theme.menuFontFamily} fontColor={theme.menuFontColor}/>
+                    <NavLinks items={menuItems} isMobile onLinkClick={() => setIsMobileMenuOpen(false)} fontFamily={theme.menuFontFamily} fontColor={theme.menuFontColor} menuFontFamilyClass={theme.menuFontFamily}/>
                     <Button className="mt-4">Get Started</Button>
                   </div>
                 </SheetContent>

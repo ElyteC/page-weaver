@@ -15,11 +15,11 @@ import { Slider } from '@/components/ui/slider'
 import { Button } from '@/components/ui/button'
 import { ThemeContext } from '@/context/ThemeContext'
 import { NavigationContext } from '@/context/NavigationContext'
-import { fontOptions } from '@/lib/fonts'
 import { Separator } from '@/components/ui/separator'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
 import { Trash2 } from 'lucide-react'
+import { useFonts } from '@/context/FontContext'
 
 interface SettingsPanelProps {
   open: boolean;
@@ -29,6 +29,7 @@ interface SettingsPanelProps {
 export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps) {
   const themeContext = useContext(ThemeContext)
   const navContext = useContext(NavigationContext)
+  const { fonts, addCustomFonts } = useFonts();
   const [newMenuItemName, setNewMenuItemName] = useState("")
 
   if (!themeContext || !navContext) {
@@ -143,6 +144,14 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
     }
   };
 
+  const handleFontUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+        addCustomFonts(file);
+        event.target.value = ''; // Reset file input
+    }
+  };
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-[350px] sm:w-[400px] overflow-y-auto">
@@ -204,59 +213,6 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
                 </div>
               </AccordionContent>
             </AccordionItem>
-            
-            <AccordionItem value="navigation">
-              <AccordionTrigger className="text-base">Navigation</AccordionTrigger>
-              <AccordionContent>
-                 <div className="grid grid-cols-1 gap-4 pt-2">
-                  <h4 className="font-semibold">Menu Items</h4>
-                  <div className="space-y-2">
-                    {menuItems.map(item => (
-                      <div key={item.id} className="flex items-center justify-between bg-muted p-2 rounded-md">
-                        <span className="text-sm">{item.name}</span>
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => deleteMenuItem(item.id)}>
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="flex gap-2">
-                      <Input 
-                        placeholder="New category name"
-                        value={newMenuItemName}
-                        onChange={(e) => setNewMenuItemName(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && handleAddMenuItem()}
-                      />
-                      <Button onClick={handleAddMenuItem}>Add</Button>
-                  </div>
-                  <Separator className="my-2" />
-                  <h4 className="font-semibold">Menu Styling</h4>
-                  <div className="grid grid-cols-1 items-center gap-2">
-                    <Label>Font Family</Label>
-                    <Select value={theme.menuFontFamily} onValueChange={(v) => setTheme(p => ({...p, menuFontFamily: v}))}>
-                      <SelectTrigger><SelectValue placeholder="Select font" /></SelectTrigger>
-                      <SelectContent>{fontOptions.map(f => <SelectItem key={f.value} value={f.value}>{f.name}</SelectItem>)}</SelectContent>
-                    </Select>
-                  </div>
-                  <div className="grid grid-cols-1 items-center gap-2">
-                    <Label>Font Color</Label>
-                    <input type="color" value={theme.menuFontColor || '#000000'} onChange={(e) => handleColorChange('menuFontColor', e.target.value)} className="w-full h-10 p-1 border border-input rounded-md cursor-pointer bg-card" />
-                  </div>
-                  <div className="grid grid-cols-1 items-center gap-2">
-                    <Label>Alignment</Label>
-                    <Select value={theme.menuJustifyContent} onValueChange={(v: any) => setTheme(p => ({...p, menuJustifyContent: v}))}>
-                       <SelectTrigger><SelectValue placeholder="Select alignment" /></SelectTrigger>
-                       <SelectContent>
-                         <SelectItem value="flex-start">Left</SelectItem>
-                         <SelectItem value="center">Center</SelectItem>
-                         <SelectItem value="flex-end">Right</SelectItem>
-                         <SelectItem value="space-between">Space Between</SelectItem>
-                       </SelectContent>
-                    </Select>
-                  </div>
-                 </div>
-              </AccordionContent>
-            </AccordionItem>
 
             <AccordionItem value="header-background">
               <AccordionTrigger className="text-base">Header Background</AccordionTrigger>
@@ -303,6 +259,79 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
                     <span className="text-sm text-muted-foreground text-center">{Math.round(theme.footerOpacity * 100)}%</span>
                   </div>
                 </div>
+              </AccordionContent>
+            </AccordionItem>
+            
+            <AccordionItem value="typography">
+              <AccordionTrigger className="text-base">Typography</AccordionTrigger>
+              <AccordionContent>
+                 <div className="grid grid-cols-1 gap-4 pt-2">
+                  <h4 className="font-semibold">Custom Fonts</h4>
+                    <div className="grid grid-cols-1 items-center gap-2">
+                        <Label htmlFor="font-upload">Upload Fonts (ZIP)</Label>
+                        <Input id="font-upload" type="file" accept=".zip" onChange={handleFontUpload} className="text-xs"/>
+                        <p className="text-xs text-muted-foreground">Upload a .zip file containing .ttf, .otf, .woff, or .woff2 files.</p>
+                    </div>
+                 </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            <AccordionItem value="menu">
+              <AccordionTrigger className="text-base">Menu</AccordionTrigger>
+              <AccordionContent>
+                 <div className="grid grid-cols-1 gap-4 pt-2">
+                  <h4 className="font-semibold">Menu Items</h4>
+                  <div className="space-y-2">
+                    {menuItems.map(item => (
+                      <div key={item.id} className="flex items-center justify-between bg-muted p-2 rounded-md">
+                        <span className="text-sm">{item.name}</span>
+                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => deleteMenuItem(item.id)}>
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex gap-2">
+                      <Input 
+                        placeholder="New category name"
+                        value={newMenuItemName}
+                        onChange={(e) => setNewMenuItemName(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && handleAddMenuItem()}
+                      />
+                      <Button onClick={handleAddMenuItem}>Add</Button>
+                  </div>
+                  <Separator className="my-2" />
+                  <h4 className="font-semibold">Menu Styling</h4>
+                  <div className="grid grid-cols-1 items-center gap-2">
+                    <Label>Font Family</Label>
+                    <Select value={theme.menuFontFamily} onValueChange={(v) => setTheme(p => ({...p, menuFontFamily: v}))}>
+                      <SelectTrigger><SelectValue placeholder="Select font" /></SelectTrigger>
+                      <SelectContent>
+                        {fonts.map(font => (
+                            <SelectItem key={font.value} value={font.value} style={{fontFamily: font.isCustom ? font.value : 'inherit'}} className={!font.isCustom ? font.value : ''}>
+                                {font.name}
+                            </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid grid-cols-1 items-center gap-2">
+                    <Label>Font Color</Label>
+                    <input type="color" value={theme.menuFontColor || '#000000'} onChange={(e) => handleColorChange('menuFontColor', e.target.value)} className="w-full h-10 p-1 border border-input rounded-md cursor-pointer bg-card" />
+                  </div>
+                  <div className="grid grid-cols-1 items-center gap-2">
+                    <Label>Alignment</Label>
+                    <Select value={theme.menuJustifyContent} onValueChange={(v: any) => setTheme(p => ({...p, menuJustifyContent: v}))}>
+                       <SelectTrigger><SelectValue placeholder="Select alignment" /></SelectTrigger>
+                       <SelectContent>
+                         <SelectItem value="flex-start">Left</SelectItem>
+                         <SelectItem value="center">Center</SelectItem>
+                         <SelectItem value="flex-end">Right</SelectItem>
+                         <SelectItem value="space-between">Space Between</SelectItem>
+                       </SelectContent>
+                    </Select>
+                  </div>
+                 </div>
               </AccordionContent>
             </AccordionItem>
 

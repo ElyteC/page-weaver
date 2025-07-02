@@ -1,4 +1,5 @@
 import type {Config} from 'tailwindcss';
+import { fontOptions } from './src/lib/fonts';
 
 export default {
   darkMode: ['class'],
@@ -7,6 +8,7 @@ export default {
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
   ],
+  safelist: fontOptions.map(font => font.value),
   theme: {
     extend: {
       fontFamily: {

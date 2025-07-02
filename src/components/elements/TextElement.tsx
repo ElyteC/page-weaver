@@ -6,9 +6,9 @@ import { AlignCenter, AlignLeft, AlignRight, Bold, Italic } from "lucide-react"
 import { Label } from "../ui/label"
 import { Slider } from "../ui/slider"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
-import { fontOptions } from "@/lib/fonts"
 import { Input } from "../ui/input"
 import { Separator } from "../ui/separator"
+import { useFonts } from "@/context/FontContext"
 
 interface TextElementProps {
   element: Element
@@ -18,6 +18,7 @@ interface TextElementProps {
 
 export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
   const { id, content = '', style = {} } = element
+  const { fonts } = useFonts();
   const { 
     fontWeight = 'normal', 
     fontStyle = 'normal', 
@@ -39,6 +40,9 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
     onUpdate(id, { style: { ...style, [key]: value } })
   }
 
+  const selectedFont = fonts.find(f => f.value === fontFamily);
+  const isCustomFont = selectedFont?.isCustom;
+
   return (
     <div className="relative group/text w-full h-full">
        {canEdit && (
@@ -50,17 +54,17 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
                 <Label className="text-xs">Font</Label>
                 <Select
                     value={fontFamily}
-                    onValueChange={(value) => setStyle('fontFamily', value)}
+                    onValueChange={(value) => onUpdate(id, { style: { ...style, fontFamily: value }})}
                 >
                     <SelectTrigger className="h-8 w-32">
-                    <SelectValue placeholder="Select a font" />
+                        <SelectValue placeholder="Select a font" />
                     </SelectTrigger>
                     <SelectContent>
-                    {fontOptions.map(font => (
-                        <SelectItem key={font.value} value={font.value}>
-                        {font.name}
-                        </SelectItem>
-                    ))}
+                        {fonts.map(font => (
+                            <SelectItem key={font.value} value={font.value} style={{fontFamily: font.isCustom ? font.value : 'inherit'}} className={!font.isCustom ? font.value : ''}>
+                                {font.name}
+                            </SelectItem>
+                        ))}
                     </SelectContent>
                 </Select>
             </div>
@@ -125,7 +129,7 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
         readOnly={!canEdit}
         className={cn(
           "w-full h-full bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0 p-2 resize-none",
-          fontFamily,
+          !isCustomFont && fontFamily,
           !canEdit && "cursor-default"
         )}
         style={{
@@ -134,6 +138,7 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
           fontStyle: fontStyle,
           textAlign: textAlign,
           color: color,
+          fontFamily: isCustomFont ? fontFamily : undefined
         }}
       />
     </div>

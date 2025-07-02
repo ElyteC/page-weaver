@@ -56,6 +56,13 @@ export interface MenuItem {
   subItems: MenuItem[];
 }
 
+export interface FontOption {
+  name: string;
+  value: string; // class name or font-family
+  isCustom?: boolean;
+  src?: string; // data URI for custom fonts
+}
+
 export interface Theme {
   headerBg: string | null;
   headerBgImage: string | null;
