@@ -30,6 +30,9 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
   const contentRef = useRef(content);
   useEffect(() => {
     contentRef.current = content;
+    if (editorRef.current && editorRef.current.innerHTML !== content) {
+        editorRef.current.innerHTML = content;
+    }
   }, [content]);
 
   const handleInput = (e: React.FormEvent<HTMLDivElement>) => {
@@ -39,23 +42,19 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
     }
   }
 
-  useEffect(() => {
-    if (canEdit) {
-      document.execCommand('styleWithCSS', false, 'true');
-    }
-  }, [canEdit]);
-
   const applyCommand = (command: string, value?: string) => {
-    if (!canEdit) return;
+    if (!canEdit || !editorRef.current) return;
+    editorRef.current.focus();
     document.execCommand(command, false, value);
-    editorRef.current?.focus(); // Re-focus the editor
+    // After executing command, we need to update the state
+    const newContent = editorRef.current.innerHTML;
+    if (contentRef.current !== newContent) {
+        onUpdate(id, { content: newContent });
+    }
   }
   
   const handleFontChange = (fontFamily: string) => {
-    const selectedFont = fonts.find(f => f.family === fontFamily);
-    if (selectedFont) {
-        applyCommand('fontName', selectedFont.family);
-    }
+    applyCommand('fontName', fontFamily);
   }
 
   const setAlign = (align: 'left' | 'center' | 'right') => {
@@ -83,7 +82,7 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
                     </SelectTrigger>
                     <SelectContent>
                         {fonts.map(font => (
-                            <SelectItem key={font.value} value={font.family} style={{fontFamily: font.family}} className={!font.isCustom ? font.className : ''}>
+                            <SelectItem key={font.family} value={font.family} style={{fontFamily: font.family}} className={!font.isCustom ? font.className : ''}>
                                 {font.name}
                             </SelectItem>
                         ))}
