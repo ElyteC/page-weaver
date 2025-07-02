@@ -66,7 +66,9 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
         try {
             const zip = await JSZip.loadAsync(zipFile);
             const newFonts: FontOption[] = [];
-            const existingFonts = fonts;
+            
+            // Use a Set for efficient duplicate checking against both existing and newly added fonts.
+            const existingFontFamilies = new Set(fonts.map(f => f.family));
 
             for (const filename in zip.files) {
                 if (/\.(otf|ttf|woff|woff2)$/i.test(filename) && !zip.files[filename].dir) {
@@ -74,10 +76,11 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
                     const fontFileName = filename.split('/').pop()!;
                     const fontDisplayName = fontFileName.replace(/\.[^/.]+$/, "").replace(/[-_]/g, ' ');
                     
-                    // Create a stable, CSS-friendly font-family name
                     const fontFamily = `c-${fontDisplayName.replace(/[^a-zA-Z0-9]/g, '-').replace(/\s+/g, '-').toLowerCase()}`;
 
-                    if (existingFonts.some(f => f.family === fontFamily)) {
+                    // If the font family already exists (either from before or from this same zip file), skip it.
+                    if (existingFontFamilies.has(fontFamily)) {
+                        console.warn(`Skipping duplicate font: ${fontDisplayName} (family: ${fontFamily})`);
                         continue;
                     }
 
@@ -89,24 +92,26 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
                         reader.readAsDataURL(blob);
                     });
                     
-                    newFonts.push({
+                    const newFont: FontOption = {
                         name: fontDisplayName,
-                        value: fontFamily,
+                        value: fontFamily, // Use fontFamily for value to ensure uniqueness
                         family: fontFamily,
                         className: '',
                         isCustom: true,
                         src: dataUrl,
-                    });
+                    };
+
+                    newFonts.push(newFont);
+                    existingFontFamilies.add(fontFamily); // Add to the set to prevent duplicates within the same ZIP
                 }
             }
 
             if (newFonts.length > 0) {
                 setFonts(prevFonts => {
-                    const allCustomFonts = [...prevFonts.filter(f => f.isCustom), ...newFonts];
-                    // Save all custom fonts to localStorage
-                    localStorage.setItem('page-weaver-custom-fonts', JSON.stringify(allCustomFonts));
-                    // Return the new complete list for the state
-                    return [...prevFonts.filter(f => !f.isCustom), ...allCustomFonts];
+                    const updatedFonts = [...prevFonts, ...newFonts];
+                    const customFontsToSave = updatedFonts.filter(f => f.isCustom);
+                    localStorage.setItem('page-weaver-custom-fonts', JSON.stringify(customFontsToSave));
+                    return updatedFonts;
                 });
                 toast({ title: "Fonts added!", description: `${newFonts.length} new fonts have been added.` });
             } else {
