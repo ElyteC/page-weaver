@@ -8,7 +8,13 @@ import { useStoredFile } from '@/hooks/useStoredFile'
 
 interface Theme {
   headerBg: string | null;
+  headerBgImage: string | null;
+  headerBgVideo: string | null;
+  headerOpacity: number;
   footerBg: string | null;
+  footerBgImage: string | null;
+  footerBgVideo: string | null;
+  footerOpacity: number;
   blockBg: string | null;
   pageOpacity: number;
   pageSkin: string | null;
@@ -31,7 +37,13 @@ interface ThemeContextProps {
 
 const defaultTheme: Theme = {
   headerBg: null,
+  headerBgImage: null,
+  headerBgVideo: null,
+  headerOpacity: 1,
   footerBg: null,
+  footerBgImage: null,
+  footerBgVideo: null,
+  footerOpacity: 1,
   blockBg: null,
   pageOpacity: 1,
   pageSkin: null,
@@ -82,6 +94,18 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
       }
       if (themeToSave.pageVideoSkin && isLargeDataUri(themeToSave.pageVideoSkin)) {
         themeToSave.pageVideoSkin = await saveFile(themeToSave.pageVideoSkin);
+      }
+      if (themeToSave.headerBgImage && isLargeDataUri(themeToSave.headerBgImage)) {
+        themeToSave.headerBgImage = await saveFile(themeToSave.headerBgImage);
+      }
+      if (themeToSave.headerBgVideo && isLargeDataUri(themeToSave.headerBgVideo)) {
+        themeToSave.headerBgVideo = await saveFile(themeToSave.headerBgVideo);
+      }
+      if (themeToSave.footerBgImage && isLargeDataUri(themeToSave.footerBgImage)) {
+        themeToSave.footerBgImage = await saveFile(themeToSave.footerBgImage);
+      }
+      if (themeToSave.footerBgVideo && isLargeDataUri(themeToSave.footerBgVideo)) {
+        themeToSave.footerBgVideo = await saveFile(themeToSave.footerBgVideo);
       }
 
       localStorage.setItem('page-weaver-theme', JSON.stringify(themeToSave));

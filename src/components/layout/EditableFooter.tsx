@@ -67,9 +67,6 @@ const createDefaultFooterBlock = (): Block => ({
   ],
   minHeight: 250,
   width: 100,
-  opacity: 1,
-  bgImage: null,
-  bgVideo: null,
   marginTop: 0,
   marginBottom: 0
 });
@@ -96,12 +93,6 @@ export default function EditableFooter() {
       try {
         const stateToSave: Block = JSON.parse(JSON.stringify(stateRef.current));
 
-        if (stateToSave.bgImage && isLargeDataUri(stateToSave.bgImage)) {
-          stateToSave.bgImage = await saveFile(stateToSave.bgImage);
-        }
-        if (stateToSave.bgVideo && isLargeDataUri(stateToSave.bgVideo)) {
-          stateToSave.bgVideo = await saveFile(stateToSave.bgVideo);
-        }
         for (const element of stateToSave.elements) {
           if (element.src && isLargeDataUri(element.src)) {
             element.src = await saveFile(element.src);
@@ -217,12 +208,12 @@ export default function EditableFooter() {
   const { theme } = themeContext;
   const blockClasses = canEdit ? "group/block" : "";
 
-  const displayBgImage = useStoredFile(footerBlock.bgImage);
-  const displayBgVideo = useStoredFile(footerBlock.bgVideo);
+  const displayFooterBgImage = useStoredFile(theme.footerBgImage);
+  const displayFooterBgVideo = useStoredFile(theme.footerBgVideo);
 
   const hasPageSkin = !!(theme.pageSkin || theme.pageVideoSkin);
-  const hasBlockBgMedia = !!(displayBgImage || displayBgVideo);
-  const blockBackgroundColor = hasBlockBgMedia 
+  const hasFooterBgMedia = !!(displayFooterBgImage || displayFooterBgVideo);
+  const blockBackgroundColor = hasFooterBgMedia
     ? 'transparent' 
     : theme.footerBg || (hasPageSkin ? 'transparent' : 'hsl(var(--card))');
 
@@ -233,19 +224,19 @@ export default function EditableFooter() {
         backgroundColor: blockBackgroundColor
       }}
     >
-      {displayBgImage && (
-        <div className="absolute inset-0 z-0 bg-cover bg-center" style={{ backgroundImage: `url(${displayBgImage})`, opacity: footerBlock.opacity }} />
+      {displayFooterBgImage && (
+        <div className="absolute inset-0 z-0 bg-cover bg-center" style={{ backgroundImage: `url(${displayFooterBgImage})`, opacity: theme.footerOpacity }} />
       )}
-      {displayBgVideo && (
+      {displayFooterBgVideo && (
         <video
-          key={displayBgVideo}
+          key={displayFooterBgVideo}
           autoPlay
           loop
           muted
           playsInline
-          src={displayBgVideo}
+          src={displayFooterBgVideo}
           className="absolute inset-0 z-0 w-full h-full object-cover"
-          style={{ opacity: footerBlock.opacity }}
+          style={{ opacity: theme.footerOpacity }}
         />
       )}
       {canEdit && (

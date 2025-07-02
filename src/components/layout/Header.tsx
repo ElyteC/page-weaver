@@ -106,7 +106,10 @@ const Header = () => {
 
   const { theme, setTheme, isLoaded } = themeContext
   const { menuItems } = navContext;
+  
   const displayLogoSrc = useStoredFile(theme.logoSrc);
+  const displayHeaderBgImage = useStoredFile(theme.headerBgImage);
+  const displayHeaderBgVideo = useStoredFile(theme.headerBgVideo);
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -136,9 +139,27 @@ const Header = () => {
   return (
     <>
       <header 
-        className="sticky top-0 z-50 w-full border-b bg-card/80 backdrop-blur-sm"
+        className="sticky top-0 z-50 w-full border-b relative overflow-hidden"
         style={{ backgroundColor: theme.headerBg || undefined }}
       >
+        {!(displayHeaderBgImage || displayHeaderBgVideo) && <div className="absolute inset-0 bg-card/80 backdrop-blur-sm z-[-2]" />}
+
+        {displayHeaderBgImage && (
+            <div className="absolute inset-0 z-[-1] bg-cover bg-center" style={{ backgroundImage: `url(${displayHeaderBgImage})`, opacity: theme.headerOpacity }} />
+        )}
+        {displayHeaderBgVideo && (
+            <video
+            key={displayHeaderBgVideo}
+            autoPlay
+            loop
+            muted
+            playsInline
+            src={displayHeaderBgVideo}
+            className="absolute inset-0 z-[-1] w-full h-full object-cover"
+            style={{ opacity: theme.headerOpacity }}
+            />
+        )}
+
         <div className="container flex h-auto py-2 items-center justify-between px-4">
           <div className='flex items-center gap-2'>
             { !isLoaded ? (
