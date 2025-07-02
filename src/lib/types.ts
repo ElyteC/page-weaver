@@ -55,3 +55,29 @@ export interface MenuItem {
   path: string;
   subItems: MenuItem[];
 }
+
+export interface Theme {
+  headerBg: string | null;
+  headerBgImage: string | null;
+  headerBgVideo: string | null;
+  headerOpacity: number;
+  footerBg: string | null;
+  footerBgImage: string | null;
+  footerBgVideo: string | null;
+  footerOpacity: number;
+  blockBg: string | null;
+  pageOpacity: number;
+  pageSkin: string | null;
+  pageVideoSkin: string | null;
+  logoSrc: string | null;
+  logoWidth: number;
+  logoHeight: number;
+  titleText: string;
+  titleFont: string;
+  titleSize: number;
+  titleWeight: 'bold' | 'normal';
+  titleStyle: 'italic' | 'normal';
+  menuFontFamily?: string;
+  menuFontColor?: string;
+  menuJustifyContent?: 'flex-start' | 'center' | 'flex-end' | 'space-between';
+}

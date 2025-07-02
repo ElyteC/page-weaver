@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useContext } from 'react'
+import { useContext, useState } from 'react'
 import {
   Sheet,
   SheetContent,
@@ -14,8 +14,12 @@ import { Input } from '@/components/ui/input'
 import { Slider } from '@/components/ui/slider'
 import { Button } from '@/components/ui/button'
 import { ThemeContext } from '@/context/ThemeContext'
+import { NavigationContext } from '@/context/NavigationContext'
+import { fontOptions } from '@/lib/fonts'
 import { Separator } from '@/components/ui/separator'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
+import { Trash2 } from 'lucide-react'
 
 interface SettingsPanelProps {
   open: boolean;
@@ -23,15 +27,18 @@ interface SettingsPanelProps {
 }
 
 export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps) {
-  const context = useContext(ThemeContext)
+  const themeContext = useContext(ThemeContext)
+  const navContext = useContext(NavigationContext)
+  const [newMenuItemName, setNewMenuItemName] = useState("")
 
-  if (!context) {
-    throw new Error("SettingsPanel must be used within a ThemeProvider")
+  if (!themeContext || !navContext) {
+    throw new Error("SettingsPanel must be used within ThemeProvider and NavigationProvider")
   }
 
-  const { theme, setTheme } = context
+  const { theme, setTheme } = themeContext
+  const { menuItems, addMenuItem, deleteMenuItem } = navContext
 
-  const handleColorChange = (key: 'headerBg' | 'footerBg' | 'blockBg', value: string) => {
+  const handleColorChange = (key: 'headerBg' | 'footerBg' | 'blockBg' | 'menuFontColor', value: string) => {
     setTheme(prev => ({ ...prev, [key]: value }))
   }
 
@@ -129,6 +136,13 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
     setTheme(t => ({...t, footerBgVideo: null}));
   }
 
+  const handleAddMenuItem = () => {
+    if (newMenuItemName.trim()) {
+      addMenuItem(newMenuItemName.trim());
+      setNewMenuItemName("");
+    }
+  };
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-[350px] sm:w-[400px] overflow-y-auto">
@@ -139,44 +153,12 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
           </SheetDescription>
         </SheetHeader>
         <div className="grid gap-6 py-6">
-          <Accordion type="multiple" className="w-full" defaultValue={['colors']}>
-            <AccordionItem value="colors">
-              <AccordionTrigger className="text-base">Colors & Skin</AccordionTrigger>
+          <Accordion type="multiple" className="w-full" defaultValue={['page-skin']}>
+
+             <AccordionItem value="page-skin">
+              <AccordionTrigger className="text-base">Page Skin</AccordionTrigger>
               <AccordionContent>
                  <div className="grid grid-cols-1 gap-4 pt-2">
-                  <h4 className="font-semibold">Default Colors</h4>
-                  <div className="grid grid-cols-1 items-center gap-2">
-                    <Label htmlFor="header-bg">Header Background</Label>
-                    <input
-                      type="color"
-                      id="header-bg"
-                      value={theme.headerBg || '#ffffff'}
-                      onChange={(e) => handleColorChange('headerBg', e.target.value)}
-                      className="w-full h-10 p-1 border border-input rounded-md cursor-pointer bg-card"
-                    />
-                  </div>
-                  <div className="grid grid-cols-1 items-center gap-2">
-                    <Label htmlFor="footer-bg">Footer Background</Label>
-                    <input
-                      type="color"
-                      id="footer-bg"
-                      value={theme.footerBg || '#ffffff'}
-                      onChange={(e) => handleColorChange('footerBg', e.target.value)}
-                      className="w-full h-10 p-1 border border-input rounded-md cursor-pointer bg-card"
-                    />
-                  </div>
-                  <div className="grid grid-cols-1 items-center gap-2">
-                    <Label htmlFor="block-bg">Block Background</Label>
-                    <input
-                      type="color"
-                      id="block-bg"
-                      value={theme.blockBg || '#ffffff'}
-                      onChange={(e) => handleColorChange('blockBg', e.target.value)}
-                      className="w-full h-10 p-1 border border-input rounded-md cursor-pointer bg-card"
-                    />
-                  </div>
-                  <Separator className="my-2" />
-                  <h4 className="font-semibold">Page Skin</h4>
                   <div className="grid grid-cols-1 items-center gap-2">
                       <Label htmlFor="skin-upload">Upload Image Skin</Label>
                       <Input id="skin-upload" type="file" accept="image/*" onChange={handleImageSkinUpload} />
@@ -202,7 +184,80 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
                 </div>
               </AccordionContent>
             </AccordionItem>
+
+            <AccordionItem value="default-colors">
+              <AccordionTrigger className="text-base">Default Colors</AccordionTrigger>
+              <AccordionContent>
+                <div className="grid grid-cols-1 gap-4 pt-2">
+                  <div className="grid grid-cols-1 items-center gap-2">
+                    <Label htmlFor="header-bg">Header Background</Label>
+                    <input type="color" id="header-bg" value={theme.headerBg || '#ffffff'} onChange={(e) => handleColorChange('headerBg', e.target.value)} className="w-full h-10 p-1 border border-input rounded-md cursor-pointer bg-card" />
+                  </div>
+                  <div className="grid grid-cols-1 items-center gap-2">
+                    <Label htmlFor="footer-bg">Footer Background</Label>
+                    <input type="color" id="footer-bg" value={theme.footerBg || '#ffffff'} onChange={(e) => handleColorChange('footerBg', e.target.value)} className="w-full h-10 p-1 border border-input rounded-md cursor-pointer bg-card" />
+                  </div>
+                  <div className="grid grid-cols-1 items-center gap-2">
+                    <Label htmlFor="block-bg">Block Background</Label>
+                    <input type="color" id="block-bg" value={theme.blockBg || '#ffffff'} onChange={(e) => handleColorChange('blockBg', e.target.value)} className="w-full h-10 p-1 border border-input rounded-md cursor-pointer bg-card" />
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
             
+            <AccordionItem value="navigation">
+              <AccordionTrigger className="text-base">Navigation</AccordionTrigger>
+              <AccordionContent>
+                 <div className="grid grid-cols-1 gap-4 pt-2">
+                  <h4 className="font-semibold">Menu Items</h4>
+                  <div className="space-y-2">
+                    {menuItems.map(item => (
+                      <div key={item.id} className="flex items-center justify-between bg-muted p-2 rounded-md">
+                        <span className="text-sm">{item.name}</span>
+                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => deleteMenuItem(item.id)}>
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex gap-2">
+                      <Input 
+                        placeholder="New category name"
+                        value={newMenuItemName}
+                        onChange={(e) => setNewMenuItemName(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && handleAddMenuItem()}
+                      />
+                      <Button onClick={handleAddMenuItem}>Add</Button>
+                  </div>
+                  <Separator className="my-2" />
+                  <h4 className="font-semibold">Menu Styling</h4>
+                  <div className="grid grid-cols-1 items-center gap-2">
+                    <Label>Font Family</Label>
+                    <Select value={theme.menuFontFamily} onValueChange={(v) => setTheme(p => ({...p, menuFontFamily: v}))}>
+                      <SelectTrigger><SelectValue placeholder="Select font" /></SelectTrigger>
+                      <SelectContent>{fontOptions.map(f => <SelectItem key={f.value} value={f.value}>{f.name}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid grid-cols-1 items-center gap-2">
+                    <Label>Font Color</Label>
+                    <input type="color" value={theme.menuFontColor || '#000000'} onChange={(e) => handleColorChange('menuFontColor', e.target.value)} className="w-full h-10 p-1 border border-input rounded-md cursor-pointer bg-card" />
+                  </div>
+                  <div className="grid grid-cols-1 items-center gap-2">
+                    <Label>Alignment</Label>
+                    <Select value={theme.menuJustifyContent} onValueChange={(v: any) => setTheme(p => ({...p, menuJustifyContent: v}))}>
+                       <SelectTrigger><SelectValue placeholder="Select alignment" /></SelectTrigger>
+                       <SelectContent>
+                         <SelectItem value="flex-start">Left</SelectItem>
+                         <SelectItem value="center">Center</SelectItem>
+                         <SelectItem value="flex-end">Right</SelectItem>
+                         <SelectItem value="space-between">Space Between</SelectItem>
+                       </SelectContent>
+                    </Select>
+                  </div>
+                 </div>
+              </AccordionContent>
+            </AccordionItem>
+
             <AccordionItem value="header-background">
               <AccordionTrigger className="text-base">Header Background</AccordionTrigger>
               <AccordionContent>

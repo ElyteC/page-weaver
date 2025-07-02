@@ -22,11 +22,11 @@ import { useAuth } from '@/context/AuthContext';
 import { useStoredFile } from '@/hooks/useStoredFile';
 import { Skeleton } from '../ui/skeleton';
 
-const NavLinks = ({ items, isMobile = false, onLinkClick }: { items: any[], isMobile?: boolean, onLinkClick?: () => void }) => {
+const NavLinks = ({ items, isMobile = false, onLinkClick, fontFamily, fontColor }: { items: any[], isMobile?: boolean, onLinkClick?: () => void, fontFamily?: string, fontColor?: string }) => {
   if (!items || items.length === 0) return null;
 
   const LinkComponent = ({ item, className }: { item: any, className?: string }) => (
-    <Button variant="ghost" asChild className={className}>
+    <Button variant="ghost" asChild className={cn(className, fontFamily)} style={{ color: fontColor }}>
       <Link href={item.path} onClick={onLinkClick}>{item.name}</Link>
     </Button>
   );
@@ -38,7 +38,7 @@ const NavLinks = ({ items, isMobile = false, onLinkClick }: { items: any[], isMo
           <AccordionItem value={item.id} key={item.id}>
             {item.subItems && item.subItems.length > 0 ? (
               <>
-                <AccordionTrigger className="flex justify-between w-full py-2 px-4 text-left">
+                <AccordionTrigger className={cn("flex justify-between w-full py-2 px-4 text-left", fontFamily)} style={{ color: fontColor }}>
                   {item.name}
                 </AccordionTrigger>
                 <AccordionContent>
@@ -65,7 +65,7 @@ const NavLinks = ({ items, isMobile = false, onLinkClick }: { items: any[], isMo
         item.subItems && item.subItems.length > 0 ? (
           <Popover key={item.id}>
             <PopoverTrigger asChild>
-              <Button variant="ghost">
+              <Button variant="ghost" className={cn(fontFamily)} style={{ color: fontColor }}>
                 {item.name} <ChevronDown className="h-4 w-4 ml-1" />
               </Button>
             </PopoverTrigger>
@@ -294,10 +294,10 @@ const Header = () => {
               </>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-grow" style={{justifyContent: theme.menuJustifyContent}}>
             <nav className="hidden md:flex items-center space-x-1 text-sm font-medium">
-              <Button variant="ghost" asChild><Link href="/">Home</Link></Button>
-              <NavLinks items={menuItems} />
+              <Button variant="ghost" asChild className={cn(theme.menuFontFamily)} style={{color: theme.menuFontColor}}><Link href="/">Home</Link></Button>
+              <NavLinks items={menuItems} fontFamily={theme.menuFontFamily} fontColor={theme.menuFontColor} />
             </nav>
             <div className="hidden md:flex items-center gap-2">
               <Button>Get Started</Button>
@@ -325,7 +325,7 @@ const Header = () => {
                 <SheetContent>
                   <div className="flex flex-col space-y-4 pt-8">
                     <Button variant="ghost" asChild className="w-full justify-start py-2 px-4"><Link href="/" onClick={() => setIsMobileMenuOpen(false)}>Home</Link></Button>
-                    <NavLinks items={menuItems} isMobile onLinkClick={() => setIsMobileMenuOpen(false)} />
+                    <NavLinks items={menuItems} isMobile onLinkClick={() => setIsMobileMenuOpen(false)} fontFamily={theme.menuFontFamily} fontColor={theme.menuFontColor}/>
                     <Button className="mt-4">Get Started</Button>
                   </div>
                 </SheetContent>

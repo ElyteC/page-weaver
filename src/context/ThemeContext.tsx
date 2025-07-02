@@ -5,29 +5,7 @@ import React, { createContext, useState, ReactNode, useEffect, useRef, useCallba
 import { useAuth } from './AuthContext'
 import { isLargeDataUri, saveFile } from '@/lib/fileStorage'
 import { useStoredFile } from '@/hooks/useStoredFile'
-
-interface Theme {
-  headerBg: string | null;
-  headerBgImage: string | null;
-  headerBgVideo: string | null;
-  headerOpacity: number;
-  footerBg: string | null;
-  footerBgImage: string | null;
-  footerBgVideo: string | null;
-  footerOpacity: number;
-  blockBg: string | null;
-  pageOpacity: number;
-  pageSkin: string | null;
-  pageVideoSkin: string | null;
-  logoSrc: string | null;
-  logoWidth: number;
-  logoHeight: number;
-  titleText: string;
-  titleFont: string;
-  titleSize: number;
-  titleWeight: 'bold' | 'normal';
-  titleStyle: 'italic' | 'normal';
-}
+import type { Theme } from '@/lib/types'
 
 interface ThemeContextProps {
   theme: Theme;
@@ -56,6 +34,9 @@ const defaultTheme: Theme = {
   titleSize: 20,
   titleWeight: 'bold',
   titleStyle: 'normal',
+  menuFontFamily: 'font-body',
+  menuFontColor: '#000000',
+  menuJustifyContent: 'flex-start',
 }
 
 export const ThemeContext = createContext<ThemeContextProps | undefined>(undefined)
@@ -74,7 +55,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
     try {
       const savedTheme = localStorage.getItem('page-weaver-theme');
       if (savedTheme) {
-        setTheme(prevTheme => ({ ...prevTheme, ...JSON.parse(savedTheme) }));
+        setTheme(prevTheme => ({ ...defaultTheme, ...JSON.parse(savedTheme) }));
       }
     } catch (error) {
       console.error("Could not load theme from localStorage", error);
