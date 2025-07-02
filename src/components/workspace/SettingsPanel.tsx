@@ -308,7 +308,7 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
                       <SelectTrigger><SelectValue placeholder="Select font" /></SelectTrigger>
                       <SelectContent>
                         {fonts.map(font => (
-                            <SelectItem key={font.family} value={font.family} style={{fontFamily: font.isCustom ? font.family : 'inherit'}} className={!font.isCustom ? font.className : ''}>
+                            <SelectItem key={font.value} value={font.family} style={{fontFamily: font.isCustom ? font.family : 'inherit'}} className={!font.isCustom ? font.className : ''}>
                                 {font.name}
                             </SelectItem>
                         ))}

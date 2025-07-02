@@ -62,7 +62,7 @@ export interface MenuItem {
 
 export interface FontOption {
   name: string;
-  value: string; // DEPRECATED: use family or className instead
+  value: string; // Used as a unique identifier for font options
   family: string; // The font-family value for CSS
   className: string; // The tailwind class if applicable
   isCustom: boolean;
