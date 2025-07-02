@@ -1,3 +1,4 @@
+
 "use client"
 import React, { createContext, useState, useEffect, useContext, useCallback, ReactNode } from 'react';
 import { fontOptions as defaultFonts } from '@/lib/fonts';
@@ -12,42 +13,21 @@ interface FontContextProps {
 
 export const FontContext = createContext<FontContextProps | undefined>(undefined);
 
-const injectFontFaces = (fontsToInject: FontOption[]) => {
-    const customFonts = fontsToInject.filter(f => f.isCustom && f.src);
-    if (customFonts.length === 0) return;
-
-    const styleId = 'custom-page-weaver-fonts';
-    
-    let styleEl = document.getElementById(styleId) as HTMLStyleElement;
-    if (!styleEl) {
-        styleEl = document.createElement('style');
-        styleEl.id = styleId;
-        document.head.appendChild(styleEl);
-    }
-    
-    const newRules = customFonts.map(font => `
-        @font-face {
-            font-family: '${font.family}';
-            src: url(${font.src});
-        }
-    `).join('\n');
-
-    styleEl.innerHTML += newRules;
-};
-
-
 export const FontProvider = ({ children }: { children: ReactNode }) => {
     const [fonts, setFonts] = useState<FontOption[]>(defaultFonts);
     const { toast } = useToast();
 
+    // Effect to load fonts from localStorage on initial mount
     useEffect(() => {
         try {
             const savedCustomFontsJSON = localStorage.getItem('page-weaver-custom-fonts');
             if (savedCustomFontsJSON) {
                 const savedCustomFonts: FontOption[] = JSON.parse(savedCustomFontsJSON);
                 if (savedCustomFonts.length > 0) {
-                    setFonts(prev => [...defaultFonts, ...savedCustomFonts]);
-                    injectFontFaces(savedCustomFonts);
+                    setFonts(prevFonts => {
+                        const existingDefaultFonts = prevFonts.filter(f => !f.isCustom);
+                        return [...existingDefaultFonts, ...savedCustomFonts];
+                    });
                 }
             }
         } catch (e) {
@@ -55,17 +35,49 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
         }
     }, []);
 
+    // This effect runs whenever the fonts array changes, ensuring custom fonts are always injected.
+    useEffect(() => {
+        const customFonts = fonts.filter(f => f.isCustom && f.src);
+
+        const styleId = 'custom-page-weaver-fonts';
+        let styleEl = document.getElementById(styleId) as HTMLStyleElement;
+        
+        if (!styleEl) {
+            styleEl = document.createElement('style');
+            styleEl.id = styleId;
+            document.head.appendChild(styleEl);
+        }
+
+        const fontRules = customFonts.map(font => `
+            @font-face {
+                font-family: '${font.family}';
+                src: url(${font.src});
+            }
+        `).join('\n');
+
+        // Overwrite the content to ensure it's always in sync with the state
+        if (styleEl.innerHTML !== fontRules) {
+            styleEl.innerHTML = fontRules;
+        }
+    }, [fonts]);
+
+
     const addCustomFonts = useCallback(async (zipFile: File) => {
         try {
             const zip = await JSZip.loadAsync(zipFile);
             const newFonts: FontOption[] = [];
-            const allCurrentFonts = [...fonts]; // Use a snapshot
+            const existingFonts = fonts;
 
             for (const filename in zip.files) {
                 if (/\.(otf|ttf|woff|woff2)$/i.test(filename) && !zip.files[filename].dir) {
                     const fontFile = zip.files[filename];
+                    const fontName = filename.split('/').pop()!.replace(/\.[^/.]+$/, "").replace(/[-_]/g, ' ');
+
+                    if (existingFonts.some(f => f.name === fontName)) {
+                        continue;
+                    }
+
                     const blob = await fontFile.async('blob');
-                    
                     const dataUrl = await new Promise<string>((resolve, reject) => {
                         const reader = new FileReader();
                         reader.onload = e => resolve(e.target?.result as string);
@@ -73,17 +85,13 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
                         reader.readAsDataURL(blob);
                     });
 
-                    const fontName = filename.split('/').pop()!.replace(/\.[^/.]+$/, "").replace(/[-_]/g, ' ');
-                    
-                    if (allCurrentFonts.some(f => f.name === fontName)) continue;
-
                     const fontFamily = `c-${fontName.replace(/\s+/g, '-').toLowerCase()}-${Date.now().toString().slice(-4)}`;
                     
                     newFonts.push({
                         name: fontName,
-                        value: fontFamily, // For backward compatibility/uniqueness
+                        value: fontFamily,
                         family: fontFamily,
-                        className: '', // Custom fonts don't have tailwind classes
+                        className: '',
                         isCustom: true,
                         src: dataUrl,
                     });
@@ -91,10 +99,12 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
             }
 
             if (newFonts.length > 0) {
-                const updatedCustomFonts = [...fonts.filter(f => f.isCustom), ...newFonts];
-                localStorage.setItem('page-weaver-custom-fonts', JSON.stringify(updatedCustomFonts));
-                setFonts(prev => [...prev, ...newFonts]);
-                injectFontFaces(newFonts);
+                setFonts(prevFonts => {
+                    const existingCustomFonts = prevFonts.filter(f => f.isCustom);
+                    const updatedCustomFonts = [...existingCustomFonts, ...newFonts];
+                    localStorage.setItem('page-weaver-custom-fonts', JSON.stringify(updatedCustomFonts));
+                    return [...prevFonts, ...newFonts];
+                });
                 toast({ title: "Fonts added!", description: `${newFonts.length} new fonts have been added.` });
             } else {
                 toast({ variant: "default", title: "No new fonts found", description: "The ZIP file did not contain any new font files, or the fonts already exist." });
