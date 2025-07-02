@@ -154,10 +154,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         toast({ title: "Page Saved!", description: "Your changes have been saved successfully." });
     } catch (error) {
         console.error("A critical error occurred during the save process:", error);
+        
+        let description = "An unexpected error occurred. Check the console for details.";
+        if (error instanceof Error && (error.name === 'QuotaExceededError' || error.message.includes('exceeded the quota'))) {
+            description = "Could not save page data. Content like a large image or video might be too large for browser storage. Please try using smaller files."
+        }
+
         toast({
           variant: 'destructive',
           title: 'Save Failed',
-          description: "An unexpected error occurred. Check the console for details.",
+          description,
         });
     }
   }, [toast]);

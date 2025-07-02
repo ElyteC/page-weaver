@@ -77,8 +77,7 @@ export async function getFile(id: string): Promise<string | null> {
 export function isLargeDataUri(str: string | undefined | null): boolean {
   if (!str || !str.startsWith('data:')) return false;
   // A data URI's length can be roughly 4/3 the size of the data.
-  // localStorage is ~5MB. Let's be conservative and say anything > 1MB should be stored in IDB.
-  // 1MB in bytes = 1024 * 1024. Length is in characters.
+  // localStorage is ~5MB. We'll be conservative and say anything > 256KB should be stored in IDB.
   const sizeInBytes = str.length * (3/4);
-  return sizeInBytes > 1024 * 1024; // 1 MB threshold
+  return sizeInBytes > 256 * 1024; // 256 KB threshold
 }
