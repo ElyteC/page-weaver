@@ -24,8 +24,12 @@ import { useFonts } from '@/context/FontContext';
 
 const NavLinks = ({ items, isMobile = false, onLinkClick, fontFamily, fontColor }: { items: any[], isMobile?: boolean, onLinkClick?: () => void, fontFamily?: string, fontColor?: string }) => {
   if (!items || items.length === 0) return null;
-  const { fonts } = useFonts();
-  const selectedFont = fonts.find(f => f.family === fontFamily);
+  const fontContext = useFonts();
+  
+  if (!fontContext) return null;
+  
+  const { fonts } = fontContext;
+  const selectedFont = fonts.find(f => f && f.family === fontFamily);
   const isCustomFont = selectedFont?.isCustom;
   const linkClassName = !isCustomFont ? selectedFont?.className : '';
 
@@ -107,7 +111,7 @@ const Header = () => {
   
   const themeContext = useContext(ThemeContext);
   const navContext = useContext(NavigationContext);
-  const { fonts } = useFonts();
+  const fontContext = useFonts();
   const { isAuthenticated } = useAuth();
   const logoInputRef = useRef<HTMLInputElement>(null);
 
@@ -117,9 +121,13 @@ const Header = () => {
   if (navContext === undefined) {
     throw new Error("Header must be used within a NavigationProvider");
   }
+  if (fontContext === undefined) {
+    return null;
+  }
 
   const { theme, setTheme, isLoaded } = themeContext
   const { menuItems } = navContext;
+  const { fonts } = fontContext;
   
   const displayLogoSrc = useStoredFile(theme.logoSrc);
   const displayHeaderBgImage = useStoredFile(theme.headerBgImage);
@@ -150,10 +158,10 @@ const Header = () => {
     }
   };
   
-  const selectedTitleFont = fonts.find(f => f.family === theme.titleFont);
+  const selectedTitleFont = fonts && fonts.find(f => f && f.family === theme.titleFont);
   const isCustomTitleFont = selectedTitleFont?.isCustom;
 
-  const selectedMenuFont = fonts.find(f => f.family === theme.menuFontFamily);
+  const selectedMenuFont = fonts && fonts.find(f => f && f.family === theme.menuFontFamily);
   const isCustomMenuFont = selectedMenuFont?.isCustom;
   const menuLinkClassName = !isCustomMenuFont ? selectedMenuFont?.className : '';
 

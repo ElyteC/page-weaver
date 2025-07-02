@@ -1,14 +1,15 @@
 
 "use client"
 import React, { createContext, useState, useEffect, useContext, useCallback, ReactNode } from 'react';
-import { fontOptions as defaultFonts } from '@/lib/fonts';
 import type { FontOption, FontVariant } from '@/lib/types';
 import JSZip from 'jszip';
 import { useToast } from '@/hooks/use-toast';
+import { defaultFont } from '@/lib/fonts';
 
 interface FontContextProps {
   fonts: FontOption[];
   addCustomFonts: (zipFile: File) => Promise<void>;
+  deleteCustomFont: (fontValue: string) => void;
 }
 
 export const FontContext = createContext<FontContextProps | undefined>(undefined);
@@ -34,26 +35,22 @@ function parseFontFileName(filename: string): { familyName: string; weight: stri
   let style: 'normal' | 'italic' = 'normal';
   let weight = '400';
 
-  // Extract style
   if (/\b(italic|oblique)\b/i.test(baseName)) {
     style = 'italic';
     baseName = baseName.replace(/\b(italic|oblique)\b/gi, '').trim();
   }
 
-  // Extract weight from common keywords
   const nameParts = baseName.split(/[-_\s]+/);
-  let weightFound = false;
   for (let i = nameParts.length - 1; i >= 0; i--) {
     const part = nameParts[i].toLowerCase();
     if (FONT_WEIGHTS[part]) {
       weight = FONT_WEIGHTS[part];
       nameParts.splice(i, 1);
-      weightFound = true;
       break; 
     }
   }
 
-  let familyName = nameParts.join(' ').replace(/[-_]/g, ' ').trim();
+  let familyName = nameParts.join(' ').replace(/[-_]/g, ' ').replace(/\b(Regular|Normal)\b/gi, '').trim();
   if (!familyName) familyName = 'Untitled';
 
   return { familyName, weight, style };
@@ -61,7 +58,7 @@ function parseFontFileName(filename: string): { familyName: string; weight: stri
 
 
 export const FontProvider = ({ children }: { children: ReactNode }) => {
-    const [fonts, setFonts] = useState<FontOption[]>(defaultFonts);
+    const [fonts, setFonts] = useState<FontOption[]>([defaultFont]);
     const { toast } = useToast();
 
     useEffect(() => {
@@ -70,32 +67,17 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
             if (savedCustomFontsJSON) {
                 const savedFonts: FontOption[] = JSON.parse(savedCustomFontsJSON);
 
-                // Filter for valid custom fonts to prevent loading corrupted data
-                const validCustomFonts = savedFonts.filter(
-                    (font) => font.isCustom && font.name && font.value && font.family && Array.isArray(font.variants)
-                );
-                
-                // Consolidate fonts by family to remove duplicates
                 const fontMap = new Map<string, FontOption>();
-                validCustomFonts.forEach(font => {
-                    if (fontMap.has(font.value)) {
-                        // Merge variants if family already exists
-                        const existingFont = fontMap.get(font.value)!;
-                        const existingVariants = new Set(existingFont.variants!.map(v => `${v.weight}-${v.style}`));
-                        font.variants?.forEach(newVariant => {
-                            if (!existingVariants.has(`${newVariant.weight}-${newVariant.style}`)) {
-                                existingFont.variants!.push(newVariant);
-                            }
-                        });
-                    } else {
-                        fontMap.set(font.value, font);
-                    }
-                });
+                savedFonts
+                    .filter(f => f.isCustom && f.name && f.value && f.family && Array.isArray(f.variants))
+                    .forEach(font => {
+                        fontMap.set(font.family, font);
+                    });
 
                 const consolidatedFonts = Array.from(fontMap.values());
                 
-                // If consolidation happened, update localStorage with the clean data
                 if (consolidatedFonts.length !== savedFonts.length) {
+                    console.log("Correcting saved fonts from", savedFonts.length, "to", consolidatedFonts.length);
                     localStorage.setItem('page-weaver-custom-fonts', JSON.stringify(consolidatedFonts));
                 }
                 
@@ -136,101 +118,134 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
     }, [fonts]);
 
 
-    const addCustomFonts = useCallback(async (zipFile: File) => {
-        try {
-            const zip = await JSZip.loadAsync(zipFile);
-            const fontDataPromises: Promise<{ familyName: string, weight: string, style: 'normal' | 'italic', src: string } | null>[] = [];
+    const addCustomFonts = useCallback((zipFile: File) => {
+        return (async () => {
+            try {
+                const zip = await JSZip.loadAsync(zipFile);
+                const fontDataPromises: Promise<{ familyName: string, weight: string, style: 'normal' | 'italic', src: string } | null>[] = [];
 
-            for (const filename in zip.files) {
-                if (/\.(otf|ttf|woff|woff2)$/i.test(filename) && !zip.files[filename].dir) {
-                    const fontFile = zip.files[filename];
-                    fontDataPromises.push(
-                        (async () => {
-                            try {
-                                const { familyName, weight, style } = parseFontFileName(filename);
-                                const blob = await fontFile.async('blob');
-                                const dataUrl = await new Promise<string>((resolve, reject) => {
-                                    const reader = new FileReader();
-                                    reader.onload = e => resolve(e.target?.result as string);
-                                    reader.onerror = reject;
-                                    reader.readAsDataURL(blob);
-                                });
-                                return { familyName, weight, style, src: dataUrl };
-                            } catch (error) {
-                                console.error(`Failed to process font file ${filename}:`, error);
-                                return null;
-                            }
-                        })()
-                    );
+                for (const filename in zip.files) {
+                    if (/\.(otf|ttf|woff|woff2)$/i.test(filename) && !zip.files[filename].dir) {
+                        const fontFile = zip.files[filename];
+                        fontDataPromises.push(
+                            (async () => {
+                                try {
+                                    const { familyName, weight, style } = parseFontFileName(filename);
+                                    const blob = await fontFile.async('blob');
+                                    const dataUrl = await new Promise<string>((resolve, reject) => {
+                                        const reader = new FileReader();
+                                        reader.onload = e => resolve(e.target?.result as string);
+                                        reader.onerror = reject;
+                                        reader.readAsDataURL(blob);
+                                    });
+                                    return { familyName, weight, style, src: dataUrl };
+                                } catch (error) {
+                                    console.error(`Failed to process font file ${filename}:`, error);
+                                    return null;
+                                }
+                            })()
+                        );
+                    }
                 }
-            }
-            
-            const resolvedFontsData = (await Promise.all(fontDataPromises)).filter((f): f is { familyName: string, weight: string, style: 'normal' | 'italic', src: string } => f !== null);
-            
-            if (resolvedFontsData.length === 0) {
-                 toast({ variant: "default", title: "No fonts found", description: "The ZIP file did not contain any valid font files." });
-                 return;
-            }
-
-            const newFontFamilies: { [key: string]: FontOption } = {};
-            resolvedFontsData.forEach(data => {
-                const familyCssName = `c-${data.familyName.replace(/\s+/g, '-').toLowerCase()}`;
-                if (!newFontFamilies[familyCssName]) {
-                    newFontFamilies[familyCssName] = {
-                        name: data.familyName,
-                        value: familyCssName,
-                        family: familyCssName,
-                        className: '',
-                        isCustom: true,
-                        variants: [],
-                    };
+                
+                const resolvedFontsData = (await Promise.all(fontDataPromises)).filter((f): f is { familyName: string, weight: string, style: 'normal' | 'italic', src: string } => f !== null);
+                
+                if (resolvedFontsData.length === 0) {
+                     toast({ variant: "default", title: "No fonts found", description: "The ZIP file did not contain any valid font files." });
+                     return;
                 }
-                newFontFamilies[familyCssName].variants!.push({
-                    weight: data.weight,
-                    style: data.style,
-                    src: data.src,
-                });
-            });
 
-            setFonts(currentFonts => {
-                const updatedFonts = [...currentFonts];
-                let fontsWereUpdated = false;
+                setFonts(currentFonts => {
+                    const newFontFamilies: { [key: string]: FontOption } = {};
+                    
+                    resolvedFontsData.forEach(data => {
+                        if (!newFontFamilies[data.familyName]) {
+                            newFontFamilies[data.familyName] = {
+                                name: data.familyName,
+                                value: `c-${data.familyName.replace(/\s+/g, '-').toLowerCase()}`,
+                                family: data.familyName,
+                                className: '',
+                                isCustom: true,
+                                variants: [],
+                            };
+                        }
+                        const variantExists = newFontFamilies[data.familyName].variants!.some(v => v.weight === data.weight && v.style === data.style);
+                        if (!variantExists) {
+                           newFontFamilies[data.familyName].variants!.push({
+                                weight: data.weight,
+                                style: data.style,
+                                src: data.src,
+                            });
+                        }
+                    });
 
-                Object.values(newFontFamilies).forEach(newFamily => {
-                    const existingFont = updatedFonts.find(f => f.value === newFamily.value);
+                    const updatedFonts = [...currentFonts];
+                    let fontsWereUpdated = false;
 
-                    if (existingFont) { // Family exists, merge variants
-                        const existingVariants = new Set(existingFont.variants!.map(v => `${v.weight}-${v.style}`));
-                        newFamily.variants!.forEach(newVariant => {
-                            if (!existingVariants.has(`${newVariant.weight}-${newVariant.style}`)) {
-                                existingFont.variants!.push(newVariant);
-                                fontsWereUpdated = true;
-                            }
-                        });
-                    } else { // New family, add it
-                        updatedFonts.push(newFamily);
-                        fontsWereUpdated = true;
+                    Object.values(newFontFamilies).forEach(newFamily => {
+                        const existingFontIndex = updatedFonts.findIndex(f => f.family === newFamily.family);
+
+                        if (existingFontIndex > -1 && updatedFonts[existingFontIndex].isCustom) {
+                            const existingFont = updatedFonts[existingFontIndex];
+                            const existingVariants = new Set(existingFont.variants!.map(v => `${v.weight}-${v.style}`));
+                            
+                            newFamily.variants!.forEach(newVariant => {
+                                if (!existingVariants.has(`${newVariant.weight}-${newVariant.style}`)) {
+                                    existingFont.variants!.push(newVariant);
+                                    fontsWereUpdated = true;
+                                }
+                            });
+                        } else if (existingFontIndex === -1) {
+                            updatedFonts.push(newFamily);
+                            fontsWereUpdated = true;
+                        }
+                    });
+
+                    if (fontsWereUpdated) {
+                        const customFontsToSave = updatedFonts.filter(f => f.isCustom);
+                        localStorage.setItem('page-weaver-custom-fonts', JSON.stringify(customFontsToSave));
+                        toast({ title: "Fonts updated!", description: `New fonts and variants have been added.` });
+                        return updatedFonts;
+                    } else {
+                        toast({ title: "No new fonts found", description: "All fonts in the ZIP file already exist." });
+                        return currentFonts;
                     }
                 });
 
-                if (fontsWereUpdated) {
-                    const customFontsToSave = updatedFonts.filter(f => f.isCustom);
-                    localStorage.setItem('page-weaver-custom-fonts', JSON.stringify(customFontsToSave));
-                    toast({ title: "Fonts updated!", description: `New fonts and variants have been added.` });
-                    return updatedFonts;
-                } else {
-                    toast({ title: "No new fonts found", description: "All fonts in the ZIP file already exist." });
-                    return currentFonts;
-                }
-            });
+            } catch (error) {
+                console.error("Failed to process ZIP file", error);
+                toast({ variant: "destructive", title: "Error", description: "Could not process the ZIP file." });
+            }
+        })();
+    }, [toast]);
+    
+    const deleteCustomFont = useCallback((fontValue: string) => {
+        setFonts(currentFonts => {
+            const fontToDelete = currentFonts.find(f => f.value === fontValue);
+            if (!fontToDelete || !fontToDelete.isCustom) {
+                toast({
+                    variant: 'destructive',
+                    title: 'Error',
+                    description: 'Cannot delete a default font.',
+                });
+                return currentFonts;
+            }
 
-        } catch (error) {
-            console.error("Failed to process ZIP file", error);
-            toast({ variant: "destructive", title: "Error", description: "Could not process the ZIP file." });
-        }
+            const updatedFonts = currentFonts.filter(f => f.value !== fontValue);
+            
+            const customFontsToSave = updatedFonts.filter(f => f.isCustom);
+            localStorage.setItem('page-weaver-custom-fonts', JSON.stringify(customFontsToSave));
+            
+            toast({
+                title: 'Font Deleted',
+                description: `The font "${fontToDelete.name}" has been removed.`,
+            });
+            
+            return updatedFonts;
+        });
     }, [toast]);
 
-    const value = { fonts, addCustomFonts };
+    const value = { fonts, addCustomFonts, deleteCustomFont };
 
     return (
         <FontContext.Provider value={value}>
@@ -241,8 +256,5 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
 
 export const useFonts = () => {
     const context = useContext(FontContext);
-    if (!context) {
-        throw new Error('useFonts must be used within a FontProvider');
-    }
     return context;
 };

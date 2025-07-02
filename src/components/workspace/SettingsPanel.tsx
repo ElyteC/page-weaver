@@ -29,15 +29,18 @@ interface SettingsPanelProps {
 export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps) {
   const themeContext = useContext(ThemeContext)
   const navContext = useContext(NavigationContext)
-  const { fonts, addCustomFonts } = useFonts();
+  const fontContext = useFonts();
   const [newMenuItemName, setNewMenuItemName] = useState("")
 
-  if (!themeContext || !navContext) {
-    throw new Error("SettingsPanel must be used within ThemeProvider and NavigationProvider")
+  if (!themeContext || !navContext || !fontContext) {
+    // During SSR, context might not be available on first render.
+    // Returning null prevents a crash and lets React re-render on the client.
+    return null;
   }
 
   const { theme, setTheme } = themeContext
   const { menuItems, addMenuItem, deleteMenuItem } = navContext
+  const { fonts, addCustomFonts, deleteCustomFont } = fontContext
 
   const handleColorChange = (key: 'headerBg' | 'footerBg' | 'blockBg' | 'menuFontColor', value: string) => {
     setTheme(prev => ({ ...prev, [key]: value }))
@@ -272,17 +275,39 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
                         <Input id="font-upload" type="file" accept=".zip" onChange={handleFontUpload} className="text-xs"/>
                         <p className="text-xs text-muted-foreground">Upload a .zip file containing .ttf, .otf, .woff, or .woff2 files.</p>
                     </div>
+                  <Separator />
+                  <h4 className="font-semibold">Installed Fonts</h4>
+                  <div className="space-y-2">
+                    {fonts && fonts.map(font => (
+                      <div key={font.value} className="flex items-center justify-between bg-muted p-2 rounded-md">
+                        <span className="text-sm font-medium" style={{ fontFamily: font.isCustom ? font.family : 'inherit' }}>
+                          {font.name}
+                        </span>
+                        {font.isCustom && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7"
+                            onClick={() => deleteCustomFont(font.value)}
+                            title={`Delete ${font.name}`}
+                          >
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                  </div>
               </AccordionContent>
             </AccordionItem>
 
             <AccordionItem value="menu">
-              <AccordionTrigger className="text-base">Menu</AccordionTrigger>
+              <AccordionTrigger className="text-base">MENU</AccordionTrigger>
               <AccordionContent>
                  <div className="grid grid-cols-1 gap-4 pt-2">
                   <h4 className="font-semibold">Menu Items</h4>
                   <div className="space-y-2">
-                    {menuItems.map(item => (
+                    {menuItems && menuItems.map(item => (
                       <div key={item.id} className="flex items-center justify-between bg-muted p-2 rounded-md">
                         <span className="text-sm">{item.name}</span>
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => deleteMenuItem(item.id)}>
@@ -307,8 +332,8 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
                     <Select value={theme.menuFontFamily} onValueChange={(v) => setTheme(p => ({...p, menuFontFamily: v}))}>
                       <SelectTrigger><SelectValue placeholder="Select font" /></SelectTrigger>
                       <SelectContent>
-                        {fonts.map(font => (
-                            <SelectItem key={font.value} value={font.family} style={{fontFamily: font.isCustom ? font.family : 'inherit'}} className={!font.isCustom ? font.className : ''}>
+                        {fonts && fonts.map(font => (
+                            <SelectItem key={font.value} value={font.family} style={{fontFamily: font.family}} className={!font.isCustom ? font.className : ''}>
                                 {font.name}
                             </SelectItem>
                         ))}
