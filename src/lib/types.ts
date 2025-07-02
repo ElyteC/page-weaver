@@ -60,13 +60,19 @@ export interface MenuItem {
   subItems: MenuItem[];
 }
 
+export interface FontVariant {
+  weight: string;
+  style: string;
+  src: string;
+}
+
 export interface FontOption {
   name: string;
-  value: string; // Used as a unique identifier for font options
-  family: string; // The font-family value for CSS
-  className: string; // The tailwind class if applicable
+  value: string;
+  family: string;
+  className: string;
   isCustom: boolean;
-  src?: string; // data URI for custom fonts
+  variants?: FontVariant[];
 }
 
 export interface Theme {
