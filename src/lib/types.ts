@@ -98,5 +98,6 @@ export interface Theme {
   titleStyle: 'italic' | 'normal';
   menuFontFamily?: string;
   menuFontColor?: string;
+  menuFontSize?: number;
   menuJustifyContent?: 'flex-start' | 'center' | 'flex-end' | 'space-between';
 }

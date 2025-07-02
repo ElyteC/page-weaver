@@ -22,7 +22,7 @@ import { useStoredFile } from '@/hooks/useStoredFile';
 import { Skeleton } from '../ui/skeleton';
 import { useFonts } from '@/context/FontContext';
 
-const NavLinks = ({ items, isMobile = false, onLinkClick, fontFamily, fontColor }: { items: any[], isMobile?: boolean, onLinkClick?: () => void, fontFamily?: string, fontColor?: string }) => {
+const NavLinks = ({ items, isMobile = false, onLinkClick, fontFamily, fontColor, fontSize }: { items: any[], isMobile?: boolean, onLinkClick?: () => void, fontFamily?: string, fontColor?: string, fontSize?: number }) => {
   if (!items || items.length === 0) return null;
   const fontContext = useFonts();
   
@@ -36,7 +36,11 @@ const NavLinks = ({ items, isMobile = false, onLinkClick, fontFamily, fontColor 
   const LinkComponent = ({ item, className }: { item: any, className?: string }) => (
     <Button variant="ghost" asChild 
       className={cn(className, linkClassName)} 
-      style={{ color: fontColor, fontFamily: isCustomFont ? fontFamily : undefined }}
+      style={{ 
+        color: fontColor, 
+        fontFamily: isCustomFont ? fontFamily : undefined,
+        fontSize: fontSize ? `${fontSize}px` : undefined
+      }}
     >
       <Link href={item.path} onClick={onLinkClick}>{item.name}</Link>
     </Button>
@@ -51,7 +55,11 @@ const NavLinks = ({ items, isMobile = false, onLinkClick, fontFamily, fontColor 
               <>
                 <AccordionTrigger 
                   className={cn("flex justify-between w-full py-2 px-4 text-left", linkClassName)} 
-                  style={{ color: fontColor, fontFamily: isCustomFont ? fontFamily : undefined }}
+                  style={{ 
+                    color: fontColor, 
+                    fontFamily: isCustomFont ? fontFamily : undefined,
+                    fontSize: fontSize ? `${fontSize}px` : undefined
+                  }}
                 >
                   {item.name}
                 </AccordionTrigger>
@@ -81,7 +89,11 @@ const NavLinks = ({ items, isMobile = false, onLinkClick, fontFamily, fontColor 
             <PopoverTrigger asChild>
               <Button variant="ghost" 
                 className={cn(linkClassName)} 
-                style={{ color: fontColor, fontFamily: isCustomFont ? fontFamily : undefined }}
+                style={{ 
+                  color: fontColor, 
+                  fontFamily: isCustomFont ? fontFamily : undefined,
+                  fontSize: fontSize ? `${fontSize}px` : undefined
+                }}
               >
                 {item.name} <ChevronDown className="h-4 w-4 ml-1" />
               </Button>
@@ -325,8 +337,8 @@ const Header = () => {
           </div>
           <div className="flex items-center gap-2 flex-grow" style={{justifyContent: theme.menuJustifyContent}}>
             <nav className="hidden md:flex items-center space-x-1 text-sm font-medium">
-              <Button variant="ghost" asChild className={cn(menuLinkClassName)} style={{color: theme.menuFontColor, fontFamily: isCustomMenuFont ? theme.menuFontFamily : undefined}}><Link href="/">Home</Link></Button>
-              <NavLinks items={menuItems} fontFamily={theme.menuFontFamily} fontColor={theme.menuFontColor} />
+              <Button variant="ghost" asChild className={cn(menuLinkClassName)} style={{color: theme.menuFontColor, fontFamily: isCustomMenuFont ? theme.menuFontFamily : undefined, fontSize: theme.menuFontSize ? `${theme.menuFontSize}px` : undefined}}><Link href="/">Home</Link></Button>
+              <NavLinks items={menuItems} fontFamily={theme.menuFontFamily} fontColor={theme.menuFontColor} fontSize={theme.menuFontSize} />
             </nav>
             <div className="hidden md:flex items-center gap-2">
               <Button>Get Started</Button>
@@ -353,8 +365,8 @@ const Header = () => {
                 </SheetTrigger>
                 <SheetContent>
                   <div className="flex flex-col space-y-4 pt-8">
-                    <Button variant="ghost" asChild className="w-full justify-start py-2 px-4"><Link href="/" onClick={() => setIsMobileMenuOpen(false)}>Home</Link></Button>
-                    <NavLinks items={menuItems} isMobile onLinkClick={() => setIsMobileMenuOpen(false)} fontFamily={theme.menuFontFamily} fontColor={theme.menuFontColor}/>
+                    <Button variant="ghost" asChild className="w-full justify-start py-2 px-4" style={{fontSize: theme.menuFontSize ? `${theme.menuFontSize}px` : undefined}}><Link href="/" onClick={() => setIsMobileMenuOpen(false)}>Home</Link></Button>
+                    <NavLinks items={menuItems} isMobile onLinkClick={() => setIsMobileMenuOpen(false)} fontFamily={theme.menuFontFamily} fontColor={theme.menuFontColor} fontSize={theme.menuFontSize}/>
                     <Button className="mt-4">Get Started</Button>
                   </div>
                 </SheetContent>

@@ -36,6 +36,7 @@ const defaultTheme: Theme = {
   titleStyle: 'normal',
   menuFontFamily: 'font-body',
   menuFontColor: '#000000',
+  menuFontSize: 14,
   menuJustifyContent: 'flex-start',
 }
 

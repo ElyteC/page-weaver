@@ -276,7 +276,7 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
                   <Separator />
                   <h4 className="font-semibold">Installed Fonts</h4>
                   <div className="space-y-2">
-                    {fonts && fonts.filter(Boolean).map(font => (
+                    {fonts.filter(Boolean).map(font => (
                       <div key={font.value} className="flex items-center justify-between bg-muted p-2 rounded-md">
                         <span className="text-sm font-medium" style={{ fontFamily: font.isCustom ? font.family : 'inherit' }}>
                           {font.name}
@@ -330,7 +330,7 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
                     <Select value={theme.menuFontFamily} onValueChange={(v) => setTheme(p => ({...p, menuFontFamily: v}))}>
                       <SelectTrigger><SelectValue placeholder="Select font" /></SelectTrigger>
                       <SelectContent>
-                        {fonts && fonts.filter(Boolean).map(font => (
+                        {fonts.filter(Boolean).map(font => (
                             <SelectItem key={font.value} value={font.family} style={{fontFamily: font.isCustom ? font.family : 'inherit'}} className={!font.isCustom ? font.className : ''}>
                                 {font.name}
                             </SelectItem>
@@ -341,6 +341,17 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
                   <div className="grid grid-cols-1 items-center gap-2">
                     <Label>Font Color</Label>
                     <input type="color" value={theme.menuFontColor || '#000000'} onChange={(e) => handleColorChange('menuFontColor', e.target.value)} className="w-full h-10 p-1 border border-input rounded-md cursor-pointer bg-card" />
+                  </div>
+                  <div className="grid grid-cols-1 items-center gap-2">
+                    <Label>Font Size</Label>
+                    <Slider 
+                        value={[theme.menuFontSize || 14]} 
+                        min={10} 
+                        max={24} 
+                        step={1} 
+                        onValueChange={(v) => setTheme(p => ({...p, menuFontSize: v[0]}))}
+                    />
+                    <span className="text-sm text-muted-foreground text-center">{theme.menuFontSize || 14}px</span>
                   </div>
                   <div className="grid grid-cols-1 items-center gap-2">
                     <Label>Alignment</Label>
@@ -364,5 +375,3 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
     </Sheet>
   )
 }
-
-    
