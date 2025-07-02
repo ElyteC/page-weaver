@@ -281,7 +281,7 @@ const Header = () => {
                               <SelectValue placeholder="Select a font" />
                             </SelectTrigger>
                             <SelectContent>
-                              {fonts.map(font => (
+                              {fonts.filter(Boolean).map(font => (
                                 <SelectItem key={font.value} value={font.family} style={{fontFamily: font.isCustom ? font.family : 'inherit'}} className={!font.isCustom ? font.className : ''}>
                                   {font.name}
                                 </SelectItem>

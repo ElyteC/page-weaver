@@ -18,8 +18,11 @@ interface TextElementProps {
 
 export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
   const { id, content = '', style = {} } = element
-  const { fonts } = useFonts()
+  const fontContext = useFonts()
   const editorRef = useRef<HTMLDivElement>(null)
+
+  if (!fontContext) return null;
+  const { fonts } = fontContext;
 
   const { 
     textAlign = 'left',
@@ -81,7 +84,7 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
                         <SelectValue placeholder="Select a font" />
                     </SelectTrigger>
                     <SelectContent>
-                        {fonts.map(font => (
+                        {fonts.filter(Boolean).map(font => (
                             <SelectItem key={font.value} value={font.family} style={{fontFamily: font.family}} className={!font.isCustom ? font.className : ''}>
                                 {font.name}
                             </SelectItem>

@@ -33,8 +33,6 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
   const [newMenuItemName, setNewMenuItemName] = useState("")
 
   if (!themeContext || !navContext || !fontContext) {
-    // During SSR, context might not be available on first render.
-    // Returning null prevents a crash and lets React re-render on the client.
     return null;
   }
 
@@ -278,7 +276,7 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
                   <Separator />
                   <h4 className="font-semibold">Installed Fonts</h4>
                   <div className="space-y-2">
-                    {fonts && fonts.map(font => (
+                    {fonts && fonts.filter(Boolean).map(font => (
                       <div key={font.value} className="flex items-center justify-between bg-muted p-2 rounded-md">
                         <span className="text-sm font-medium" style={{ fontFamily: font.isCustom ? font.family : 'inherit' }}>
                           {font.name}
@@ -332,8 +330,8 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
                     <Select value={theme.menuFontFamily} onValueChange={(v) => setTheme(p => ({...p, menuFontFamily: v}))}>
                       <SelectTrigger><SelectValue placeholder="Select font" /></SelectTrigger>
                       <SelectContent>
-                        {fonts && fonts.map(font => (
-                            <SelectItem key={font.value} value={font.family} style={{fontFamily: font.family}} className={!font.isCustom ? font.className : ''}>
+                        {fonts && fonts.filter(Boolean).map(font => (
+                            <SelectItem key={font.value} value={font.family} style={{fontFamily: font.isCustom ? font.family : 'inherit'}} className={!font.isCustom ? font.className : ''}>
                                 {font.name}
                             </SelectItem>
                         ))}
@@ -366,3 +364,5 @@ export default function SettingsPanel({ open, onOpenChange }: SettingsPanelProps
     </Sheet>
   )
 }
+
+    
