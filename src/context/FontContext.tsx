@@ -65,63 +65,61 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
     const addCustomFonts = useCallback(async (zipFile: File) => {
         try {
             const zip = await JSZip.loadAsync(zipFile);
-            const newFonts: FontOption[] = [];
-            
-            // Use a Set for efficient duplicate checking against both existing and newly added fonts.
-            const existingFontFamilies = new Set(fonts.map(f => f.family));
+            const fontPromises: Promise<FontOption | null>[] = [];
 
             for (const filename in zip.files) {
                 if (/\.(otf|ttf|woff|woff2)$/i.test(filename) && !zip.files[filename].dir) {
                     const fontFile = zip.files[filename];
-                    const fontFileName = filename.split('/').pop()!;
-                    const fontDisplayName = fontFileName.replace(/\.[^/.]+$/, "").replace(/[-_]/g, ' ');
-                    
-                    const fontFamily = `c-${fontDisplayName.replace(/[^a-zA-Z0-9]/g, '-').replace(/\s+/g, '-').toLowerCase()}`;
-
-                    // If the font family already exists (either from before or from this same zip file), skip it.
-                    if (existingFontFamilies.has(fontFamily)) {
-                        console.warn(`Skipping duplicate font: ${fontDisplayName} (family: ${fontFamily})`);
-                        continue;
-                    }
-
-                    const blob = await fontFile.async('blob');
-                    const dataUrl = await new Promise<string>((resolve, reject) => {
-                        const reader = new FileReader();
-                        reader.onload = e => resolve(e.target?.result as string);
-                        reader.onerror = reject;
-                        reader.readAsDataURL(blob);
-                    });
-                    
-                    const newFont: FontOption = {
-                        name: fontDisplayName,
-                        value: fontFamily, // Use fontFamily for value to ensure uniqueness
-                        family: fontFamily,
-                        className: '',
-                        isCustom: true,
-                        src: dataUrl,
-                    };
-
-                    newFonts.push(newFont);
-                    existingFontFamilies.add(fontFamily); // Add to the set to prevent duplicates within the same ZIP
+                    fontPromises.push((async () => {
+                        const fontDisplayName = filename.split('/').pop()!.replace(/\.[^/.]+$/, "").replace(/[-_]/g, ' ');
+                        const fontFamily = `c-${fontDisplayName.replace(/[^a-zA-Z0-9]/g, '-').replace(/\s+/g, '-').toLowerCase()}`;
+                        
+                        const blob = await fontFile.async('blob');
+                        const dataUrl = await new Promise<string>((resolve, reject) => {
+                            const reader = new FileReader();
+                            reader.onload = e => resolve(e.target?.result as string);
+                            reader.onerror = reject;
+                            reader.readAsDataURL(blob);
+                        });
+                        
+                        return {
+                            name: fontDisplayName,
+                            value: fontFamily,
+                            family: fontFamily,
+                            className: '',
+                            isCustom: true,
+                            src: dataUrl,
+                        };
+                    })());
                 }
             }
+            
+            const resolvedFonts = (await Promise.all(fontPromises)).filter((f): f is FontOption => f !== null);
 
-            if (newFonts.length > 0) {
+            if (resolvedFonts.length > 0) {
                 setFonts(prevFonts => {
-                    const updatedFonts = [...prevFonts, ...newFonts];
+                    const existingFontFamilies = new Set(prevFonts.map(f => f.family));
+                    const uniqueNewFonts = resolvedFonts.filter(f => !existingFontFamilies.has(f.family));
+
+                    if (uniqueNewFonts.length === 0) {
+                        toast({ variant: "default", title: "No new fonts found", description: "The ZIP file did not contain any new font files, or the fonts already exist." });
+                        return prevFonts;
+                    }
+
+                    const updatedFonts = [...prevFonts, ...uniqueNewFonts];
                     const customFontsToSave = updatedFonts.filter(f => f.isCustom);
                     localStorage.setItem('page-weaver-custom-fonts', JSON.stringify(customFontsToSave));
+                    toast({ title: "Fonts added!", description: `${uniqueNewFonts.length} new fonts have been added.` });
                     return updatedFonts;
                 });
-                toast({ title: "Fonts added!", description: `${newFonts.length} new fonts have been added.` });
             } else {
-                toast({ variant: "default", title: "No new fonts found", description: "The ZIP file did not contain any new font files, or the fonts already exist." });
+                toast({ variant: "default", title: "No new fonts found", description: "The ZIP file did not contain any valid font files." });
             }
         } catch (error) {
             console.error("Failed to process ZIP file", error);
             toast({ variant: "destructive", title: "Error", description: "Could not process the ZIP file." });
         }
-    }, [fonts, toast]);
+    }, [toast]);
 
     const value = { fonts, addCustomFonts };
 

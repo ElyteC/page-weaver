@@ -1,5 +1,4 @@
 import type {Config} from 'tailwindcss';
-import { fontOptions } from './src/lib/fonts';
 
 export default {
   darkMode: ['class'],
@@ -8,23 +7,12 @@ export default {
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
   ],
-  safelist: fontOptions.map(font => font.value),
   theme: {
     extend: {
       fontFamily: {
         body: ['Inter', 'sans-serif'],
         headline: ['Inter', 'sans-serif'],
         code: ['monospace'],
-        roboto: ['Roboto', 'sans-serif'],
-        openSans: ['"Open Sans"', 'sans-serif'],
-        lato: ['Lato', 'sans-serif'],
-        montserrat: ['Montserrat', 'sans-serif'],
-        oswald: ['Oswald', 'sans-serif'],
-        playfair: ['"Playfair Display"', 'serif'],
-        poppins: ['Poppins', 'sans-serif'],
-        raleway: ['Raleway', 'sans-serif'],
-        merriweather: ['Merriweather', 'serif'],
-        nunito: ['Nunito', 'sans-serif'],
       },
       colors: {
         background: 'hsl(var(--background))',
