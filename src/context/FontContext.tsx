@@ -51,7 +51,7 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
         const fontRules = customFonts.map(font => `
             @font-face {
                 font-family: '${font.family}';
-                src: url(${font.src});
+                src: url('${font.src}');
             }
         `).join('\n');
 
@@ -71,9 +71,13 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
             for (const filename in zip.files) {
                 if (/\.(otf|ttf|woff|woff2)$/i.test(filename) && !zip.files[filename].dir) {
                     const fontFile = zip.files[filename];
-                    const fontName = filename.split('/').pop()!.replace(/\.[^/.]+$/, "").replace(/[-_]/g, ' ');
+                    const fontFileName = filename.split('/').pop()!;
+                    const fontDisplayName = fontFileName.replace(/\.[^/.]+$/, "").replace(/[-_]/g, ' ');
+                    
+                    // Create a stable, CSS-friendly font-family name
+                    const fontFamily = `c-${fontDisplayName.replace(/[^a-zA-Z0-9]/g, '-').replace(/\s+/g, '-').toLowerCase()}`;
 
-                    if (existingFonts.some(f => f.name === fontName)) {
+                    if (existingFonts.some(f => f.family === fontFamily)) {
                         continue;
                     }
 
@@ -84,11 +88,9 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
                         reader.onerror = reject;
                         reader.readAsDataURL(blob);
                     });
-
-                    const fontFamily = `c-${fontName.replace(/\s+/g, '-').toLowerCase()}-${Date.now().toString().slice(-4)}`;
                     
                     newFonts.push({
-                        name: fontName,
+                        name: fontDisplayName,
                         value: fontFamily,
                         family: fontFamily,
                         className: '',
@@ -100,10 +102,11 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
 
             if (newFonts.length > 0) {
                 setFonts(prevFonts => {
-                    const existingCustomFonts = prevFonts.filter(f => f.isCustom);
-                    const updatedCustomFonts = [...existingCustomFonts, ...newFonts];
-                    localStorage.setItem('page-weaver-custom-fonts', JSON.stringify(updatedCustomFonts));
-                    return [...prevFonts, ...newFonts];
+                    const allCustomFonts = [...prevFonts.filter(f => f.isCustom), ...newFonts];
+                    // Save all custom fonts to localStorage
+                    localStorage.setItem('page-weaver-custom-fonts', JSON.stringify(allCustomFonts));
+                    // Return the new complete list for the state
+                    return [...prevFonts.filter(f => !f.isCustom), ...allCustomFonts];
                 });
                 toast({ title: "Fonts added!", description: `${newFonts.length} new fonts have been added.` });
             } else {
