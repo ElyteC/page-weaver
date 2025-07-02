@@ -17,21 +17,37 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
     const [fonts, setFonts] = useState<FontOption[]>(defaultFonts);
     const { toast } = useToast();
 
-    // Effect to load fonts from localStorage on initial mount
+    // Effect to load fonts from localStorage on initial mount and clean up duplicates
     useEffect(() => {
         try {
             const savedCustomFontsJSON = localStorage.getItem('page-weaver-custom-fonts');
             if (savedCustomFontsJSON) {
                 const savedCustomFonts: FontOption[] = JSON.parse(savedCustomFontsJSON);
-                if (savedCustomFonts.length > 0) {
+
+                // Deduplicate loaded fonts to fix any previous state corruption
+                const uniqueCustomFonts: FontOption[] = [];
+                const seenFamilies = new Set<string>();
+                for (const font of savedCustomFonts) {
+                    if (!seenFamilies.has(font.family)) {
+                        uniqueCustomFonts.push(font);
+                        seenFamilies.add(font.family);
+                    }
+                }
+                
+                // If deduplication resulted in changes, update localStorage silently
+                if (uniqueCustomFonts.length !== savedCustomFonts.length) {
+                    localStorage.setItem('page-weaver-custom-fonts', JSON.stringify(uniqueCustomFonts));
+                }
+
+                if (uniqueCustomFonts.length > 0) {
                     setFonts(prevFonts => {
                         const existingDefaultFonts = prevFonts.filter(f => !f.isCustom);
-                        return [...existingDefaultFonts, ...savedCustomFonts];
+                        return [...existingDefaultFonts, ...uniqueCustomFonts];
                     });
                 }
             }
         } catch (e) {
-            console.error("Failed to load custom fonts", e);
+            console.error("Failed to load or clean custom fonts", e);
         }
     }, []);
 
@@ -99,7 +115,14 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
             if (resolvedFonts.length > 0) {
                 setFonts(prevFonts => {
                     const existingFontFamilies = new Set(prevFonts.map(f => f.family));
-                    const uniqueNewFonts = resolvedFonts.filter(f => !existingFontFamilies.has(f.family));
+                    const uniqueNewFonts: FontOption[] = [];
+    
+                    for (const font of resolvedFonts) {
+                        if (!existingFontFamilies.has(font.family)) {
+                            uniqueNewFonts.push(font);
+                            existingFontFamilies.add(font.family); // Add to set to prevent duplicates from within the same ZIP
+                        }
+                    }
 
                     if (uniqueNewFonts.length === 0) {
                         toast({ variant: "default", title: "No new fonts found", description: "The ZIP file did not contain any new font files, or the fonts already exist." });
