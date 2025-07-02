@@ -18,16 +18,16 @@ const injectFontFaces = (fontsToInject: FontOption[]) => {
 
     const styleId = 'custom-page-weaver-fonts';
     
-    const existingStyleEl = document.getElementById(styleId) as HTMLStyleElement;
-    const styleEl = existingStyleEl || document.createElement('style');
-    if (!existingStyleEl) {
+    let styleEl = document.getElementById(styleId) as HTMLStyleElement;
+    if (!styleEl) {
+        styleEl = document.createElement('style');
         styleEl.id = styleId;
         document.head.appendChild(styleEl);
     }
     
     const newRules = customFonts.map(font => `
         @font-face {
-            font-family: '${font.value}';
+            font-family: '${font.family}';
             src: url(${font.src});
         }
     `).join('\n');
@@ -59,7 +59,7 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
         try {
             const zip = await JSZip.loadAsync(zipFile);
             const newFonts: FontOption[] = [];
-            const existingCustomFonts = fonts.filter(f => f.isCustom);
+            const allCurrentFonts = [...fonts]; // Use a snapshot
 
             for (const filename in zip.files) {
                 if (/\.(otf|ttf|woff|woff2)$/i.test(filename) && !zip.files[filename].dir) {
@@ -74,13 +74,16 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
                     });
 
                     const fontName = filename.split('/').pop()!.replace(/\.[^/.]+$/, "").replace(/[-_]/g, ' ');
-                    const cssFontFamily = `c-${fontName.replace(/\s+/g, '-').toLowerCase()}-${Date.now().toString().slice(-4)}`;
                     
-                    if (fonts.some(f => f.name === fontName)) continue;
+                    if (allCurrentFonts.some(f => f.name === fontName)) continue;
 
+                    const fontFamily = `c-${fontName.replace(/\s+/g, '-').toLowerCase()}-${Date.now().toString().slice(-4)}`;
+                    
                     newFonts.push({
                         name: fontName,
-                        value: cssFontFamily,
+                        value: fontFamily, // For backward compatibility/uniqueness
+                        family: fontFamily,
+                        className: '', // Custom fonts don't have tailwind classes
                         isCustom: true,
                         src: dataUrl,
                     });
@@ -88,7 +91,7 @@ export const FontProvider = ({ children }: { children: ReactNode }) => {
             }
 
             if (newFonts.length > 0) {
-                const updatedCustomFonts = [...existingCustomFonts, ...newFonts];
+                const updatedCustomFonts = [...fonts.filter(f => f.isCustom), ...newFonts];
                 localStorage.setItem('page-weaver-custom-fonts', JSON.stringify(updatedCustomFonts));
                 setFonts(prev => [...prev, ...newFonts]);
                 injectFontFaces(newFonts);

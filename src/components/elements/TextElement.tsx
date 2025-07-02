@@ -1,5 +1,4 @@
 import { cn } from "@/lib/utils"
-import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 import type { Element } from "@/lib/types"
 import { AlignCenter, AlignLeft, AlignRight, Bold, Italic } from "lucide-react"
@@ -9,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Input } from "../ui/input"
 import { Separator } from "../ui/separator"
 import { useFonts } from "@/context/FontContext"
+import React, { useEffect, useRef } from "react"
 
 interface TextElementProps {
   element: Element
@@ -18,18 +18,44 @@ interface TextElementProps {
 
 export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
   const { id, content = '', style = {} } = element
-  const { fonts } = useFonts();
-  const { 
-    fontWeight = 'normal', 
-    fontStyle = 'normal', 
-    textAlign = 'left',
-    fontFamily = 'font-body',
-    fontSize = 16,
-    color,
-  } = style
+  const { fonts } = useFonts()
+  const editorRef = useRef<HTMLDivElement>(null)
 
-  const toggleStyle = (key: 'fontWeight' | 'fontStyle', value: 'bold' | 'italic', defaultValue: 'normal') => {
-    onUpdate(id, { style: { ...style, [key]: style[key] === value ? defaultValue : value } })
+  const { 
+    textAlign = 'left',
+    fontSize = 16,
+  } = style
+  
+  // Use a ref to prevent re-rendering on content change from input event
+  const contentRef = useRef(content);
+  useEffect(() => {
+    contentRef.current = content;
+  }, [content]);
+
+  const handleInput = (e: React.FormEvent<HTMLDivElement>) => {
+    const newContent = e.currentTarget.innerHTML;
+    if (contentRef.current !== newContent) {
+      onUpdate(id, { content: newContent });
+    }
+  }
+
+  useEffect(() => {
+    if (canEdit) {
+      document.execCommand('styleWithCSS', false, 'true');
+    }
+  }, [canEdit]);
+
+  const applyCommand = (command: string, value?: string) => {
+    if (!canEdit) return;
+    document.execCommand(command, false, value);
+    editorRef.current?.focus(); // Re-focus the editor
+  }
+  
+  const handleFontChange = (fontFamily: string) => {
+    const selectedFont = fonts.find(f => f.family === fontFamily);
+    if (selectedFont) {
+        applyCommand('fontName', selectedFont.family);
+    }
   }
 
   const setAlign = (align: 'left' | 'center' | 'right') => {
@@ -40,11 +66,8 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
     onUpdate(id, { style: { ...style, [key]: value } })
   }
 
-  const selectedFont = fonts.find(f => f.value === fontFamily);
-  const isCustomFont = selectedFont?.isCustom;
-
   return (
-    <div className="relative group/text w-full h-full">
+    <div className="relative group/text w-full h-full flex flex-col">
        {canEdit && (
         <div 
           className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-full mt-2 hidden group-hover/text:flex items-center gap-1 bg-card border rounded-lg p-2 shadow-sm z-30 w-auto"
@@ -53,15 +76,14 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
             <div className="flex flex-col gap-2 items-center">
                 <Label className="text-xs">Font</Label>
                 <Select
-                    value={fontFamily}
-                    onValueChange={(value) => onUpdate(id, { style: { ...style, fontFamily: value }})}
+                    onValueChange={handleFontChange}
                 >
                     <SelectTrigger className="h-8 w-32">
                         <SelectValue placeholder="Select a font" />
                     </SelectTrigger>
                     <SelectContent>
                         {fonts.map(font => (
-                            <SelectItem key={font.value} value={font.value} style={{fontFamily: font.isCustom ? font.value : 'inherit'}} className={!font.isCustom ? font.value : ''}>
+                            <SelectItem key={font.value} value={font.family} style={{fontFamily: font.family}} className={!font.isCustom ? font.className : ''}>
                                 {font.name}
                             </SelectItem>
                         ))}
@@ -84,8 +106,8 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
                 <Label className="text-xs">Color</Label>
                 <Input
                     type="color"
-                    value={color || '#000000'}
-                    onChange={(e) => setStyle('color', e.target.value)}
+                    defaultValue={'#000000'}
+                    onChange={(e) => applyCommand('foreColor', e.target.value)}
                     className="h-8 w-10 p-1 bg-card"
                 />
             </div>
@@ -95,10 +117,10 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
             <div className="flex flex-col gap-2 items-center">
                 <Label className="text-xs">Style</Label>
                 <div className="flex">
-                    <Button variant={fontWeight === 'bold' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onClick={() => toggleStyle('fontWeight', 'bold', 'normal')}>
+                    <Button variant='ghost' size="icon" className="h-8 w-8" onMouseDown={(e) => { e.preventDefault(); applyCommand('bold'); }}>
                         <Bold className="h-4 w-4" />
                     </Button>
-                    <Button variant={fontStyle === 'italic' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onClick={() => toggleStyle('fontStyle', 'italic', 'normal')}>
+                    <Button variant='ghost' size="icon" className="h-8 w-8" onMouseDown={(e) => { e.preventDefault(); applyCommand('italic'); }}>
                         <Italic className="h-4 w-4" />
                     </Button>
                 </div>
@@ -122,23 +144,19 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
             </div>
         </div>
       )}
-      <Textarea
-        value={content}
-        onChange={(e) => onUpdate(id, { content: e.target.value })}
-        placeholder="Type something..."
-        readOnly={!canEdit}
+      <div
+        ref={editorRef}
+        contentEditable={canEdit}
+        onInput={handleInput}
+        dangerouslySetInnerHTML={{ __html: content }}
+        data-placeholder="Type something..."
         className={cn(
-          "w-full h-full bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0 p-2 resize-none",
-          !isCustomFont && fontFamily,
+          "w-full h-full bg-transparent p-2 outline-none focus:ring-0 focus:ring-offset-0 empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground",
           !canEdit && "cursor-default"
         )}
         style={{
           fontSize: `${fontSize}px`,
-          fontWeight: fontWeight,
-          fontStyle: fontStyle,
           textAlign: textAlign,
-          color: color,
-          fontFamily: isCustomFont ? fontFamily : undefined
         }}
       />
     </div>

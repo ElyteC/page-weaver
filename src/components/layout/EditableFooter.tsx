@@ -26,20 +26,32 @@ const createText = (
   content: string,
   { x, y, w, h }: { x: number; y: number; w: number; h: number },
   options: Partial<Element> = {}
-): Element => ({
-  id,
-  type: 'text',
-  content,
-  position: { x, y },
-  size: { width: w, height: h },
-  zIndex: (options.zIndex || 1),
-  link: options.link,
-  style: {
-    fontSize: 14,
-    textAlign: 'left',
-    ...options.style
-  },
-});
+): Element => {
+  let finalContent = content;
+  if (options.style?.fontWeight === 'bold') {
+    finalContent = `<b>${finalContent}</b>`;
+  }
+  if (options.style?.fontStyle === 'italic') {
+    finalContent = `<i>${finalContent}</i>`;
+  }
+  
+  return {
+    id,
+    type: 'text',
+    content: finalContent,
+    position: { x, y },
+    size: { width: w, height: h },
+    zIndex: (options.zIndex || 1),
+    link: options.link,
+    style: {
+      fontSize: 14,
+      textAlign: 'left',
+      ...options.style,
+      fontWeight: undefined,
+      fontStyle: undefined,
+    },
+  };
+};
 
 const createDefaultFooterBlock = (): Block => ({
   id: 'footer-block',

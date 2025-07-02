@@ -12,18 +12,22 @@ export interface Element {
     height: number;
   };
   zIndex?: number;
-  content?: string;
+  content?: string; // Can be plain text or HTML for rich text
   src?: string; // For images and uploaded videos
   url?: string; // For video URLs
   link?: string; // For element links
   style?: {
-    // Text styles
+    // Text styles that apply to the whole element
+    textAlign?: 'left' | 'center' | 'right';
+    fontSize?: number;
+
+    // The properties below are for rich text and are now part of the `content` HTML
+    // They are kept for potential backward compatibility or other uses but are not the primary styling method for text.
     fontWeight?: 'bold' | 'normal';
     fontStyle?: 'italic' | 'normal';
-    textAlign?: 'left' | 'center' | 'right';
     fontFamily?: string;
-    fontSize?: number;
     color?: string;
+
     // Grid styles
     gridBgImage?: string | null;
     gridBgColor?: string | null;
@@ -58,8 +62,10 @@ export interface MenuItem {
 
 export interface FontOption {
   name: string;
-  value: string; // class name or font-family
-  isCustom?: boolean;
+  value: string; // DEPRECATED: use family or className instead
+  family: string; // The font-family value for CSS
+  className: string; // The tailwind class if applicable
+  isCustom: boolean;
   src?: string; // data URI for custom fonts
 }
 
