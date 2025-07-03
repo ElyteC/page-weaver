@@ -4,7 +4,7 @@
 import { useContext, useState, useCallback, useEffect, useRef } from "react"
 import type { Block, Element, ElementType } from "@/lib/types"
 import { Button } from "@/components/ui/button"
-import { Copy, Trash2, GripVertical, Settings2, Plus, Type, Image as ImageIcon, Video, LayoutGrid, Paintbrush, Minus, MoveRight, Square, Circle, ClipboardPaste, Package, Unpack } from "lucide-react"
+import { Copy, Trash2, GripVertical, Settings2, Plus, Type, Image as ImageIcon, Video, LayoutGrid, Paintbrush, Minus, MoveRight, Square, Circle, ClipboardPaste, Package, ArchiveRestore } from "lucide-react"
 import { TextElement } from "../elements/TextElement"
 import { ImageElement } from "../elements/ImageElement"
 import { VideoElement } from "../elements/VideoElement"
@@ -573,7 +573,7 @@ export default function BlockComponent({
                        <div className="flex items-center gap-1">
                           <Button size="sm" variant="outline" onClick={handleCopy} title="Copy Selection"><Copy className="h-4 w-4"/></Button>
                           <Button size="sm" variant="outline" onClick={groupSelection} disabled={isSelectionGrouped} title="Group Selection"><Package className="h-4 w-4"/></Button>
-                          <Button size="sm" variant="outline" onClick={ungroupSelection} disabled={!isSelectionGrouped} title="Ungroup Selection"><Unpack className="h-4 w-4"/></Button>
+                          <Button size="sm" variant="outline" onClick={ungroupSelection} disabled={!isSelectionGrouped} title="Ungroup Selection"><ArchiveRestore className="h-4 w-4"/></Button>
                           <Button size="sm" variant="destructive" onClick={deleteSelection} title="Delete Selection"><Trash2 className="h-4 w-4"/></Button>
                        </div>
                     </div>
