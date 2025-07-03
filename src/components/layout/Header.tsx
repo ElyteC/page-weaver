@@ -29,7 +29,7 @@ const NavLinks = ({ items, isMobile = false, onLinkClick, fontFamily, fontColor,
   if (!fontContext) return null;
   
   const { fonts } = fontContext;
-  const selectedFont = fonts.find(f => f && f.family === fontFamily);
+  const selectedFont = fonts && fonts.find(f => f && f.family === fontFamily);
   const isCustomFont = selectedFont?.isCustom;
   const linkClassName = !isCustomFont ? selectedFont?.className : '';
 
@@ -262,7 +262,11 @@ const Header = () => {
                           theme.titleWeight === 'bold' && 'font-bold',
                           theme.titleStyle === 'italic' && 'italic',
                         )}
-                        style={{ fontSize: `${theme.titleSize}px`, fontFamily: isCustomTitleFont ? theme.titleFont : undefined }}
+                        style={{ 
+                          fontSize: `${theme.titleSize}px`, 
+                          fontFamily: isCustomTitleFont ? theme.titleFont : undefined,
+                          color: theme.titleColor || undefined,
+                        }}
                       >
                         {theme.titleText}
                       </span>
@@ -293,7 +297,7 @@ const Header = () => {
                               <SelectValue placeholder="Select a font" />
                             </SelectTrigger>
                             <SelectContent>
-                              {fonts.filter(Boolean).map(font => (
+                              {fonts && fonts.filter(Boolean).map(font => (
                                 <SelectItem key={font.value} value={font.family} style={{fontFamily: font.isCustom ? font.family : 'inherit'}} className={!font.isCustom ? font.className : ''}>
                                   {font.name}
                                 </SelectItem>
@@ -308,6 +312,15 @@ const Header = () => {
                             onValueChange={(v) => setTheme(t => ({...t, titleSize: v[0]}))} 
                             min={12} max={48} step={1} 
                           />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label>Color</Label>
+                            <Input
+                                type="color"
+                                value={theme.titleColor || '#000000'}
+                                onChange={(e) => setTheme(t => ({...t, titleColor: e.target.value}))}
+                                className="h-9 p-1 bg-card"
+                            />
                         </div>
                         <div className="flex items-center gap-2">
                           <Label>Style</Label>

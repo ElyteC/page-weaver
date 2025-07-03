@@ -96,6 +96,7 @@ export interface Theme {
   titleSize: number;
   titleWeight: 'bold' | 'normal';
   titleStyle: 'italic' | 'normal';
+  titleColor?: string;
   menuFontFamily?: string;
   menuFontColor?: string;
   menuFontSize?: number;

@@ -34,6 +34,7 @@ const defaultTheme: Theme = {
   titleSize: 20,
   titleWeight: 'bold',
   titleStyle: 'normal',
+  titleColor: '#000000',
   menuFontFamily: 'font-body',
   menuFontColor: '#000000',
   menuFontSize: 14,
