@@ -64,7 +64,7 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
   }
 
   return (
-    <div className="relative group/grid w-full h-full flex flex-col">
+    <div className="relative group/grid w-full h-full flex flex-col" onMouseDown={(e) => e.stopPropagation()}>
        <div className="absolute inset-0 z-[-1] rounded-lg bg-cover bg-center"
          style={{ 
             backgroundImage: storedGridBgImage ? `url(${storedGridBgImage})` : 'none',
@@ -151,7 +151,7 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
           <div 
             key={i} 
             className={cn(
-              "bg-muted/30 min-h-[100px] rounded-lg flex items-center justify-center p-4",
+              "min-h-[100px] rounded-lg flex items-center justify-center",
               gridColumnBorderStyle === 'dashed' ? 'border-dashed' : 'border-solid'
             )}
             style={{
