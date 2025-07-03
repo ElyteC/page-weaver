@@ -4,7 +4,7 @@
 import type { Element } from '@/lib/types';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '../ui/button';
-import { Trash2, Copy, ArrowUpToLine, ArrowDownToLine, Link as LinkIcon } from 'lucide-react';
+import { Trash2, Copy, ArrowUpToLine, ArrowDownToLine, Link as LinkIcon, RotateCw } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
@@ -46,11 +46,15 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
   });
 
   const stateRef = useRef({
-    type: null as 'drag' | 'resize' | null,
+    type: null as 'drag' | 'resize' | 'rotate' | null,
     startX: 0,
     startY: 0,
     startWidth: 0,
     startHeight: 0,
+    // For rotation
+    center: null as { x: number, y: number } | null,
+    startRad: 0,
+    startRotation: 0,
   });
 
   const handleMouseMove = useCallback((e: MouseEvent) => {
@@ -59,6 +63,21 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
     
     e.preventDefault();
     e.stopPropagation();
+
+    if (stateRef.current.type === 'rotate' && stateRef.current.center) {
+        const { center, startRad, startRotation } = stateRef.current;
+        const currentRad = Math.atan2(e.clientY - center.y, e.clientX - center.x);
+        const deltaRad = currentRad - startRad;
+        const deltaDeg = deltaRad * (180 / Math.PI);
+        let newRotation = startRotation + deltaDeg;
+
+        if (e.shiftKey) {
+            newRotation = Math.round(newRotation / 15) * 15;
+        }
+
+        onUpdate(element.id, { rotation: newRotation });
+        return;
+    }
 
     const dx = e.clientX - stateRef.current.startX;
     const dy = e.clientY - stateRef.current.startY;
@@ -98,7 +117,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
   }, []);
   
   const handleMouseUp = useCallback(() => {
-    if (stateRef.current.type === 'drag') {
+    if (stateRef.current.type === 'drag' || stateRef.current.type === 'rotate') {
         interactionPropsRef.current.onDragEnd();
     }
     setIsInteracting(false);
@@ -108,10 +127,10 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
     document.removeEventListener('mouseup', handleMouseUp);
   }, [handleMouseMove]);
 
-  const handleInteractionStart = useCallback((e: React.MouseEvent, type: 'drag' | 'resize') => {
+  const handleInteractionStart = useCallback((e: React.MouseEvent, type: 'drag' | 'resize' | 'rotate') => {
     if (!interactionPropsRef.current.canEdit || e.button !== 0) return;
     
-    const { containerRef, onDragStart } = interactionPropsRef.current;
+    const { containerRef, onDragStart, element } = interactionPropsRef.current;
     if (!containerRef.current) return;
     
     e.preventDefault();
@@ -120,22 +139,43 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
     const elementNode = (e.currentTarget as HTMLElement).closest('.draggable-element-wrapper') as HTMLDivElement;
     if (!elementNode) return;
 
-    const rect = elementNode.getBoundingClientRect();
+    if (type === 'rotate') {
+        const rect = elementNode.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const startRad = Math.atan2(e.clientY - centerY, e.clientX - centerX);
+        
+        stateRef.current = {
+            type: 'rotate',
+            startX: e.clientX,
+            startY: e.clientY,
+            startWidth: 0,
+            startHeight: 0,
+            center: { x: centerX, y: centerY },
+            startRad,
+            startRotation: element.rotation || 0,
+        };
+        document.body.style.cursor = 'grabbing';
+    } else {
+        const rect = elementNode.getBoundingClientRect();
+        stateRef.current = {
+            type: type,
+            startX: e.clientX,
+            startY: e.clientY,
+            startWidth: rect.width,
+            startHeight: rect.height,
+            center: null,
+            startRad: 0,
+            startRotation: 0,
+        };
+        document.body.style.cursor = type === 'drag' ? 'move' : 'se-resize';
+    }
     
-    stateRef.current = {
-        type: type,
-        startX: e.clientX,
-        startY: e.clientY,
-        startWidth: rect.width,
-        startHeight: rect.height,
-    };
-    
-    if (type === 'drag') {
+    if (type === 'drag' || type === 'rotate') {
         onDragStart();
     }
     
     setIsInteracting(true);
-    document.body.style.cursor = type === 'drag' ? 'move' : 'se-resize';
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
   }, [handleMouseMove, handleMouseUp]);
@@ -168,13 +208,17 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
         width: `${element.size.width}%`,
         height: `${element.size.height}%`,
         zIndex: isInteracting ? 1001 : element.zIndex,
+        transform: `rotate(${element.rotation || 0}deg)`,
       }}
       onClick={(e) => {
           if (canEdit) {
               onSelect(e, element.id);
           }
       }}
-      onMouseDown={(e) => e.stopPropagation()}
+      onMouseDown={(e) => {
+        e.stopPropagation();
+        handleInteractionStart(e, 'drag');
+      }}
     >
       <div 
         className={cn(
@@ -182,13 +226,12 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
           isSelected ? 'border-primary' : 'border-transparent group-hover/element:border-primary group-hover/element:border-dashed',
           canEdit && "cursor-move"
         )}
-        onMouseDown={(e) => handleInteractionStart(e, 'drag')}
       >
         {canEdit && !isMultiSelected && (
           <>
             <div 
               className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-[calc(100%+4px)] flex items-center bg-card border rounded-lg p-0.5 shadow-sm opacity-0 group-hover/element:opacity-100 transition-opacity"
-              style={{ zIndex: 1002 }}
+              style={{ zIndex: 1002, transform: `rotate(-${element.rotation || 0}deg)` }}
               onMouseDown={(e) => e.stopPropagation()}
             >
                 <Button 
@@ -197,12 +240,13 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
                   className="h-7 w-7"
                   onClick={onCopy}
                   title="Copy"
+                  onMouseDown={(e) => e.stopPropagation()}
                 >
                   <Copy className="h-4 w-4 text-muted-foreground" />
                 </Button>
                 <Popover onOpenChange={(open) => { if (open) setLinkUrl(element.link || '')}}>
                   <PopoverTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-7 w-7" title="Set Link">
+                    <Button variant="ghost" size="icon" className="h-7 w-7" title="Set Link" onMouseDown={(e) => e.stopPropagation()}>
                       <LinkIcon className="h-4 w-4 text-muted-foreground" />
                     </Button>
                   </PopoverTrigger>
@@ -235,20 +279,32 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
                     className="h-7 w-7 text-destructive hover:text-destructive"
                     onClick={() => onDelete(element.id)}
                     title="Delete element"
+                    onMouseDown={(e) => e.stopPropagation()}
                 >
                     <Trash2 className="h-4 w-4" />
                 </Button>
             </div>
 
+            {['line', 'arrow', 'square', 'circle'].includes(element.type) && (
+              <div
+                onMouseDown={(e) => handleInteractionStart(e, 'rotate')}
+                className="absolute -top-7 left-1/2 -translate-x-1/2 p-1 bg-card border rounded-full shadow-sm opacity-0 group-hover/element:opacity-100 cursor-[grab] active:cursor-[grabbing]"
+                style={{ zIndex: 1004, transform: `rotate(-${element.rotation || 0}deg)` }}
+                title="Rotate element"
+              >
+                  <RotateCw className="h-4 w-4 text-primary" />
+              </div>
+            )}
+
             <div 
               className="absolute top-1/2 -left-1 -translate-x-full -translate-y-1/2 flex flex-col items-center bg-card border rounded-lg p-0.5 shadow-sm opacity-0 group-hover/element:opacity-100 transition-opacity"
-              style={{ zIndex: 1003 }}
+              style={{ zIndex: 1003, transform: `rotate(-${element.rotation || 0}deg)` }}
               onMouseDown={(e) => e.stopPropagation()}
             >
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onOrderChange(element.id, 'front')} title="Bring to Front">
+              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onOrderChange(element.id, 'front')} title="Bring to Front" onMouseDown={(e) => e.stopPropagation()}>
                 <ArrowUpToLine className="h-4 w-4" />
               </Button>
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onOrderChange(element.id, 'back')} title="Send to Back">
+              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onOrderChange(element.id, 'back')} title="Send to Back" onMouseDown={(e) => e.stopPropagation()}>
                 <ArrowDownToLine className="h-4 w-4" />
               </Button>
             </div>
@@ -256,7 +312,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
             <div
               onMouseDown={(e) => handleInteractionStart(e, 'resize')}
               className="absolute -right-1 -bottom-1 w-3 h-3 bg-primary border-2 border-card cursor-se-resize opacity-0 group-hover/element:opacity-100 transition-opacity rounded-full"
-              style={{ zIndex: 1002 }}
+              style={{ zIndex: 1002, transform: `rotate(-${element.rotation || 0}deg)` }}
               title="Resize element"
             />
           </>

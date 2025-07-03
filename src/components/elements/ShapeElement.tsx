@@ -33,18 +33,18 @@ export function ShapeElement({ element, onUpdate, canEdit }: ShapeElementProps) 
     
     switch (type) {
       case 'line':
-        return <line x1="0" y1="0" x2={viewBoxSize} y2={viewBoxSize} stroke={strokeColor} strokeWidth={strokeWidth} />
+        return <line x1="0" y1={viewBoxSize / 2} x2={viewBoxSize} y2={viewBoxSize / 2} stroke={strokeColor} strokeWidth={strokeWidth} />
       case 'arrow':
         // Adjust marker size based on strokeWidth for better visuals
         const markerSize = Math.max(3, strokeWidth * 1.5);
         return (
           <g>
             <defs>
-              <marker id={`arrowhead-${id}`} markerWidth={markerSize} markerHeight={markerSize * 0.7} refX="0" refY={markerSize * 0.35} orient="auto" fill={strokeColor}>
+              <marker id={`arrowhead-${id}`} markerWidth={markerSize} markerHeight={markerSize * 0.7} refX="0" refY={markerSize * 0.35} orient="auto-start-reverse" fill={strokeColor}>
                 <polygon points={`0 0, ${markerSize} ${markerSize * 0.35}, 0 ${markerSize * 0.7}`} />
               </marker>
             </defs>
-            <line x1="0" y1="0" x2={viewBoxSize} y2={viewBoxSize} stroke={strokeColor} strokeWidth={strokeWidth} markerEnd={`url(#arrowhead-${id})`} />
+            <line x1="0" y1={viewBoxSize / 2} x2={viewBoxSize} y2={viewBoxSize / 2} stroke={strokeColor} strokeWidth={strokeWidth} markerEnd={`url(#arrowhead-${id})`} />
           </g>
         )
       case 'square':
@@ -59,7 +59,7 @@ export function ShapeElement({ element, onUpdate, canEdit }: ShapeElementProps) 
   const showFillControl = type === 'square' || type === 'circle';
 
   return (
-    <div className="relative group/shape w-full h-full flex items-center justify-center">
+    <div className="relative group/shape w-full h-full flex items-center justify-center" onMouseDown={(e) => e.stopPropagation()}>
       {canEdit && (
         <div className="absolute top-0 right-0 -mt-8 hidden group-hover/shape:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30">
           <Popover>

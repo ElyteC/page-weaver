@@ -11,6 +11,7 @@ export interface Element {
     width: number;
     height: number;
   };
+  rotation?: number; // For element rotation in degrees
   zIndex?: number;
   content?: string; // Can be plain text or HTML for rich text
   src?: string; // For images and uploaded videos
