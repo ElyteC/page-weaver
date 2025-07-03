@@ -64,7 +64,7 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
   }
 
   return (
-    <div className="relative group/grid w-full h-full p-2 flex flex-col">
+    <div className="relative group/grid w-full h-full flex flex-col">
        <div className="absolute inset-0 z-[-1] rounded-lg bg-cover bg-center"
          style={{ 
             backgroundImage: storedGridBgImage ? `url(${storedGridBgImage})` : 'none',

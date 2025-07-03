@@ -1,3 +1,4 @@
+
 "use client"
 
 import type { Element } from '@/lib/types';
@@ -17,7 +18,6 @@ const PublicElement: React.FC<PublicElementProps> = ({ element, children }) => {
   return (
     <div
       className={cn(
-        "p-1",
         isMobile ? 'relative w-full h-auto mb-4' : 'absolute'
       )}
       style={isMobile ? {

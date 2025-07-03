@@ -133,6 +133,12 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
     const { containerRef, onDragStart, element } = interactionPropsRef.current;
     if (!containerRef.current) return;
     
+    // For text elements, only allow dragging from border/padding, not content
+    const target = e.target as HTMLElement;
+    if (element.type === 'text' && type === 'drag' && target.hasAttribute('contenteditable')) {
+        return;
+    }
+
     e.preventDefault();
     e.stopPropagation();
 
@@ -196,7 +202,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
   return (
     <div
       className={cn(
-        "p-1 draggable-element-wrapper",
+        "draggable-element-wrapper",
         wrapperClass,
         isMobile ? 'relative w-full h-auto !mb-4' : 'absolute'
       )}
@@ -215,10 +221,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
               onSelect(e, element.id);
           }
       }}
-      onMouseDown={(e) => {
-        e.stopPropagation();
-        handleInteractionStart(e, 'drag');
-      }}
+      onMouseDown={(e) => handleInteractionStart(e, 'drag')}
     >
       <div 
         className={cn(
@@ -319,9 +322,9 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
         )}
         
         <div className="w-full h-full">
-          {children}
+            {children}
         </div>
-
+        
         {element.link && (
           <Link
             href={element.link}
