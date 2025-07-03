@@ -1,7 +1,7 @@
 
 "use client"
 
-import { Puzzle, Settings, Menu as MenuIcon, ChevronDown, Upload, Trash2, Bold, Italic } from 'lucide-react';
+import { Puzzle, Settings, Menu as MenuIcon, ChevronDown, Upload, Trash2, Bold, Italic, Monitor, Tablet, Smartphone } from 'lucide-react';
 import Image from 'next/image'
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useStoredFile } from '@/hooks/useStoredFile';
 import { Skeleton } from '../ui/skeleton';
 import { useFonts } from '@/context/FontContext';
+import { useView } from '@/context/ViewContext';
 
 const NavLinks = ({ items, isMobile = false, onLinkClick, fontFamily, fontColor, fontSize }: { items: any[], isMobile?: boolean, onLinkClick?: () => void, fontFamily?: string, fontColor?: string, fontSize?: number }) => {
   if (!items || items.length === 0) return null;
@@ -125,6 +126,7 @@ const Header = () => {
   const navContext = useContext(NavigationContext);
   const fontContext = useFonts();
   const { isAuthenticated } = useAuth();
+  const { viewMode, setViewMode } = useView();
   const logoInputRef = useRef<HTMLInputElement>(null);
 
   if (themeContext === undefined || navContext === undefined || fontContext === undefined) {
@@ -349,6 +351,23 @@ const Header = () => {
               </>
             )}
           </div>
+          
+          {isAuthenticated && (
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 hidden md:flex">
+              <div className="flex items-center gap-1 bg-background border rounded-full p-1 shadow-sm">
+                <Button variant={viewMode === 'desktop' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8 rounded-full" onClick={() => setViewMode('desktop')} title="Desktop View">
+                  <Monitor className="h-4 w-4" />
+                </Button>
+                <Button variant={viewMode === 'tablet' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8 rounded-full" onClick={() => setViewMode('tablet')} title="Tablet View">
+                  <Tablet className="h-4 w-4" />
+                </Button>
+                <Button variant={viewMode === 'mobile' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8 rounded-full" onClick={() => setViewMode('mobile')} title="Mobile View">
+                  <Smartphone className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center gap-2 flex-grow" style={{justifyContent: theme.menuJustifyContent}}>
             <nav className="hidden md:flex items-center space-x-1 text-sm font-medium">
               <Button variant="ghost" asChild className={cn(menuLinkClassName)} style={{color: theme.menuFontColor, fontFamily: isCustomMenuFont ? theme.menuFontFamily : undefined, fontSize: theme.menuFontSize ? `${theme.menuFontSize}px` : undefined}}><Link href="/">Home</Link></Button>

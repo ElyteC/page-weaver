@@ -9,6 +9,7 @@ import AuthControls from '@/components/auth/AuthControls';
 import EditableFooter from '@/components/layout/EditableFooter';
 import { FontProvider } from '@/context/FontContext';
 import { PageDataProvider } from '@/context/PageDataContext';
+import { ViewProvider } from '@/context/ViewContext';
 
 export const metadata: Metadata = {
   title: 'Page Weaver',
@@ -30,10 +31,12 @@ export default function RootLayout({
             <FontProvider>
               <ThemeProvider>
                 <NavigationProvider>
-                  {children}
-                  <EditableFooter />
-                  <Toaster />
-                  <AuthControls />
+                  <ViewProvider>
+                    {children}
+                    <EditableFooter />
+                    <Toaster />
+                    <AuthControls />
+                  </ViewProvider>
                 </NavigationProvider>
               </ThemeProvider>
             </FontProvider>
