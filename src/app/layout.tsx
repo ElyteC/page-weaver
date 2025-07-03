@@ -1,3 +1,4 @@
+
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
@@ -7,6 +8,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import AuthControls from '@/components/auth/AuthControls';
 import EditableFooter from '@/components/layout/EditableFooter';
 import { FontProvider } from '@/context/FontContext';
+import { PageDataProvider } from '@/context/PageDataContext';
 
 export const metadata: Metadata = {
   title: 'Page Weaver',
@@ -24,16 +26,18 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <AuthProvider>
-          <FontProvider>
-            <ThemeProvider>
-              <NavigationProvider>
-                {children}
-                <EditableFooter />
-                <Toaster />
-                <AuthControls />
-              </NavigationProvider>
-            </ThemeProvider>
-          </FontProvider>
+          <PageDataProvider>
+            <FontProvider>
+              <ThemeProvider>
+                <NavigationProvider>
+                  {children}
+                  <EditableFooter />
+                  <Toaster />
+                  <AuthControls />
+                </NavigationProvider>
+              </ThemeProvider>
+            </FontProvider>
+          </PageDataProvider>
         </AuthProvider>
       </body>
     </html>
