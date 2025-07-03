@@ -262,7 +262,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
           </>
         )}
         
-        <div className="w-full h-full" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="w-full h-full">
           {children}
         </div>
 
