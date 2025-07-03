@@ -35,17 +35,25 @@ interface BlockProps {
   clipboard: Element | null;
   copyElement: (element: Element) => void;
   pasteElement: (blockId: string) => void;
+  selectedElementIds: string[];
+  selectElement: (elementId: string, shiftKey: boolean) => void;
+  clearSelection: () => void;
+  setSelectedElementIds: React.Dispatch<React.SetStateAction<string[]>>;
+  onDragStart: () => void;
+  onGroupDrag: (blockId: string, containerRect: DOMRect, dx: number, dy: number) => void;
+  onDragEnd: () => void;
 }
 
 export default function BlockComponent({ 
   block, onClone, onDelete, onUpdate, onUpdateElements,
-  generateId, isAuthenticated, clipboard, copyElement, pasteElement
+  generateId, isAuthenticated, clipboard, copyElement, pasteElement,
+  selectedElementIds, selectElement, clearSelection, setSelectedElementIds,
+  onDragStart, onGroupDrag, onDragEnd
 }: BlockProps) {
   const { id, elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null, bgColor = null, marginTop = 16, marginBottom = 16 } = block
   const themeContext = useContext(ThemeContext)
   const fontContext = useFonts();
   const [isResizing, setIsResizing] = useState(false)
-  const [selectedElementIds, setSelectedElementIds] = useState<string[]>([]);
   const [selectionBox, setSelectionBox] = useState<{ x: number; y: number; width: number; height: number; } | null>(null);
   
   const containerRef = useRef<HTMLDivElement>(null)
@@ -132,13 +140,7 @@ export default function BlockComponent({
   
   const handleElementSelect = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    if (e.shiftKey) {
-        setSelectedElementIds(prev => 
-            prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
-        );
-    } else {
-        setSelectedElementIds([id]);
-    }
+    selectElement(id, e.shiftKey);
   };
 
   const handleResizeMouseDown = (e: React.MouseEvent) => {
@@ -245,12 +247,12 @@ export default function BlockComponent({
     selectionStartPoint.current = null;
     document.removeEventListener('mousemove', handleSelectionMouseMove);
     document.removeEventListener('mouseup', handleSelectionMouseUp);
-  }, [selectionBox, elements, handleSelectionMouseMove]);
+  }, [selectionBox, elements, handleSelectionMouseMove, setSelectedElementIds]);
 
   const handleContainerMouseDown = (e: React.MouseEvent) => {
     if (e.target !== containerRef.current || !canEdit || e.button !== 0) return;
-    e.preventDefault();
-    setSelectedElementIds([]);
+    e.stopPropagation();
+    clearSelection();
     
     const containerRect = containerRef.current.getBoundingClientRect();
     const startX = e.clientX - containerRect.left;
@@ -308,6 +310,7 @@ export default function BlockComponent({
         marginTop: `${marginTop}px`,
         marginBottom: `${marginBottom}px`
       }}
+      onClick={(e) => e.stopPropagation()}
     >
       {!hasBlockBgMedia && blockEffectiveBgColor !== 'transparent' && (
         <div 
@@ -482,6 +485,9 @@ export default function BlockComponent({
                 isAuthenticated={isAuthenticated}
                 isSelected={selectedElementIds.includes(element.id)}
                 onSelect={handleElementSelect}
+                onDragStart={onDragStart}
+                onDrag={(dx, dy) => onGroupDrag(id, containerRef.current!.getBoundingClientRect(), dx, dy)}
+                onDragEnd={onDragEnd}
               >
                 {renderElement(element)}
               </DraggableElement>

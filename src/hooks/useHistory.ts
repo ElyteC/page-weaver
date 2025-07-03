@@ -46,13 +46,12 @@ export const useHistory = <T>(initialState: T) => {
     })
   }, [canRedo])
 
-  const set = useCallback((newState: T | ((currentState: T) => T)) => {
+  // Saves state and creates a history entry
+  const set = useCallback((updater: (currentState: T) => T) => {
     setHistory(currentHistory => {
-      const newPresent = typeof newState === 'function' 
-        ? (newState as (currentState: T) => T)(currentHistory.present) 
-        : newState
+      const newPresent = updater(currentHistory.present);
 
-      if (newPresent === currentHistory.present) {
+      if (JSON.stringify(newPresent) === JSON.stringify(currentHistory.present)) {
         return currentHistory
       }
 
@@ -65,6 +64,14 @@ export const useHistory = <T>(initialState: T) => {
     })
   }, [])
   
+  // Updates the present state without creating a history entry (for real-time updates)
+  const updatePresent = useCallback((newState: T) => {
+    setHistory(current => ({
+        ...current,
+        present: newState
+    }));
+  }, []);
+  
   const reset = useCallback((newState: T) => {
     setHistory({
         past: [],
@@ -76,6 +83,7 @@ export const useHistory = <T>(initialState: T) => {
   return {
     state: history.present,
     set,
+    updatePresent,
     reset,
     undo,
     redo,

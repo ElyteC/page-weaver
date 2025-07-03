@@ -32,14 +32,26 @@ interface PageDataContextProps {
   clipboard: ElementType | null;
   copyElement: (element: ElementType) => void;
   pasteElement: (blockId: string) => void;
+  selectedElementIds: string[];
+  selectElement: (elementId: string, shiftKey: boolean) => void;
+  clearSelection: () => void;
+  setSelectedElementIds: React.Dispatch<React.SetStateAction<string[]>>;
+  
+  // Group Drag Props
+  handleDragStart: () => void;
+  handleGroupDrag: (blockId: string, containerRect: DOMRect, dx: number, dy: number) => void;
+  handleDragEnd: () => void;
 }
 
 const PageDataContext = createContext<PageDataContextProps | undefined>(undefined);
 
 export const PageDataProvider = ({ children }: { children: ReactNode }) => {
-    const { state: blocks, set: setBlocks, reset: resetBlocks, undo, redo, canUndo, canRedo, history } = useHistory<BlockType[]>([]);
+    const { state: blocks, set: setBlocks, updatePresent: updatePresentBlocks, reset: resetBlocks, undo, redo, canUndo, canRedo, history } = useHistory<BlockType[]>([]);
     const [isClient, setIsClient] = useState(false);
     const [clipboard, setClipboard] = useState<ElementType | null>(null);
+    const [selectedElementIds, setSelectedElementIds] = useState<string[]>([]);
+    const [dragStartPositions, setDragStartPositions] = useState<{[id:string]: {x:number, y:number}} | null>(null);
+
     
     const { toast } = useToast();
     const pathname = usePathname();
@@ -111,7 +123,6 @@ export const PageDataProvider = ({ children }: { children: ReactNode }) => {
               title: 'Save Failed',
               description,
             });
-            // Re-throw so the global save handler knows it failed
             throw error;
           }
         }
@@ -129,28 +140,28 @@ export const PageDataProvider = ({ children }: { children: ReactNode }) => {
       }, [registerSaveHandler, unregisterSaveHandler, handleSave]);
 
     const addBlock = useCallback(() => {
-        setBlocks((prevBlocks) => [...prevBlocks, createNewBlock()])
+        setBlocks(prevBlocks => [...prevBlocks, createNewBlock()]);
       }, [setBlocks])
     
     const cloneBlock = useCallback((blockId: string) => {
-    setBlocks((prevBlocks) => {
-        const blockToClone = prevBlocks.find((b) => b.id === blockId)
-        if (!blockToClone) return prevBlocks
+        setBlocks(prevBlocks => {
+            const blockToClone = prevBlocks.find((b) => b.id === blockId)
+            if (!blockToClone) return prevBlocks
 
-        const newBlock: BlockType = {
-        ...blockToClone,
-        id: generateId(),
-        elements: blockToClone.elements.map((el) => ({ ...el, id: generateId() })),
-        }
-        const index = prevBlocks.findIndex((b) => b.id === blockId)
-        const newBlocks = [...prevBlocks]
-        newBlocks.splice(index + 1, 0, newBlock)
-        return newBlocks
-    })
+            const newBlock: BlockType = {
+            ...blockToClone,
+            id: generateId(),
+            elements: blockToClone.elements.map((el) => ({ ...el, id: generateId() })),
+            }
+            const index = prevBlocks.findIndex((b) => b.id === blockId)
+            const newBlocks = [...prevBlocks]
+            newBlocks.splice(index + 1, 0, newBlock)
+            return newBlocks
+        });
     }, [setBlocks])
 
     const deleteBlock = useCallback((blockId: string) => {
-        setBlocks((prevBlocks) => {
+        setBlocks(prevBlocks => {
           if (prevBlocks.length <= 1) {
             return [createNewBlock()];
           } else {
@@ -160,13 +171,13 @@ export const PageDataProvider = ({ children }: { children: ReactNode }) => {
       }, [setBlocks])
     
     const updateBlock = useCallback((blockId: string, newProps: Partial<BlockType>) => {
-    setBlocks(prevBlocks => prevBlocks.map(b => b.id === blockId ? { ...b, ...newProps } : b));
+        setBlocks(prevBlocks => prevBlocks.map(b => b.id === blockId ? { ...b, ...newProps } : b));
     }, [setBlocks]);
 
     const updateBlockElements = useCallback((blockId:string, elements: ElementType[]) => {
-        setBlocks((prevBlocks) =>
+        setBlocks(prevBlocks =>
             prevBlocks.map((b) => (b.id === blockId ? { ...b, elements } : b))
-        )
+        );
     }, [setBlocks]);
 
     const copyElement = useCallback((element: ElementType) => {
@@ -198,6 +209,67 @@ export const PageDataProvider = ({ children }: { children: ReactNode }) => {
         toast({ title: "Element pasted" });
     }, [clipboard, setBlocks, toast]);
 
+    const selectElement = useCallback((elementId: string, shiftKey: boolean) => {
+      setSelectedElementIds(prev => {
+        if (shiftKey) {
+          return prev.includes(elementId) ? prev.filter(id => id !== elementId) : [...prev, elementId];
+        } else {
+          return [elementId];
+        }
+      });
+    }, []);
+
+    const clearSelection = useCallback(() => {
+      setSelectedElementIds([]);
+    }, []);
+
+    const handleDragStart = useCallback(() => {
+        const currentBlocks = stateRef.current;
+        if (!currentBlocks || selectedElementIds.length === 0) return;
+        
+        const positions: { [id: string]: { x: number, y: number } } = {};
+        for (const block of currentBlocks) {
+            for (const el of block.elements) {
+                if (selectedElementIds.includes(el.id)) {
+                    positions[el.id] = el.position;
+                }
+            }
+        }
+        setDragStartPositions(positions);
+    }, [selectedElementIds]);
+
+    const handleGroupDrag = useCallback((blockId: string, containerRect: DOMRect, dx: number, dy: number) => {
+        if (!dragStartPositions || containerRect.width === 0 || containerRect.height === 0) return;
+
+        const dxPercent = (dx / containerRect.width) * 100;
+        const dyPercent = (dy / containerRect.height) * 100;
+        
+        const newBlocks = stateRef.current.map(block => ({
+            ...block,
+            elements: block.elements.map(el => {
+                if (selectedElementIds.includes(el.id) && dragStartPositions[el.id]) {
+                    const startPos = dragStartPositions[el.id];
+                    const newX = startPos.x + dxPercent;
+                    const newY = startPos.y + dyPercent;
+                    
+                    const clampedX = Math.max(0, Math.min(newX, 100 - el.size.width));
+                    const clampedY = Math.max(0, Math.min(newY, 100 - el.size.height));
+
+                    return { ...el, position: { x: clampedX, y: clampedY } };
+                }
+                return el;
+            })
+        }));
+        
+        updatePresentBlocks(newBlocks);
+    }, [dragStartPositions, selectedElementIds, updatePresentBlocks]);
+
+    const handleDragEnd = useCallback(() => {
+        if (dragStartPositions) {
+            setBlocks(currentBlocks => currentBlocks); // Commit the final state to history
+            setDragStartPositions(null);
+        }
+    }, [dragStartPositions, setBlocks]);
 
     const contextValue = {
         blocks,
@@ -214,6 +286,13 @@ export const PageDataProvider = ({ children }: { children: ReactNode }) => {
         clipboard,
         copyElement,
         pasteElement,
+        selectedElementIds,
+        selectElement,
+        clearSelection,
+        setSelectedElementIds,
+        handleDragStart,
+        handleGroupDrag,
+        handleDragEnd,
     };
     
     return (

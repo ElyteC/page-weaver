@@ -23,11 +23,15 @@ interface DraggableElementProps {
   isAuthenticated: boolean;
   isSelected: boolean;
   onSelect: (e: React.MouseEvent, id: string) => void;
+  onDragStart: () => void;
+  onDrag: (dxPx: number, dyPx: number) => void;
+  onDragEnd: () => void;
 }
 
 export const DraggableElement: React.FC<DraggableElementProps> = ({ 
   element, onUpdate, onDelete, onOrderChange, onCopy, 
-  containerRef, children, isAuthenticated, isSelected, onSelect
+  containerRef, children, isAuthenticated, isSelected, onSelect,
+  onDragStart, onDrag, onDragEnd
 }) => {
   const [isInteracting, setIsInteracting] = useState(false);
   const [linkUrl, setLinkUrl] = useState(element.link || '');
@@ -35,9 +39,9 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
   const isMobile = useIsMobile();
   const canEdit = isAuthenticated && !isMobile;
   
-  const interactionPropsRef = useRef({ onUpdate, element, containerRef, canEdit });
+  const interactionPropsRef = useRef({ onUpdate, element, containerRef, canEdit, onDragStart, onDrag, onDragEnd });
   useEffect(() => {
-    interactionPropsRef.current = { onUpdate, element, containerRef, canEdit };
+    interactionPropsRef.current = { onUpdate, element, containerRef, canEdit, onDragStart, onDrag, onDragEnd };
   });
 
   const stateRef = useRef({
@@ -46,12 +50,10 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
     startY: 0,
     startWidth: 0,
     startHeight: 0,
-    elementX: 0,
-    elementY: 0,
   });
 
   const handleMouseMove = useCallback((e: MouseEvent) => {
-    const { onUpdate, element, containerRef } = interactionPropsRef.current;
+    const { onUpdate, element, onDrag } = interactionPropsRef.current;
     if (!stateRef.current.type || !containerRef.current) return;
     
     e.preventDefault();
@@ -90,20 +92,14 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
         }
       });
     } else if (stateRef.current.type === 'drag') {
-      const newXpx = stateRef.current.elementX + dx;
-      const newYpx = stateRef.current.elementY + dy;
-      
-      const newXPercent = (newXpx / containerRect.width) * 100;
-      const newYPercent = (newYpx / containerRect.height) * 100;
-
-      const clampedX = Math.max(0, Math.min(newXPercent, 100 - element.size.width));
-      const clampedY = Math.max(0, Math.min(newYPercent, 100 - element.size.height));
-      
-      onUpdate(element.id, { position: { x: clampedX, y: clampedY } });
+        onDrag(dx, dy);
     }
   }, []);
   
   const handleMouseUp = useCallback(() => {
+    if (stateRef.current.type === 'drag') {
+        interactionPropsRef.current.onDragEnd();
+    }
     setIsInteracting(false);
     stateRef.current.type = null;
     document.body.style.cursor = 'default';
@@ -114,7 +110,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
   const handleInteractionStart = useCallback((e: React.MouseEvent, type: 'drag' | 'resize') => {
     if (!interactionPropsRef.current.canEdit || e.button !== 0) return;
     
-    const { containerRef } = interactionPropsRef.current;
+    const { containerRef, onDragStart } = interactionPropsRef.current;
     if (!containerRef.current) return;
     
     e.preventDefault();
@@ -124,17 +120,18 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
     if (!elementNode) return;
 
     const rect = elementNode.getBoundingClientRect();
-    const containerRect = containerRef.current.getBoundingClientRect();
-
+    
     stateRef.current = {
         type: type,
         startX: e.clientX,
         startY: e.clientY,
         startWidth: rect.width,
         startHeight: rect.height,
-        elementX: rect.left - containerRect.left,
-        elementY: rect.top - containerRect.top,
     };
+    
+    if (type === 'drag') {
+        onDragStart();
+    }
     
     setIsInteracting(true);
     document.body.style.cursor = type === 'drag' ? 'move' : 'se-resize';
@@ -176,6 +173,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
               onSelect(e, element.id);
           }
       }}
+      onMouseDown={(e) => e.stopPropagation()}
     >
       <div className={cn(
         "w-full h-full relative border",

@@ -18,7 +18,14 @@ export default function Workspace() {
       generateId,
       clipboard,
       copyElement,
-      pasteElement
+      pasteElement,
+      selectedElementIds,
+      selectElement,
+      clearSelection,
+      setSelectedElementIds,
+      handleDragStart,
+      handleGroupDrag,
+      handleDragEnd,
   } = usePageData();
   const { isAuthenticated, isReady } = useAuth();
   
@@ -31,7 +38,7 @@ export default function Workspace() {
   }
 
   return (
-      <div className="w-full h-auto">
+      <div className="w-full h-auto" onClick={clearSelection}>
         {blocks.map((block) => (
           <BlockComponent
             key={block.id}
@@ -45,6 +52,13 @@ export default function Workspace() {
             clipboard={clipboard}
             copyElement={copyElement}
             pasteElement={pasteElement}
+            selectedElementIds={selectedElementIds}
+            selectElement={selectElement}
+            clearSelection={clearSelection}
+            setSelectedElementIds={setSelectedElementIds}
+            onDragStart={handleDragStart}
+            onGroupDrag={handleGroupDrag}
+            onDragEnd={handleDragEnd}
           />
         ))}
         <div className="flex justify-center my-8">
