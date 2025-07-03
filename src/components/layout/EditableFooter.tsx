@@ -18,8 +18,11 @@ import { ThemeContext } from "@/context/ThemeContext";
 import { useToast } from "@/hooks/use-toast";
 import { saveFile, isLargeDataUri } from "@/lib/fileStorage";
 import { useStoredFile } from "@/hooks/useStoredFile";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { useFonts } from "@/context/FontContext";
+import { cn } from "@/lib/utils";
 
-const STORAGE_KEY = 'page-weaver-footer-block-v2';
+const STORAGE_KEY = 'page-weaver-footer-block-v3';
 const generateId = () => `id-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
 
 const createText = (
@@ -41,6 +44,7 @@ const createText = (
       textAlign: 'left',
       fontWeight: 'normal',
       fontStyle: 'normal',
+      color: 'hsl(var(--foreground))',
       ...options.style,
     },
   };
@@ -81,9 +85,14 @@ export default function EditableFooter() {
   const [isClient, setIsClient] = useState(false);
   const [clipboard, setClipboard] = useState<Element | null>(null);
   
+  const [selectedElementIds, setSelectedElementIds] = useState<string[]>([]);
+  const [selectionBox, setSelectionBox] = useState<{ x: number; y: number; width: number; height: number; } | null>(null);
+  const selectionStartPoint = useRef<{ x: number; y: number } | null>(null);
+
   const { isAuthenticated, registerSaveHandler, unregisterSaveHandler } = useAuth();
   const isMobile = useIsMobile();
   const themeContext = useContext(ThemeContext);
+  const fontContext = useFonts();
   const containerRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
@@ -211,6 +220,88 @@ export default function EditableFooter() {
     setFooterBlock(prev => ({...prev, elements: newElements}));
   };
 
+  const handleElementSelect = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    if (e.shiftKey) {
+        setSelectedElementIds(prev => 
+            prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+        );
+    } else {
+        setSelectedElementIds([id]);
+    }
+  };
+
+  const handleSelectionMouseMove = useCallback((e: MouseEvent) => {
+    if (!selectionStartPoint.current || !containerRef.current) return;
+    e.preventDefault();
+    const containerRect = containerRef.current.getBoundingClientRect();
+    const currentX = e.clientX - containerRect.left;
+    const currentY = e.clientY - containerRect.top;
+    const startX = selectionStartPoint.current.x;
+    const startY = selectionStartPoint.current.y;
+
+    const x = Math.min(startX, currentX);
+    const y = Math.min(startY, currentY);
+    const width = Math.abs(currentX - startX);
+    const height = Math.abs(currentY - startY);
+    setSelectionBox({ x, y, width, height });
+  }, []);
+
+  const handleSelectionMouseUp = useCallback(() => {
+    if (selectionBox) {
+        const newSelectedIds: string[] = [];
+        const containerRect = containerRef.current!.getBoundingClientRect();
+        
+        footerBlock.elements.forEach(el => {
+            const elX = (el.position.x / 100) * containerRect.width;
+            const elY = (el.position.y / 100) * containerRect.height;
+            const elWidth = (el.size.width / 100) * containerRect.width;
+            const elHeight = (el.size.height / 100) * containerRect.height;
+
+            if (
+                selectionBox.x < elX + elWidth &&
+                selectionBox.x + selectionBox.width > elX &&
+                selectionBox.y < elY + elHeight &&
+                selectionBox.y + selectionBox.height > elY
+            ) {
+                newSelectedIds.push(el.id);
+            }
+        });
+        setSelectedElementIds(newSelectedIds);
+    }
+
+    setSelectionBox(null);
+    selectionStartPoint.current = null;
+    document.removeEventListener('mousemove', handleSelectionMouseMove);
+    document.removeEventListener('mouseup', handleSelectionMouseUp);
+  }, [selectionBox, footerBlock.elements, handleSelectionMouseMove]);
+
+  const handleContainerMouseDown = (e: React.MouseEvent) => {
+    if (e.target !== containerRef.current || !canEdit || e.button !== 0) return;
+    e.preventDefault();
+    setSelectedElementIds([]);
+    
+    const containerRect = containerRef.current.getBoundingClientRect();
+    const startX = e.clientX - containerRect.left;
+    const startY = e.clientY - containerRect.top;
+
+    selectionStartPoint.current = { x: startX, y: startY };
+    setSelectionBox({ x: startX, y: startY, width: 0, height: 0 });
+
+    document.addEventListener('mousemove', handleSelectionMouseMove);
+    document.addEventListener('mouseup', handleSelectionMouseUp);
+  };
+
+  const handleBulkUpdate = (styleChanges: Partial<Element['style']>) => {
+    const newElements = footerBlock.elements.map(el => {
+        if (selectedElementIds.includes(el.id) && el.type === 'text') {
+            return { ...el, style: { ...el.style, ...styleChanges } };
+        }
+        return el;
+    });
+    setFooterBlock(prev => ({ ...prev, elements: newElements }));
+  };
+
   const renderElement = (element: Element) => {
     switch (element.type) {
       case 'text':
@@ -231,8 +322,9 @@ export default function EditableFooter() {
     }
   }
   
-  if (!themeContext) return null;
+  if (!themeContext || !fontContext) return null;
   const { theme } = themeContext;
+  const { fonts } = fontContext;
   const blockClasses = canEdit ? "group/block" : "";
 
   const displayFooterBgImage = useStoredFile(theme.footerBgImage);
@@ -243,6 +335,9 @@ export default function EditableFooter() {
   const blockBackgroundColor = hasFooterBgMedia
     ? 'transparent' 
     : theme.footerBg || (hasPageSkin ? 'transparent' : 'hsl(var(--card))');
+
+  const selectedTextElements = footerBlock.elements.filter(el => selectedElementIds.includes(el.id) && el.type === 'text');
+
 
   return (
     <footer 
@@ -315,7 +410,12 @@ export default function EditableFooter() {
       )}
 
       <div className="relative z-10 mx-auto" style={{ maxWidth: `${footerBlock.width}%` }}>
-        <div ref={containerRef} className="relative w-full py-8 px-4 md:px-8" style={{ minHeight: `${footerBlock.minHeight}px` }}>
+        <div 
+            ref={containerRef} 
+            className="relative w-full py-8 px-4 md:px-8" 
+            style={{ minHeight: `${footerBlock.minHeight}px` }}
+            onMouseDown={handleContainerMouseDown}
+        >
           {footerBlock.elements.map((element) => (
              <DraggableElement 
               key={element.id} 
@@ -326,12 +426,52 @@ export default function EditableFooter() {
               onCopy={copyElement}
               containerRef={containerRef}
               isAuthenticated={isAuthenticated}
+              isSelected={selectedElementIds.includes(element.id)}
+              onSelect={handleElementSelect}
             >
               {renderElement(element)}
             </DraggableElement>
           ))}
+            {selectionBox && (
+                <div
+                    className="absolute border border-primary bg-primary/20 pointer-events-none z-50"
+                    style={{
+                        left: selectionBox.x,
+                        top: selectionBox.y,
+                        width: selectionBox.width,
+                        height: selectionBox.height,
+                    }}
+                />
+            )}
         </div>
       </div>
+      {canEdit && selectedElementIds.length > 0 && selectedTextElements.length > 0 && (
+            <div className="absolute bottom-4 left-4 z-40 bg-card border rounded-lg p-2 shadow-lg flex items-center gap-4">
+                <div className="flex flex-col gap-1">
+                    <Label className="text-xs px-1">Font ({selectedTextElements.length} text elements)</Label>
+                    <Select onValueChange={(v) => handleBulkUpdate({ fontFamily: v })}>
+                        <SelectTrigger className="h-8 w-36">
+                            <SelectValue placeholder="Change Font" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {fonts.filter(Boolean).map(font => (
+                                <SelectItem key={font.value} value={font.family} style={{fontFamily: font.family}} className={!font.isCustom ? font.className : ''}>
+                                    {font.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="flex flex-col gap-1">
+                     <Label className="text-xs px-1">Color</Label>
+                    <Input
+                        type="color"
+                        onChange={(e) => handleBulkUpdate({ color: e.target.value })}
+                        className="h-8 w-10 p-1 bg-card"
+                    />
+                </div>
+            </div>
+      )}
     </footer>
   );
 }

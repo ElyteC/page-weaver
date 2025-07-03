@@ -21,11 +21,13 @@ interface DraggableElementProps {
   containerRef: React.RefObject<HTMLDivElement>;
   children: React.ReactNode;
   isAuthenticated: boolean;
+  isSelected: boolean;
+  onSelect: (e: React.MouseEvent, id: string) => void;
 }
 
 export const DraggableElement: React.FC<DraggableElementProps> = ({ 
   element, onUpdate, onDelete, onOrderChange, onCopy, 
-  containerRef, children, isAuthenticated 
+  containerRef, children, isAuthenticated, isSelected, onSelect
 }) => {
   const [isInteracting, setIsInteracting] = useState(false);
   const [linkUrl, setLinkUrl] = useState(element.link || '');
@@ -169,11 +171,15 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
         height: `${element.size.height}%`,
         zIndex: isInteracting ? 1001 : element.zIndex,
       }}
-      onClick={(e) => e.stopPropagation()}
+      onClick={(e) => {
+          if (canEdit) {
+              onSelect(e, element.id);
+          }
+      }}
     >
       <div className={cn(
-        "w-full h-full relative border border-transparent",
-        canEdit && "transition-colors group-hover/element:border-primary group-hover/element:border-dashed"
+        "w-full h-full relative border",
+        isSelected ? 'border-primary' : 'border-transparent group-hover/element:border-primary group-hover/element:border-dashed'
       )}>
         {canEdit && (
           <>
@@ -275,7 +281,6 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
               if (canEdit) {
                 e.preventDefault(); // Prevent link navigation in edit mode
               }
-              e.stopPropagation();
             }}
           />
         )}

@@ -20,6 +20,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useToast } from "@/hooks/use-toast"
 import { useStoredFile } from "@/hooks/useStoredFile"
+import { useFonts } from "@/context/FontContext"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
+import { cn } from "@/lib/utils"
 
 interface BlockProps {
   block: Block
@@ -40,16 +43,22 @@ export default function BlockComponent({
 }: BlockProps) {
   const { id, elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null, bgColor = null, marginTop = 16, marginBottom = 16 } = block
   const themeContext = useContext(ThemeContext)
+  const fontContext = useFonts();
   const [isResizing, setIsResizing] = useState(false)
+  const [selectedElementIds, setSelectedElementIds] = useState<string[]>([]);
+  const [selectionBox, setSelectionBox] = useState<{ x: number; y: number; width: number; height: number; } | null>(null);
+  
   const containerRef = useRef<HTMLDivElement>(null)
+  const selectionStartPoint = useRef<{ x: number; y: number } | null>(null);
   const isMobile = useIsMobile()
   const { toast } = useToast()
 
-  if (!themeContext) {
-    throw new Error("ThemeContext not found")
+  if (!themeContext || !fontContext) {
+    throw new Error("ThemeContext or FontContext not found")
   }
 
   const { theme } = themeContext
+  const { fonts } = fontContext;
   const canEdit = isAuthenticated && !isMobile
 
   const displayBgImage = useStoredFile(bgImage);
@@ -120,6 +129,17 @@ export default function BlockComponent({
     }
     onUpdateElements(id, newElements);
   };
+  
+  const handleElementSelect = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    if (e.shiftKey) {
+        setSelectedElementIds(prev => 
+            prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+        );
+    } else {
+        setSelectedElementIds([id]);
+    }
+  };
 
   const handleResizeMouseDown = (e: React.MouseEvent) => {
     if (!canEdit) return;
@@ -181,6 +201,77 @@ export default function BlockComponent({
   const removeBgVideo = () => {
     onUpdate(id, { bgVideo: null });
   }
+  
+  const handleSelectionMouseMove = useCallback((e: MouseEvent) => {
+    if (!selectionStartPoint.current || !containerRef.current) return;
+    e.preventDefault();
+    const containerRect = containerRef.current.getBoundingClientRect();
+    const currentX = e.clientX - containerRect.left;
+    const currentY = e.clientY - containerRect.top;
+    const startX = selectionStartPoint.current.x;
+    const startY = selectionStartPoint.current.y;
+
+    const x = Math.min(startX, currentX);
+    const y = Math.min(startY, currentY);
+    const width = Math.abs(currentX - startX);
+    const height = Math.abs(currentY - startY);
+    setSelectionBox({ x, y, width, height });
+  }, []);
+
+  const handleSelectionMouseUp = useCallback(() => {
+    if (selectionBox && containerRef.current) {
+        const newSelectedIds: string[] = [];
+        const containerRect = containerRef.current.getBoundingClientRect();
+        
+        elements.forEach(el => {
+            const elX = (el.position.x / 100) * containerRect.width;
+            const elY = (el.position.y / 100) * containerRect.height;
+            const elWidth = (el.size.width / 100) * containerRect.width;
+            const elHeight = (el.size.height / 100) * containerRect.height;
+
+            if (
+                selectionBox.x < elX + elWidth &&
+                selectionBox.x + selectionBox.width > elX &&
+                selectionBox.y < elY + elHeight &&
+                selectionBox.y + selectionBox.height > elY
+            ) {
+                newSelectedIds.push(el.id);
+            }
+        });
+        setSelectedElementIds(newSelectedIds);
+    }
+
+    setSelectionBox(null);
+    selectionStartPoint.current = null;
+    document.removeEventListener('mousemove', handleSelectionMouseMove);
+    document.removeEventListener('mouseup', handleSelectionMouseUp);
+  }, [selectionBox, elements, handleSelectionMouseMove]);
+
+  const handleContainerMouseDown = (e: React.MouseEvent) => {
+    if (e.target !== containerRef.current || !canEdit || e.button !== 0) return;
+    e.preventDefault();
+    setSelectedElementIds([]);
+    
+    const containerRect = containerRef.current.getBoundingClientRect();
+    const startX = e.clientX - containerRect.left;
+    const startY = e.clientY - containerRect.top;
+
+    selectionStartPoint.current = { x: startX, y: startY };
+    setSelectionBox({ x: startX, y: startY, width: 0, height: 0 });
+
+    document.addEventListener('mousemove', handleSelectionMouseMove);
+    document.addEventListener('mouseup', handleSelectionMouseUp);
+  };
+  
+  const handleBulkUpdate = (styleChanges: Partial<Element['style']>) => {
+    const updatedElements = elements.map(el => {
+        if (selectedElementIds.includes(el.id) && el.type === 'text') {
+            return { ...el, style: { ...el.style, ...styleChanges } };
+        }
+        return el;
+    });
+    onUpdateElements(id, updatedElements);
+  };
 
   const renderElement = (element: Element) => {
     switch (element.type) {
@@ -207,6 +298,7 @@ export default function BlockComponent({
   const hasPageSkin = !!(theme.pageSkin || theme.pageVideoSkin);
   const hasBlockBgMedia = !!(displayBgImage || displayBgVideo);
   const blockEffectiveBgColor = bgColor || theme.blockBg || (hasPageSkin ? 'transparent' : 'hsl(var(--card))');
+  const selectedTextElements = elements.filter(el => selectedElementIds.includes(el.id) && el.type === 'text');
 
   return (
     <div 
@@ -375,6 +467,7 @@ export default function BlockComponent({
           ref={containerRef}
           className="relative w-full py-8"
           style={{ minHeight: isMobile ? 'auto' : `${minHeight}px` }}
+          onMouseDown={handleContainerMouseDown}
         >
           {elements.length > 0 ? (
             elements.map((element) => (
@@ -387,28 +480,71 @@ export default function BlockComponent({
                 onCopy={handleCopy}
                 containerRef={containerRef}
                 isAuthenticated={isAuthenticated}
+                isSelected={selectedElementIds.includes(element.id)}
+                onSelect={handleElementSelect}
               >
                 {renderElement(element)}
               </DraggableElement>
             ))
           ) : (
             canEdit && (
-              <div className="w-full h-full flex items-center justify-center min-h-[20rem] border-2 border-dashed rounded-lg bg-muted/50">
+              <div className="w-full h-full flex items-center justify-center min-h-[20rem] border-2 border-dashed rounded-lg bg-muted/50 pointer-events-none">
                 <p className="text-muted-foreground">Use the '+' button above to add an element</p>
               </div>
             )
+          )}
+          {selectionBox && (
+            <div
+                className="absolute border border-primary bg-primary/20 pointer-events-none z-50"
+                style={{
+                    left: selectionBox.x,
+                    top: selectionBox.y,
+                    width: selectionBox.width,
+                    height: selectionBox.height,
+                }}
+            />
           )}
         </div>
       </div>
 
       {canEdit && (
-        <div 
-          onMouseDown={handleResizeMouseDown}
-          className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 w-24 h-5 flex items-center justify-center bg-card border rounded-full cursor-ns-resize z-30 opacity-0 group-hover/block:opacity-100 transition-opacity"
-          title="Drag to resize block"
-        >
-          <GripVertical className="h-4 w-4 text-muted-foreground" />
-        </div>
+        <>
+            <div 
+                onMouseDown={handleResizeMouseDown}
+                className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 w-24 h-5 flex items-center justify-center bg-card border rounded-full cursor-ns-resize z-30 opacity-0 group-hover/block:opacity-100 transition-opacity"
+                title="Drag to resize block"
+            >
+                <GripVertical className="h-4 w-4 text-muted-foreground" />
+            </div>
+
+            {selectedElementIds.length > 0 && selectedTextElements.length > 0 && (
+                <div className="absolute bottom-4 left-4 z-40 bg-card border rounded-lg p-2 shadow-lg flex items-center gap-4">
+                    <div className="flex flex-col gap-1">
+                        <Label className="text-xs px-1">Font ({selectedTextElements.length} text elements)</Label>
+                        <Select onValueChange={(v) => handleBulkUpdate({ fontFamily: v })}>
+                            <SelectTrigger className="h-8 w-36">
+                                <SelectValue placeholder="Change Font" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {fonts.filter(Boolean).map(font => (
+                                    <SelectItem key={font.value} value={font.family} style={{fontFamily: font.family}} className={!font.isCustom ? font.className : ''}>
+                                        {font.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                        <Label className="text-xs px-1">Color</Label>
+                        <Input
+                            type="color"
+                            onChange={(e) => handleBulkUpdate({ color: e.target.value })}
+                            className="h-8 w-10 p-1 bg-card"
+                        />
+                    </div>
+                </div>
+            )}
+        </>
       )}
     </div>
   )
