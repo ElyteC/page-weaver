@@ -140,6 +140,7 @@ export function VideoElement({ element, onUpdate, canEdit }: VideoElementProps) 
         ) : (
           <div 
             onClick={handleUploadClick}
+            onMouseDown={(e) => e.stopPropagation()}
             className={cn(
               "w-full h-full bg-muted rounded-lg flex flex-col items-center justify-center border",
               canEdit && "cursor-pointer hover:bg-muted/50 placeholder-clickable"

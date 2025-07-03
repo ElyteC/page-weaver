@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback, useRef, useContext } from "react";
 import type { Block, Element, ElementType } from "@/lib/types";
 import { Button } from "@/components/ui/button";
-import { Plus, Type, Image as ImageIcon, Video, LayoutGrid, Paintbrush, Minus, MoveRight, Square, Circle, ClipboardPaste } from "lucide-react";
+import { Plus, Type, Image as ImageIcon, Video, LayoutGrid, Paintbrush, Minus, MoveRight, Square, Circle, ClipboardPaste, Bold, Italic } from "lucide-react";
 import { TextElement } from "../elements/TextElement";
 import { ImageElement } from "../elements/ImageElement";
 import { VideoElement } from "../elements/VideoElement";
@@ -23,6 +23,7 @@ import { useFonts } from "@/context/FontContext";
 import { cn } from "@/lib/utils";
 import { Label } from "../ui/label";
 import { Input } from "../ui/input";
+import { Separator } from "../ui/separator";
 
 const STORAGE_KEY = 'page-weaver-footer-block-v3';
 const generateId = () => `id-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
@@ -303,6 +304,22 @@ export default function EditableFooter() {
     });
     setFooterBlock(prev => ({ ...prev, elements: newElements }));
   };
+  
+  const selectedTextElements = footerBlock.elements.filter(el => selectedElementIds.includes(el.id) && el.type === 'text');
+
+  const handleBulkStyleToggle = (styleKey: 'fontWeight' | 'fontStyle') => {
+    if (selectedTextElements.length === 0) return;
+
+    const firstElement = selectedTextElements[0];
+    const isActive = styleKey === 'fontWeight' 
+        ? firstElement.style?.fontWeight === 'bold'
+        : firstElement.style?.fontStyle === 'italic';
+
+    const newValue = isActive ? 'normal' : (styleKey === 'fontWeight' ? 'bold' : 'italic');
+    
+    handleBulkUpdate({ [styleKey]: newValue });
+  };
+
 
   const renderElement = (element: Element) => {
     switch (element.type) {
@@ -338,8 +355,8 @@ export default function EditableFooter() {
     ? 'transparent' 
     : theme.footerBg || (hasPageSkin ? 'transparent' : 'hsl(var(--card))');
 
-  const selectedTextElements = footerBlock.elements.filter(el => selectedElementIds.includes(el.id) && el.type === 'text');
-
+  const isBulkBold = selectedTextElements[0]?.style?.fontWeight === 'bold';
+  const isBulkItalic = selectedTextElements[0]?.style?.fontStyle === 'italic';
 
   return (
     <footer 
@@ -425,11 +442,15 @@ export default function EditableFooter() {
               onUpdate={updateElement} 
               onDelete={deleteElement}
               onOrderChange={handleElementOrderChange}
-              onCopy={copyElement}
+              onCopy={() => copyElement(element)}
               containerRef={containerRef}
               isAuthenticated={isAuthenticated}
               isSelected={selectedElementIds.includes(element.id)}
               onSelect={handleElementSelect}
+              onDragStart={() => {}}
+              onDrag={() => {}}
+              onDragEnd={() => {}}
+              isMultiSelected={selectedElementIds.length > 1 && selectedElementIds.includes(element.id)}
             >
               {renderElement(element)}
             </DraggableElement>
@@ -471,6 +492,18 @@ export default function EditableFooter() {
                         onChange={(e) => handleBulkUpdate({ color: e.target.value })}
                         className="h-8 w-10 p-1 bg-card"
                     />
+                </div>
+                 <Separator orientation="vertical" className="h-10 mx-2" />
+                <div className="flex flex-col gap-1">
+                    <Label className="text-xs px-1">Style</Label>
+                    <div className="flex items-center gap-1">
+                        <Button variant={isBulkBold ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onClick={() => handleBulkStyleToggle('fontWeight')}>
+                            <Bold className="h-4 w-4" />
+                        </Button>
+                        <Button variant={isBulkItalic ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onClick={() => handleBulkStyleToggle('fontStyle')}>
+                            <Italic className="h-4 w-4" />
+                        </Button>
+                    </div>
                 </div>
             </div>
       )}

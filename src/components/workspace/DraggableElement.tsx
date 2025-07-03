@@ -4,7 +4,7 @@
 import type { Element } from '@/lib/types';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '../ui/button';
-import { Trash2, Move, Copy, ArrowUpToLine, ArrowDownToLine, Link as LinkIcon } from 'lucide-react';
+import { Trash2, Copy, ArrowUpToLine, ArrowDownToLine, Link as LinkIcon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
@@ -176,10 +176,14 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
       }}
       onMouseDown={(e) => e.stopPropagation()}
     >
-      <div className={cn(
-        "w-full h-full relative border",
-        isSelected ? 'border-primary' : 'border-transparent group-hover/element:border-primary group-hover/element:border-dashed'
-      )}>
+      <div 
+        className={cn(
+          "w-full h-full relative border",
+          isSelected ? 'border-primary' : 'border-transparent group-hover/element:border-primary group-hover/element:border-dashed',
+          canEdit && "cursor-move"
+        )}
+        onMouseDown={(e) => handleInteractionStart(e, 'drag')}
+      >
         {canEdit && !isMultiSelected && (
           <>
             <div 
@@ -187,13 +191,6 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
               style={{ zIndex: 1002 }}
               onMouseDown={(e) => e.stopPropagation()}
             >
-                <div 
-                  className="p-1.5 cursor-move"
-                  onMouseDown={(e) => handleInteractionStart(e, 'drag')}
-                  title="Move element"
-                >
-                  <Move className="h-4 w-4 text-muted-foreground" />
-                </div>
                 <Button 
                   variant="ghost" 
                   size="icon" 
@@ -265,7 +262,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
           </>
         )}
         
-        <div className="w-full h-full">
+        <div className="w-full h-full" onMouseDown={(e) => e.stopPropagation()}>
           {children}
         </div>
 

@@ -4,7 +4,7 @@
 import { useContext, useState, useCallback, useEffect, useRef } from "react"
 import type { Block, Element, ElementType } from "@/lib/types"
 import { Button } from "@/components/ui/button"
-import { Copy, Trash2, GripVertical, Settings2, Plus, Type, Image as ImageIcon, Video, LayoutGrid, Paintbrush, Minus, MoveRight, Square, Circle, ClipboardPaste, Package, ArchiveRestore } from "lucide-react"
+import { Copy, Trash2, GripVertical, Settings2, Plus, Type, Image as ImageIcon, Video, LayoutGrid, Paintbrush, Minus, MoveRight, Square, Circle, ClipboardPaste, Package, ArchiveRestore, Bold, Italic } from "lucide-react"
 import { TextElement } from "../elements/TextElement"
 import { ImageElement } from "../elements/ImageElement"
 import { VideoElement } from "../elements/VideoElement"
@@ -33,7 +33,7 @@ interface BlockProps {
   onUpdateElements: (id: string, elements: Element[]) => void;
   generateId: () => string
   isAuthenticated: boolean;
-  clipboard: Element[] | null;
+  clipboard: ElementType[] | null;
   copySelection: () => void;
   pasteSelection: (blockId: string) => void;
   selectedElementIds: string[];
@@ -285,6 +285,21 @@ export default function BlockComponent({
     });
     onUpdateElements(id, updatedElements);
   };
+  
+  const selectedTextElements = elements.filter(el => selectedElementIds.includes(el.id) && el.type === 'text');
+  
+  const handleBulkStyleToggle = (styleKey: 'fontWeight' | 'fontStyle') => {
+    if (selectedTextElements.length === 0) return;
+
+    const firstElement = selectedTextElements[0];
+    const isActive = styleKey === 'fontWeight' 
+        ? firstElement.style?.fontWeight === 'bold'
+        : firstElement.style?.fontStyle === 'italic';
+
+    const newValue = isActive ? 'normal' : (styleKey === 'fontWeight' ? 'bold' : 'italic');
+    
+    handleBulkUpdate({ [styleKey]: newValue });
+  };
 
   const renderElement = (element: Element) => {
     const isMultiSelected = selectedElementIds.length > 1 && selectedElementIds.includes(element.id);
@@ -312,7 +327,9 @@ export default function BlockComponent({
   const hasPageSkin = !!(theme.pageSkin || theme.pageVideoSkin);
   const hasBlockBgMedia = !!(displayBgImage || displayBgVideo);
   const blockEffectiveBgColor = bgColor || theme.blockBg || (hasPageSkin ? 'transparent' : 'hsl(var(--card))');
-  const selectedTextElements = elements.filter(el => selectedElementIds.includes(el.id) && el.type === 'text');
+
+  const isBulkBold = selectedTextElements[0]?.style?.fontWeight === 'bold';
+  const isBulkItalic = selectedTextElements[0]?.style?.fontStyle === 'italic';
 
   return (
     <div 
@@ -541,7 +558,7 @@ export default function BlockComponent({
                     {selectedTextElements.length > 0 && (
                         <>
                             <div className="flex flex-col gap-1">
-                                <Label className="text-xs px-1">Font ({selectedTextElements.length} text elements)</Label>
+                                <Label className="text-xs px-1">Font ({selectedTextElements.length} text)</Label>
                                 <Select onValueChange={(v) => handleBulkUpdate({ fontFamily: v })}>
                                     <SelectTrigger className="h-8 w-36">
                                         <SelectValue placeholder="Change Font" />
@@ -562,6 +579,17 @@ export default function BlockComponent({
                                     onChange={(e) => handleBulkUpdate({ color: e.target.value })}
                                     className="h-8 w-10 p-1 bg-card"
                                 />
+                            </div>
+                            <div className="flex flex-col gap-1">
+                              <Label className="text-xs px-1">Style</Label>
+                              <div className="flex items-center gap-1">
+                                <Button variant={isBulkBold ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onClick={() => handleBulkStyleToggle('fontWeight')}>
+                                    <Bold className="h-4 w-4" />
+                                </Button>
+                                <Button variant={isBulkItalic ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onClick={() => handleBulkStyleToggle('fontStyle')}>
+                                    <Italic className="h-4 w-4" />
+                                </Button>
+                              </div>
                             </div>
                         </>
                     )}

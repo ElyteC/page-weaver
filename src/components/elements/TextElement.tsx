@@ -164,6 +164,7 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
         ref={editorRef}
         contentEditable={canEdit}
         onInput={handleInput}
+        onMouseDown={(e) => e.stopPropagation()}
         suppressContentEditableWarning={true}
         data-placeholder="Type something..."
         className={cn(

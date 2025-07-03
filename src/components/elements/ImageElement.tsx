@@ -121,6 +121,7 @@ export function ImageElement({ element, onUpdate, canEdit }: ImageElementProps) 
         ) : (
           <div 
             onClick={handleUploadClick}
+            onMouseDown={(e) => e.stopPropagation()}
             className={cn(
               "w-full h-full bg-muted/20 flex flex-col items-center justify-center p-4 gap-2",
               canEdit && "cursor-pointer hover:bg-muted/50 placeholder-clickable"
