@@ -7,6 +7,7 @@ import { TextElement } from "../elements/TextElement"
 import { ImageElement } from "../elements/ImageElement"
 import { VideoElement } from "../elements/VideoElement"
 import { GridElement } from "../elements/GridElement"
+import { ShapeElement } from "../elements/ShapeElement"
 import { ThemeContext } from "@/context/ThemeContext"
 import PublicElement from "./PublicElement"
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -37,6 +38,11 @@ export default function PublicBlock({ block }: PublicBlockProps) {
         return <VideoElement key={element.id} element={element} onUpdate={()=>{}} canEdit={false} />
       case 'grid':
         return <GridElement key={element.id} element={element} onUpdate={()=>{}} canEdit={false} />
+      case 'line':
+      case 'arrow':
+      case 'square':
+      case 'circle':
+        return <ShapeElement key={element.id} element={element} onUpdate={()=>{}} canEdit={false} />
       default:
         return null
     }

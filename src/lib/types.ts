@@ -1,4 +1,4 @@
-export type ElementType = 'text' | 'image' | 'video' | 'grid';
+export type ElementType = 'text' | 'image' | 'video' | 'grid' | 'line' | 'arrow' | 'square' | 'circle';
 
 export interface Element {
   id: string;
@@ -16,6 +16,7 @@ export interface Element {
   src?: string; // For images and uploaded videos
   url?: string; // For video URLs
   link?: string; // For element links
+  lockAspectRatio?: boolean;
   style?: {
     // Text styles that apply to the whole element
     textAlign?: 'left' | 'center' | 'right';
@@ -36,6 +37,11 @@ export interface Element {
     gridColumnBorderColor?: string;
     gridColumnBorderWidth?: number;
     gridColumnBorderStyle?: 'solid' | 'dashed';
+    
+    // Shape styles
+    strokeColor?: string;
+    strokeWidth?: number;
+    fillColor?: string;
   };
   columns?: number;
 }

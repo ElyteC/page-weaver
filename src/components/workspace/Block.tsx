@@ -4,18 +4,19 @@
 import { useContext, useState, useCallback, useEffect, useRef } from "react"
 import type { Block, Element, ElementType } from "@/lib/types"
 import { Button } from "@/components/ui/button"
-import { Copy, Trash2, GripVertical, Settings2, Plus, Type, Image as ImageIcon, Video, LayoutGrid } from "lucide-react"
+import { Copy, Trash2, GripVertical, Settings2, Plus, Type, Image as ImageIcon, Video, LayoutGrid, Paintbrush, Minus, MoveRight, Square, Circle } from "lucide-react"
 import { TextElement } from "../elements/TextElement"
 import { ImageElement } from "../elements/ImageElement"
 import { VideoElement } from "../elements/VideoElement"
 import { GridElement } from "../elements/GridElement"
+import { ShapeElement } from "../elements/ShapeElement"
 import { ThemeContext } from "@/context/ThemeContext"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Slider } from "@/components/ui/slider"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { DraggableElement } from "./DraggableElement"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuPortal, DropdownMenuSubContent } from "@/components/ui/dropdown-menu"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useToast } from "@/hooks/use-toast"
 import { useStoredFile } from "@/hooks/useStoredFile"
@@ -65,6 +66,22 @@ export default function BlockComponent({
     }
     if (type === 'grid') {
       newElement.size = { width: 80, height: 30 };
+    }
+    if (type === 'square' || type === 'circle') {
+      newElement.lockAspectRatio = true;
+      newElement.size = { width: 20, height: 20 };
+      newElement.style = {
+        strokeColor: '#000000',
+        strokeWidth: 2,
+        fillColor: 'transparent'
+      }
+    }
+    if (type === 'line' || type === 'arrow') {
+        newElement.size = { width: 20, height: 20 };
+        newElement.style = {
+            strokeColor: '#000000',
+            strokeWidth: 2
+        }
     }
     onUpdateElements(id, [...elements, newElement])
   }
@@ -182,6 +199,11 @@ export default function BlockComponent({
         return <VideoElement key={element.id} element={element} onUpdate={updateElement} canEdit={canEdit} />
       case 'grid':
         return <GridElement key={element.id} element={element} onUpdate={updateElement} canEdit={canEdit} />
+      case 'line':
+      case 'arrow':
+      case 'square':
+      case 'circle':
+        return <ShapeElement key={element.id} element={element} onUpdate={updateElement} canEdit={canEdit} />
       default:
         return null
     }
@@ -229,15 +251,41 @@ export default function BlockComponent({
 
       {canEdit && (
         <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover/block:opacity-100 transition-opacity z-40">
-          <DropdownMenu>
+           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" className="h-8 w-8">
-                <Plus className="h-4 w-4" />
+                <Plus />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-56">
               <DropdownMenuLabel>Add Element</DropdownMenuLabel>
               <DropdownMenuSeparator />
+               <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>
+                      <Paintbrush className="mr-2 h-4 w-4" />
+                      <span>Shapes</span>
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuPortal>
+                      <DropdownMenuSubContent>
+                          <DropdownMenuItem onSelect={() => addElement('line')}>
+                              <Minus className="mr-2 h-4 w-4" />
+                              <span>Line</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => addElement('arrow')}>
+                              <MoveRight className="mr-2 h-4 w-4" />
+                              <span>Arrow</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => addElement('square')}>
+                              <Square className="mr-2 h-4 w-4" />
+                              <span>Square</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => addElement('circle')}>
+                              <Circle className="mr-2 h-4 w-4" />
+                              <span>Circle</span>
+                          </DropdownMenuItem>
+                      </DropdownMenuSubContent>
+                  </DropdownMenuPortal>
+              </DropdownMenuSub>
               <DropdownMenuItem onSelect={() => addElement('text')}>
                 <Type className="mr-2 h-4 w-4" />
                 <span>Text</span>

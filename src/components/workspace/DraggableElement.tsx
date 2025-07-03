@@ -62,8 +62,18 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
     if (containerRect.width === 0 || containerRect.height === 0) return;
 
     if (stateRef.current.type === 'resize') {
-      const newWidthPx = Math.max(50, stateRef.current.startWidth + dx);
-      const newHeightPx = Math.max(50, stateRef.current.startHeight + dy);
+      const aspectRatio = stateRef.current.startWidth / stateRef.current.startHeight;
+      
+      let newWidthPx = Math.max(50, stateRef.current.startWidth + dx);
+      let newHeightPx = Math.max(50, stateRef.current.startHeight + dy);
+
+      if (element.lockAspectRatio) {
+        if (Math.abs(dx) > Math.abs(dy)) {
+          newHeightPx = newWidthPx / aspectRatio;
+        } else {
+          newWidthPx = newHeightPx * aspectRatio;
+        }
+      }
       
       let newWidthPercent = (newWidthPx / containerRect.width) * 100;
       let newHeightPercent = (newHeightPx / containerRect.height) * 100;
