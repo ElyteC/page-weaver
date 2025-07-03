@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useContext } from "react"
@@ -12,6 +11,7 @@ import { ThemeContext } from "@/context/ThemeContext"
 import PublicElement from "./PublicElement"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useStoredFile } from "@/hooks/useStoredFile"
+import { cn } from "@/lib/utils"
 
 interface PublicBlockProps {
   block: Block
@@ -90,7 +90,7 @@ export default function PublicBlock({ block }: PublicBlockProps) {
       )}
 
       <div 
-        className="relative z-10 mx-auto px-4 sm:px-6 lg:px-8" 
+        className={cn("relative z-10 mx-auto", width < 100 && "px-4 sm:px-6 lg:px-8")}
         style={{ maxWidth: `${width}%` }}
       >
         <div

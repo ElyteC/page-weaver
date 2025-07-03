@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useContext, useState, useCallback, useEffect, useRef } from "react"
@@ -492,7 +491,7 @@ export default function BlockComponent({
       )}
 
       <div 
-        className="relative z-10 mx-auto px-4 sm:px-6 lg:px-8" 
+        className={cn("relative z-10 mx-auto", width < 100 && "px-4 sm:px-6 lg:px-8")}
         style={{ maxWidth: `${width}%` }}
       >
         <div
