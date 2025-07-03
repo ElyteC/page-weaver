@@ -4,7 +4,7 @@
 import { useContext, useState, useCallback, useEffect, useRef } from "react"
 import type { Block, Element, ElementType } from "@/lib/types"
 import { Button } from "@/components/ui/button"
-import { Copy, Trash2, GripVertical, Settings2, Plus, Type, Image as ImageIcon, Video, LayoutGrid, Paintbrush, Minus, MoveRight, Square, Circle } from "lucide-react"
+import { Copy, Trash2, GripVertical, Settings2, Plus, Type, Image as ImageIcon, Video, LayoutGrid, Paintbrush, Minus, MoveRight, Square, Circle, ClipboardPaste } from "lucide-react"
 import { TextElement } from "../elements/TextElement"
 import { ImageElement } from "../elements/ImageElement"
 import { VideoElement } from "../elements/VideoElement"
@@ -29,11 +29,14 @@ interface BlockProps {
   onUpdateElements: (id: string, elements: Element[]) => void;
   generateId: () => string
   isAuthenticated: boolean;
+  clipboard: Element | null;
+  copyElement: (element: Element) => void;
+  pasteElement: (blockId: string) => void;
 }
 
 export default function BlockComponent({ 
   block, onClone, onDelete, onUpdate, onUpdateElements,
-  generateId, isAuthenticated 
+  generateId, isAuthenticated, clipboard, copyElement, pasteElement
 }: BlockProps) {
   const { id, elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null, bgColor = null, marginTop = 16, marginBottom = 16 } = block
   const themeContext = useContext(ThemeContext)
@@ -97,18 +100,8 @@ export default function BlockComponent({
     onUpdateElements(id, elements.filter((el) => el.id !== elementId))
   }
   
-  const handleDuplicate = (elementToDuplicate: Element) => {
-    const newElement: Element = {
-      ...elementToDuplicate,
-      id: generateId(),
-      position: {
-        x: elementToDuplicate.position.x + 2,
-        y: elementToDuplicate.position.y + 2,
-      },
-      zIndex: elements.length + 1,
-    };
-    onUpdateElements(id, [...elements, newElement]);
-    toast({ title: 'Element Duplicated' });
+  const handleCopy = (elementToCopy: Element) => {
+    copyElement(elementToCopy);
   };
 
   const handleElementOrderChange = (elementId: string, direction: 'front' | 'back') => {
@@ -259,6 +252,10 @@ export default function BlockComponent({
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-56">
               <DropdownMenuLabel>Add Element</DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => pasteElement(id)} disabled={!clipboard}>
+                <ClipboardPaste className="mr-2 h-4 w-4" />
+                <span>Paste Element</span>
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
                <DropdownMenuSub>
                   <DropdownMenuSubTrigger>
@@ -387,7 +384,7 @@ export default function BlockComponent({
                 onUpdate={updateElement} 
                 onDelete={deleteElement}
                 onOrderChange={handleElementOrderChange}
-                onDuplicate={handleDuplicate}
+                onCopy={handleCopy}
                 containerRef={containerRef}
                 isAuthenticated={isAuthenticated}
               >

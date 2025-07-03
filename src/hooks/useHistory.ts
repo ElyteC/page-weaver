@@ -52,7 +52,7 @@ export const useHistory = <T>(initialState: T) => {
         ? (newState as (currentState: T) => T)(currentHistory.present) 
         : newState
 
-      if (JSON.stringify(newPresent) === JSON.stringify(currentHistory.present)) {
+      if (newPresent === currentHistory.present) {
         return currentHistory
       }
 

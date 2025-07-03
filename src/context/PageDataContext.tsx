@@ -29,6 +29,9 @@ interface PageDataContextProps {
   redo: () => void;
   canUndo: boolean;
   canRedo: boolean;
+  clipboard: ElementType | null;
+  copyElement: (element: ElementType) => void;
+  pasteElement: (blockId: string) => void;
 }
 
 const PageDataContext = createContext<PageDataContextProps | undefined>(undefined);
@@ -36,6 +39,7 @@ const PageDataContext = createContext<PageDataContextProps | undefined>(undefine
 export const PageDataProvider = ({ children }: { children: ReactNode }) => {
     const { state: blocks, set: setBlocks, reset: resetBlocks, undo, redo, canUndo, canRedo, history } = useHistory<BlockType[]>([]);
     const [isClient, setIsClient] = useState(false);
+    const [clipboard, setClipboard] = useState<ElementType | null>(null);
     
     const { toast } = useToast();
     const pathname = usePathname();
@@ -165,6 +169,36 @@ export const PageDataProvider = ({ children }: { children: ReactNode }) => {
         )
     }, [setBlocks]);
 
+    const copyElement = useCallback((element: ElementType) => {
+        setClipboard(element);
+        toast({ title: "Element copied" });
+    }, [toast]);
+
+    const pasteElement = useCallback((blockId: string) => {
+        if (!clipboard) return;
+
+        setBlocks(prevBlocks => {
+            const newElement = {
+                ...clipboard,
+                id: generateId(),
+                position: { x: 10, y: 10 },
+                zIndex: 0,
+            };
+
+            const newBlocks = prevBlocks.map(block => {
+                if (block.id === blockId) {
+                    const maxZIndex = block.elements.reduce((max, el) => Math.max(max, el.zIndex || 0), 0);
+                    newElement.zIndex = maxZIndex + 1;
+                    return { ...block, elements: [...block.elements, newElement] };
+                }
+                return block;
+            });
+            return newBlocks;
+        });
+        toast({ title: "Element pasted" });
+    }, [clipboard, setBlocks, toast]);
+
+
     const contextValue = {
         blocks,
         addBlock,
@@ -177,6 +211,9 @@ export const PageDataProvider = ({ children }: { children: ReactNode }) => {
         redo,
         canUndo,
         canRedo,
+        clipboard,
+        copyElement,
+        pasteElement,
     };
     
     return (

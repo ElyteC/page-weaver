@@ -15,7 +15,10 @@ export default function Workspace() {
       deleteBlock,
       updateBlock,
       updateBlockElements,
-      generateId
+      generateId,
+      clipboard,
+      copyElement,
+      pasteElement
   } = usePageData();
   const { isAuthenticated, isReady } = useAuth();
   
@@ -39,6 +42,9 @@ export default function Workspace() {
             onUpdateElements={updateBlockElements}
             generateId={generateId}
             isAuthenticated={isAuthenticated}
+            clipboard={clipboard}
+            copyElement={copyElement}
+            pasteElement={pasteElement}
           />
         ))}
         <div className="flex justify-center my-8">

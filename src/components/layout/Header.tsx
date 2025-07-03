@@ -127,13 +127,7 @@ const Header = () => {
   const { isAuthenticated } = useAuth();
   const logoInputRef = useRef<HTMLInputElement>(null);
 
-  if (themeContext === undefined) {
-    throw new Error("Header must be used within a ThemeProvider");
-  }
-  if (navContext === undefined) {
-    throw new Error("Header must be used within a NavigationProvider");
-  }
-  if (fontContext === undefined) {
+  if (themeContext === undefined || navContext === undefined || fontContext === undefined) {
     return null;
   }
 
@@ -181,9 +175,16 @@ const Header = () => {
     <>
       <header 
         className="sticky top-0 z-50 w-full border-b relative overflow-hidden"
-        style={{ backgroundColor: theme.headerBg || undefined }}
       >
-        {!(displayHeaderBgImage || displayHeaderBgVideo) && <div className="absolute inset-0 bg-card/80 backdrop-blur-sm z-[-2]" />}
+        {!(displayHeaderBgImage || displayHeaderBgVideo) && (
+          <div 
+            className="absolute inset-0 backdrop-blur-sm z-[-2]" 
+            style={{ 
+              backgroundColor: theme.headerBg || 'hsl(var(--card))',
+              opacity: theme.headerOpacity
+            }}
+          />
+        )}
 
         {displayHeaderBgImage && (
             <div className="absolute inset-0 z-[-1] bg-cover bg-center" style={{ backgroundImage: `url(${displayHeaderBgImage})`, opacity: theme.headerOpacity }} />
