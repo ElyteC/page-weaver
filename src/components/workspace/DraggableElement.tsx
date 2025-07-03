@@ -17,11 +17,12 @@ interface DraggableElementProps {
   onUpdate: (id: string, newProps: Partial<Element>) => void;
   onDelete: (id: string) => void;
   onOrderChange: (id: string, direction: 'front' | 'back') => void;
-  onCopy: (element: Element) => void;
+  onCopy: () => void;
   containerRef: React.RefObject<HTMLDivElement>;
   children: React.ReactNode;
   isAuthenticated: boolean;
   isSelected: boolean;
+  isMultiSelected: boolean;
   onSelect: (e: React.MouseEvent, id: string) => void;
   onDragStart: () => void;
   onDrag: (dxPx: number, dyPx: number) => void;
@@ -30,7 +31,7 @@ interface DraggableElementProps {
 
 export const DraggableElement: React.FC<DraggableElementProps> = ({ 
   element, onUpdate, onDelete, onOrderChange, onCopy, 
-  containerRef, children, isAuthenticated, isSelected, onSelect,
+  containerRef, children, isAuthenticated, isSelected, isMultiSelected, onSelect,
   onDragStart, onDrag, onDragEnd
 }) => {
   const [isInteracting, setIsInteracting] = useState(false);
@@ -179,7 +180,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
         "w-full h-full relative border",
         isSelected ? 'border-primary' : 'border-transparent group-hover/element:border-primary group-hover/element:border-dashed'
       )}>
-        {canEdit && (
+        {canEdit && !isMultiSelected && (
           <>
             <div 
               className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-[calc(100%+4px)] flex items-center bg-card border rounded-lg p-0.5 shadow-sm opacity-0 group-hover/element:opacity-100 transition-opacity"
@@ -197,7 +198,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
                   variant="ghost" 
                   size="icon" 
                   className="h-7 w-7"
-                  onClick={() => onCopy(element)}
+                  onClick={onCopy}
                   title="Copy"
                 >
                   <Copy className="h-4 w-4 text-muted-foreground" />

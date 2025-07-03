@@ -4,7 +4,7 @@
 import { useContext, useState, useCallback, useEffect, useRef } from "react"
 import type { Block, Element, ElementType } from "@/lib/types"
 import { Button } from "@/components/ui/button"
-import { Copy, Trash2, GripVertical, Settings2, Plus, Type, Image as ImageIcon, Video, LayoutGrid, Paintbrush, Minus, MoveRight, Square, Circle, ClipboardPaste } from "lucide-react"
+import { Copy, Trash2, GripVertical, Settings2, Plus, Type, Image as ImageIcon, Video, LayoutGrid, Paintbrush, Minus, MoveRight, Square, Circle, ClipboardPaste, Package, Unpack } from "lucide-react"
 import { TextElement } from "../elements/TextElement"
 import { ImageElement } from "../elements/ImageElement"
 import { VideoElement } from "../elements/VideoElement"
@@ -23,6 +23,7 @@ import { useStoredFile } from "@/hooks/useStoredFile"
 import { useFonts } from "@/context/FontContext"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
 import { cn } from "@/lib/utils"
+import { Separator } from "../ui/separator"
 
 interface BlockProps {
   block: Block
@@ -32,9 +33,9 @@ interface BlockProps {
   onUpdateElements: (id: string, elements: Element[]) => void;
   generateId: () => string
   isAuthenticated: boolean;
-  clipboard: Element | null;
-  copyElement: (element: Element) => void;
-  pasteElement: (blockId: string) => void;
+  clipboard: Element[] | null;
+  copySelection: () => void;
+  pasteSelection: (blockId: string) => void;
   selectedElementIds: string[];
   selectElement: (elementId: string, shiftKey: boolean) => void;
   clearSelection: () => void;
@@ -42,13 +43,18 @@ interface BlockProps {
   onDragStart: () => void;
   onGroupDrag: (blockId: string, containerRect: DOMRect, dx: number, dy: number) => void;
   onDragEnd: () => void;
+  isSelectionGrouped: boolean;
+  groupSelection: () => void;
+  ungroupSelection: () => void;
+  deleteSelection: () => void;
 }
 
 export default function BlockComponent({ 
   block, onClone, onDelete, onUpdate, onUpdateElements,
-  generateId, isAuthenticated, clipboard, copyElement, pasteElement,
+  generateId, isAuthenticated, clipboard, copySelection, pasteSelection,
   selectedElementIds, selectElement, clearSelection, setSelectedElementIds,
-  onDragStart, onGroupDrag, onDragEnd
+  onDragStart, onGroupDrag, onDragEnd,
+  isSelectionGrouped, groupSelection, ungroupSelection, deleteSelection
 }: BlockProps) {
   const { id, elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null, bgColor = null, marginTop = 16, marginBottom = 16 } = block
   const themeContext = useContext(ThemeContext)
@@ -117,8 +123,8 @@ export default function BlockComponent({
     onUpdateElements(id, elements.filter((el) => el.id !== elementId))
   }
   
-  const handleCopy = (elementToCopy: Element) => {
-    copyElement(elementToCopy);
+  const handleCopy = () => {
+    copySelection();
   };
 
   const handleElementOrderChange = (elementId: string, direction: 'front' | 'back') => {
@@ -240,7 +246,7 @@ export default function BlockComponent({
                 newSelectedIds.push(el.id);
             }
         });
-        setSelectedElementIds(newSelectedIds);
+        setSelectedElementIds(prev => [...new Set([...prev, ...newSelectedIds])]);
     }
 
     setSelectionBox(null);
@@ -251,8 +257,13 @@ export default function BlockComponent({
 
   const handleContainerMouseDown = (e: React.MouseEvent) => {
     if (e.target !== containerRef.current || !canEdit || e.button !== 0) return;
+    
+    // If not pressing shift, clear existing selection and start a new one.
+    if (!e.shiftKey) {
+        clearSelection();
+    }
+    
     e.stopPropagation();
-    clearSelection();
     
     const containerRect = containerRef.current.getBoundingClientRect();
     const startX = e.clientX - containerRect.left;
@@ -276,6 +287,7 @@ export default function BlockComponent({
   };
 
   const renderElement = (element: Element) => {
+    const isMultiSelected = selectedElementIds.length > 1 && selectedElementIds.includes(element.id);
     switch (element.type) {
       case 'text':
         return <TextElement key={element.id} element={element} onUpdate={updateElement} canEdit={canEdit} />
@@ -347,9 +359,9 @@ export default function BlockComponent({
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-56">
               <DropdownMenuLabel>Add Element</DropdownMenuLabel>
-              <DropdownMenuItem onSelect={() => pasteElement(id)} disabled={!clipboard}>
+              <DropdownMenuItem onSelect={() => pasteSelection(id)} disabled={!clipboard || clipboard.length === 0}>
                 <ClipboardPaste className="mr-2 h-4 w-4" />
-                <span>Paste Element</span>
+                <span>Paste Selection</span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
                <DropdownMenuSub>
@@ -484,6 +496,7 @@ export default function BlockComponent({
                 containerRef={containerRef}
                 isAuthenticated={isAuthenticated}
                 isSelected={selectedElementIds.includes(element.id)}
+                isMultiSelected={selectedElementIds.length > 1 && selectedElementIds.includes(element.id)}
                 onSelect={handleElementSelect}
                 onDragStart={onDragStart}
                 onDrag={(dx, dy) => onGroupDrag(id, containerRef.current!.getBoundingClientRect(), dx, dy)}
@@ -523,30 +536,46 @@ export default function BlockComponent({
                 <GripVertical className="h-4 w-4 text-muted-foreground" />
             </div>
 
-            {selectedElementIds.length > 0 && selectedTextElements.length > 0 && (
+            {selectedElementIds.length > 0 && (
                 <div className="absolute bottom-4 left-4 z-40 bg-card border rounded-lg p-2 shadow-lg flex items-center gap-4">
+                    {selectedTextElements.length > 0 && (
+                        <>
+                            <div className="flex flex-col gap-1">
+                                <Label className="text-xs px-1">Font ({selectedTextElements.length} text elements)</Label>
+                                <Select onValueChange={(v) => handleBulkUpdate({ fontFamily: v })}>
+                                    <SelectTrigger className="h-8 w-36">
+                                        <SelectValue placeholder="Change Font" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {fonts.filter(Boolean).map(font => (
+                                            <SelectItem key={font.value} value={font.family} style={{fontFamily: font.family}} className={!font.isCustom ? font.className : ''}>
+                                                {font.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="flex flex-col gap-1">
+                                <Label className="text-xs px-1">Color</Label>
+                                <Input
+                                    type="color"
+                                    onChange={(e) => handleBulkUpdate({ color: e.target.value })}
+                                    className="h-8 w-10 p-1 bg-card"
+                                />
+                            </div>
+                        </>
+                    )}
+                    {selectedTextElements.length > 0 && selectedElementIds.length > selectedTextElements.length && (
+                      <Separator orientation="vertical" className="h-10 mx-2"/>
+                    )}
                     <div className="flex flex-col gap-1">
-                        <Label className="text-xs px-1">Font ({selectedTextElements.length} text elements)</Label>
-                        <Select onValueChange={(v) => handleBulkUpdate({ fontFamily: v })}>
-                            <SelectTrigger className="h-8 w-36">
-                                <SelectValue placeholder="Change Font" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {fonts.filter(Boolean).map(font => (
-                                    <SelectItem key={font.value} value={font.family} style={{fontFamily: font.family}} className={!font.isCustom ? font.className : ''}>
-                                        {font.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div className="flex flex-col gap-1">
-                        <Label className="text-xs px-1">Color</Label>
-                        <Input
-                            type="color"
-                            onChange={(e) => handleBulkUpdate({ color: e.target.value })}
-                            className="h-8 w-10 p-1 bg-card"
-                        />
+                       <Label className="text-xs px-1">Actions ({selectedElementIds.length} items)</Label>
+                       <div className="flex items-center gap-1">
+                          <Button size="sm" variant="outline" onClick={handleCopy} title="Copy Selection"><Copy className="h-4 w-4"/></Button>
+                          <Button size="sm" variant="outline" onClick={groupSelection} disabled={isSelectionGrouped} title="Group Selection"><Package className="h-4 w-4"/></Button>
+                          <Button size="sm" variant="outline" onClick={ungroupSelection} disabled={!isSelectionGrouped} title="Ungroup Selection"><Unpack className="h-4 w-4"/></Button>
+                          <Button size="sm" variant="destructive" onClick={deleteSelection} title="Delete Selection"><Trash2 className="h-4 w-4"/></Button>
+                       </div>
                     </div>
                 </div>
             )}
