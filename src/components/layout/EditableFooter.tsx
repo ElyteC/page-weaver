@@ -4,13 +4,14 @@
 import { useState, useEffect, useCallback, useRef, useContext } from "react";
 import type { Block, Element, ElementType } from "@/lib/types";
 import { Button } from "@/components/ui/button";
-import { Plus, Type, Image as ImageIcon, Video, LayoutGrid } from "lucide-react";
+import { Plus, Type, Image as ImageIcon, Video, LayoutGrid, Paintbrush, Minus, MoveRight, Square, Circle, ClipboardPaste } from "lucide-react";
 import { TextElement } from "../elements/TextElement";
 import { ImageElement } from "../elements/ImageElement";
 import { VideoElement } from "../elements/VideoElement";
 import { GridElement } from "../elements/GridElement";
+import { ShapeElement } from "../elements/ShapeElement";
 import { DraggableElement } from "../workspace/DraggableElement";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuPortal, DropdownMenuSubContent } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/context/AuthContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ThemeContext } from "@/context/ThemeContext";
@@ -18,7 +19,7 @@ import { useToast } from "@/hooks/use-toast";
 import { saveFile, isLargeDataUri } from "@/lib/fileStorage";
 import { useStoredFile } from "@/hooks/useStoredFile";
 
-const STORAGE_KEY = 'page-weaver-footer-block';
+const STORAGE_KEY = 'page-weaver-footer-block-v2';
 const generateId = () => `id-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
 
 const createText = (
@@ -38,6 +39,8 @@ const createText = (
     style: {
       fontSize: 14,
       textAlign: 'left',
+      fontWeight: 'normal',
+      fontStyle: 'normal',
       ...options.style,
     },
   };
@@ -76,6 +79,7 @@ const createDefaultFooterBlock = (): Block => ({
 export default function EditableFooter() {
   const [footerBlock, setFooterBlock] = useState<Block>(createDefaultFooterBlock());
   const [isClient, setIsClient] = useState(false);
+  const [clipboard, setClipboard] = useState<Element | null>(null);
   
   const { isAuthenticated, registerSaveHandler, unregisterSaveHandler } = useAuth();
   const isMobile = useIsMobile();
@@ -146,6 +150,15 @@ export default function EditableFooter() {
       size: { width: 30, height: type === 'text' ? 15 : 25 },
       zIndex: footerBlock.elements.length,
     }
+    if (type === 'square' || type === 'circle') {
+      newElement.lockAspectRatio = true;
+      newElement.size = { width: 20, height: 20 };
+      newElement.style = { strokeColor: '#000000', strokeWidth: 2, fillColor: 'transparent' }
+    }
+    if (type === 'line' || type === 'arrow') {
+        newElement.size = { width: 20, height: 20 };
+        newElement.style = { strokeColor: '#000000', strokeWidth: 2 }
+    }
     setFooterBlock(prev => ({ ...prev, elements: [...prev.elements, newElement] }));
   }
 
@@ -160,18 +173,25 @@ export default function EditableFooter() {
     setFooterBlock(prev => ({ ...prev, elements: prev.elements.filter(el => el.id !== id) }));
   }
   
-  const handleDuplicate = (elementToDuplicate: Element) => {
-    const newElement = {
-      ...elementToDuplicate,
+  const copyElement = (elementToCopy: Element) => {
+    setClipboard(elementToCopy);
+    toast({ title: "Element Copied to Footer Clipboard" });
+  };
+
+  const pasteElement = () => {
+    if (!clipboard) return;
+    
+    const newElement: Element = {
+      ...clipboard,
       id: generateId(),
       position: {
-        x: elementToDuplicate.position.x + 2,
-        y: elementToDuplicate.position.y + 2,
+        x: clipboard.position.x + 2,
+        y: clipboard.position.y + 2,
       },
       zIndex: footerBlock.elements.length + 1,
     };
     setFooterBlock(prev => ({ ...prev, elements: [...prev.elements, newElement]}));
-    toast({ title: "Element Duplicated" });
+    toast({ title: "Element Pasted" });
   };
   
   const handleElementOrderChange = (elementId: string, direction: 'front' | 'back') => {
@@ -201,6 +221,11 @@ export default function EditableFooter() {
         return <VideoElement key={element.id} element={element} onUpdate={updateElement} canEdit={canEdit} />
       case 'grid':
         return <GridElement key={element.id} element={element} onUpdate={updateElement} canEdit={canEdit} />
+      case 'line':
+      case 'arrow':
+      case 'square':
+      case 'circle':
+        return <ShapeElement key={element.id} element={element} onUpdate={updateElement} canEdit={canEdit} />
       default:
         return null
     }
@@ -249,6 +274,37 @@ export default function EditableFooter() {
             </DropdownMenuTrigger>
             <DropdownMenuContent>
               <DropdownMenuLabel>Add Element</DropdownMenuLabel>
+              <DropdownMenuItem onSelect={pasteElement} disabled={!clipboard}>
+                <ClipboardPaste className="mr-2 h-4 w-4" />
+                <span>Paste Element</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>
+                      <Paintbrush className="mr-2 h-4 w-4" />
+                      <span>Shapes</span>
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuPortal>
+                      <DropdownMenuSubContent>
+                          <DropdownMenuItem onSelect={() => addElement('line')}>
+                              <Minus className="mr-2 h-4 w-4" />
+                              <span>Line</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => addElement('arrow')}>
+                              <MoveRight className="mr-2 h-4 w-4" />
+                              <span>Arrow</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => addElement('square')}>
+                              <Square className="mr-2 h-4 w-4" />
+                              <span>Square</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => addElement('circle')}>
+                              <Circle className="mr-2 h-4 w-4" />
+                              <span>Circle</span>
+                          </DropdownMenuItem>
+                      </DropdownMenuSubContent>
+                  </DropdownMenuPortal>
+              </DropdownMenuSub>
               <DropdownMenuItem onSelect={() => addElement('text')}><Type className="mr-2 h-4 w-4" />Text</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => addElement('image')}><ImageIcon className="mr-2 h-4 w-4" />Image</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => addElement('video')}><Video className="mr-2 h-4 w-4" />Video</DropdownMenuItem>
@@ -267,7 +323,7 @@ export default function EditableFooter() {
               onUpdate={updateElement} 
               onDelete={deleteElement}
               onOrderChange={handleElementOrderChange}
-              onDuplicate={handleDuplicate}
+              onCopy={copyElement}
               containerRef={containerRef}
               isAuthenticated={isAuthenticated}
             >
