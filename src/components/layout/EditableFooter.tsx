@@ -21,6 +21,8 @@ import { useStoredFile } from "@/hooks/useStoredFile";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { useFonts } from "@/context/FontContext";
 import { cn } from "@/lib/utils";
+import { Label } from "../ui/label";
+import { Input } from "../ui/input";
 
 const STORAGE_KEY = 'page-weaver-footer-block-v3';
 const generateId = () => `id-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
