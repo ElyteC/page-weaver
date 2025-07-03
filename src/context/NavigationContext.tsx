@@ -1,8 +1,10 @@
+
 "use client"
 
-import React, { createContext, useState, ReactNode, useEffect } from 'react';
+import React, { createContext, useState, ReactNode, useEffect, useCallback, useRef } from 'react';
 import type { MenuItem } from '@/lib/types';
 import { slugify } from '@/lib/utils';
+import { useAuth } from './AuthContext';
 
 interface NavigationContextProps {
   menuItems: MenuItem[];
@@ -19,6 +21,12 @@ export const NavigationContext = createContext<NavigationContextProps | undefine
 export const NavigationProvider = ({ children }: { children: ReactNode }) => {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
+  const { registerSaveHandler, unregisterSaveHandler } = useAuth();
+
+  const menuItemsRef = useRef(menuItems);
+  useEffect(() => {
+    menuItemsRef.current = menuItems;
+  }, [menuItems]);
 
   useEffect(() => {
     try {
@@ -32,15 +40,28 @@ export const NavigationProvider = ({ children }: { children: ReactNode }) => {
     setIsLoaded(true);
   }, []);
 
-  useEffect(() => {
+  const handleSaveNav = useCallback(async () => {
     if (isLoaded) {
       try {
-        localStorage.setItem('page-weaver-nav', JSON.stringify(menuItems));
+        localStorage.setItem('page-weaver-nav', JSON.stringify(menuItemsRef.current));
       } catch (error) {
         console.error("Could not save navigation to localStorage", error);
+        throw error;
       }
     }
-  }, [menuItems, isLoaded]);
+  }, [isLoaded]);
+
+  useEffect(() => {
+    if (registerSaveHandler) {
+      registerSaveHandler(handleSaveNav);
+    }
+    return () => {
+      if (unregisterSaveHandler) {
+        unregisterSaveHandler(handleSaveNav);
+      }
+    };
+  }, [registerSaveHandler, unregisterSaveHandler, handleSaveNav]);
+
 
   const addMenuItem = (name: string) => {
     const newItem: MenuItem = {
@@ -62,7 +83,7 @@ export const NavigationProvider = ({ children }: { children: ReactNode }) => {
             path: `${item.path}/${slugify(name)}`,
             subItems: [],
           };
-          return { ...item, subItems: [...item.subItems, newSubItem] };
+          return { ...item, subItems: [...(item.subItems || []), newSubItem] };
         }
         return item;
       })
@@ -77,13 +98,13 @@ export const NavigationProvider = ({ children }: { children: ReactNode }) => {
           const newPath = item.path.substring(0, item.path.lastIndexOf('/') + 1) + slugify(newName);
           const updatedItem = { ...item, name: newName, path: newPath };
           // Update children paths
-          updatedItem.subItems = updatedItem.subItems.map(sub => ({
+          updatedItem.subItems = (updatedItem.subItems || []).map(sub => ({
             ...sub,
             path: `${updatedItem.path}/${slugify(sub.name)}`,
           }));
           return updatedItem;
         }
-        if (item.subItems.length > 0) {
+        if (item.subItems && item.subItems.length > 0) {
           return { ...item, subItems: updateRecursively(item.subItems) };
         }
         return item;
@@ -95,7 +116,7 @@ export const NavigationProvider = ({ children }: { children: ReactNode }) => {
   const deleteMenuItem = (id: string) => {
      const deleteRecursively = (items: MenuItem[]): MenuItem[] => {
       return items.filter(item => item.id !== id).map(item => {
-        if (item.subItems.length > 0) {
+        if (item.subItems && item.subItems.length > 0) {
           return { ...item, subItems: deleteRecursively(item.subItems) };
         }
         return item;
