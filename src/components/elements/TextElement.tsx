@@ -22,6 +22,34 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
   const fontContext = useFonts()
   const editorRef = useRef<HTMLDivElement>(null)
 
+  // This ref tracks the content prop. We use it to avoid unnecessary re-renders
+  // and to correctly manage the contentEditable div.
+  const contentRef = useRef(content);
+  
+  useEffect(() => {
+    contentRef.current = content;
+    // Only update the DOM if the editor's content is different from the prop.
+    // This prevents the cursor from jumping when the user is typing, but allows
+    // external updates like undo/redo to work correctly.
+    if (editorRef.current && editorRef.current.innerText !== content) {
+        editorRef.current.innerText = content;
+    }
+  }, [content]);
+
+  const [localFontSize, setLocalFontSize] = useState(style.fontSize || 16);
+  useEffect(() => {
+    setLocalFontSize(style.fontSize || 16);
+  }, [style.fontSize]);
+
+
+  const handleInput = (e: React.FormEvent<HTMLDivElement>) => {
+    const newContent = e.currentTarget.innerText;
+    // Only call onUpdate if the content has actually changed from what we last knew.
+    if (contentRef.current !== newContent) {
+      onUpdate(id, { content: newContent });
+    }
+  }
+
   if (!fontContext) return null;
   const { fonts } = fontContext;
 
@@ -34,27 +62,6 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
     color = '#000000',
   } = style
   
-  const contentRef = useRef(content);
-  useEffect(() => {
-    contentRef.current = content;
-    if (editorRef.current && editorRef.current.innerText !== content) {
-        editorRef.current.innerText = content;
-    }
-  }, [content]);
-
-  const [localFontSize, setLocalFontSize] = useState(fontSize);
-  useEffect(() => {
-    setLocalFontSize(fontSize);
-  }, [fontSize]);
-
-
-  const handleInput = (e: React.FormEvent<HTMLDivElement>) => {
-    const newContent = e.currentTarget.innerText;
-    if (contentRef.current !== newContent) {
-      onUpdate(id, { content: newContent });
-    }
-  }
-
   const setStyle = (key: string, value: any) => {
     onUpdate(id, { style: { ...style, [key]: value } })
   }
@@ -172,7 +179,6 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
           color: color,
         }}
       >
-        {content}
       </div>
     </div>
   )
