@@ -27,18 +27,10 @@ const createText = (
   { x, y, w, h }: { x: number; y: number; w: number; h: number },
   options: Partial<Element> = {}
 ): Element => {
-  let finalContent = content;
-  if (options.style?.fontWeight === 'bold') {
-    finalContent = `<b>${finalContent}</b>`;
-  }
-  if (options.style?.fontStyle === 'italic') {
-    finalContent = `<i>${finalContent}</i>`;
-  }
-  
   return {
     id,
     type: 'text',
-    content: finalContent,
+    content: content,
     position: { x, y },
     size: { width: w, height: h },
     zIndex: (options.zIndex || 1),
@@ -47,8 +39,6 @@ const createText = (
       fontSize: 14,
       textAlign: 'left',
       ...options.style,
-      fontWeight: undefined,
-      fontStyle: undefined,
     },
   };
 };
@@ -159,15 +149,15 @@ export default function EditableFooter() {
     setFooterBlock(prev => ({ ...prev, elements: [...prev.elements, newElement] }));
   }
 
-  const updateElement = (elementId: string, newProps: Partial<Element>) => {
+  const updateElement = (id: string, newProps: Partial<Element>) => {
     setFooterBlock(prev => ({
       ...prev,
-      elements: prev.elements.map(el => (el.id === elementId ? { ...el, ...newProps } : el))
+      elements: prev.elements.map(el => (el.id === id ? { ...el, ...newProps } : el))
     }));
   }
 
-  const deleteElement = (elementId: string) => {
-    setFooterBlock(prev => ({ ...prev, elements: prev.elements.filter(el => el.id !== elementId) }));
+  const deleteElement = (id: string) => {
+    setFooterBlock(prev => ({ ...prev, elements: prev.elements.filter(el => el.id !== id) }));
   }
   
   const handleDuplicate = (elementToDuplicate: Element) => {
