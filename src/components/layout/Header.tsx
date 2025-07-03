@@ -255,7 +255,7 @@ const Header = () => {
 
                 <Popover>
                   <PopoverTrigger asChild disabled={!isAuthenticated}>
-                    <div className={cn("p-1 rounded-md", isAuthenticated && "hover:bg-muted cursor-pointer")} title="Customize Title">
+                    <Link href="/" className={cn("p-1 rounded-md", isAuthenticated && "hover:bg-muted cursor-pointer")} title="Go to Homepage / Customize Title">
                       <span
                         className={cn(
                           "text-xl",
@@ -271,7 +271,7 @@ const Header = () => {
                       >
                         {theme.titleText}
                       </span>
-                    </div>
+                    </Link>
                   </PopoverTrigger>
                   <PopoverContent className="w-80">
                     <div className="grid gap-4">
