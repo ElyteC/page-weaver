@@ -1,3 +1,4 @@
+
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import type { Element } from "@/lib/types"
@@ -8,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Input } from "../ui/input"
 import { Separator } from "../ui/separator"
 import { useFonts } from "@/context/FontContext"
-import React, { useEffect, useRef } from "react"
+import React, { useEffect, useRef, useState } from "react"
 
 interface TextElementProps {
   element: Element
@@ -27,46 +28,50 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
   const { 
     textAlign = 'left',
     fontSize = 16,
+    fontFamily = 'Arial, sans-serif',
+    fontWeight = 'normal',
+    fontStyle = 'normal',
+    color = '#000000',
   } = style
   
-  // Use a ref to prevent re-rendering on content change from input event
   const contentRef = useRef(content);
   useEffect(() => {
     contentRef.current = content;
-    if (editorRef.current && editorRef.current.innerHTML !== content) {
-        editorRef.current.innerHTML = content;
+    if (editorRef.current && editorRef.current.innerText !== content) {
+        editorRef.current.innerText = content;
     }
   }, [content]);
 
+  const [localFontSize, setLocalFontSize] = useState(fontSize);
+  useEffect(() => {
+    setLocalFontSize(fontSize);
+  }, [fontSize]);
+
+
   const handleInput = (e: React.FormEvent<HTMLDivElement>) => {
-    const newContent = e.currentTarget.innerHTML;
+    const newContent = e.currentTarget.innerText;
     if (contentRef.current !== newContent) {
       onUpdate(id, { content: newContent });
     }
   }
 
-  const applyCommand = (command: string, value?: string) => {
-    if (!canEdit || !editorRef.current) return;
-    editorRef.current.focus();
-    document.execCommand(command, false, value);
-    // After executing command, we need to update the state
-    const newContent = editorRef.current.innerHTML;
-    if (contentRef.current !== newContent) {
-        onUpdate(id, { content: newContent });
-    }
-  }
-  
-  const handleFontChange = (fontFamily: string) => {
-    applyCommand('fontName', fontFamily);
-  }
-
-  const setAlign = (align: 'left' | 'center' | 'right') => {
-    onUpdate(id, { style: { ...style, textAlign: align } })
-  }
-
   const setStyle = (key: string, value: any) => {
     onUpdate(id, { style: { ...style, [key]: value } })
   }
+
+  const toggleStyle = (styleKey: 'fontWeight' | 'fontStyle') => {
+    let currentVal, normalVal, activeVal;
+    if (styleKey === 'fontWeight') {
+        currentVal = style.fontWeight;
+        normalVal = 'normal';
+        activeVal = 'bold';
+    } else {
+        currentVal = style.fontStyle;
+        normalVal = 'normal';
+        activeVal = 'italic';
+    }
+    setStyle(styleKey, currentVal === activeVal ? normalVal : activeVal);
+  };
 
   return (
     <div className="relative group/text w-full h-full flex flex-col">
@@ -78,7 +83,8 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
             <div className="flex flex-col gap-2 items-center">
                 <Label className="text-xs">Font</Label>
                 <Select
-                    onValueChange={handleFontChange}
+                    value={fontFamily}
+                    onValueChange={(v) => setStyle('fontFamily', v)}
                 >
                     <SelectTrigger className="h-8 w-32">
                         <SelectValue placeholder="Select a font" />
@@ -96,20 +102,21 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
                 <Label className="text-xs">Size</Label>
                 <div className="flex items-center">
                     <Slider 
-                        value={[fontSize]} 
-                        onValueChange={(v) => setStyle('fontSize', v[0])} 
+                        value={[localFontSize]} 
+                        onValueChange={(v) => setLocalFontSize(v[0])} 
+                        onValueCommit={(v) => setStyle('fontSize', v[0])}
                         min={8} max={72} step={1} 
                         className="w-24"
                     />
-                    <span className="text-xs w-8 text-center">{fontSize}px</span>
+                    <span className="text-xs w-8 text-center">{localFontSize}px</span>
                 </div>
             </div>
              <div className="flex flex-col gap-2 items-center">
                 <Label className="text-xs">Color</Label>
                 <Input
                     type="color"
-                    defaultValue={'#000000'}
-                    onChange={(e) => applyCommand('foreColor', e.target.value)}
+                    value={color}
+                    onChange={(e) => setStyle('color', e.target.value)}
                     className="h-8 w-10 p-1 bg-card"
                 />
             </div>
@@ -119,10 +126,10 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
             <div className="flex flex-col gap-2 items-center">
                 <Label className="text-xs">Style</Label>
                 <div className="flex">
-                    <Button variant='ghost' size="icon" className="h-8 w-8" onMouseDown={(e) => { e.preventDefault(); applyCommand('bold'); }}>
+                    <Button variant={fontWeight === 'bold' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onMouseDown={(e) => { e.preventDefault(); toggleStyle('fontWeight'); }}>
                         <Bold className="h-4 w-4" />
                     </Button>
-                    <Button variant='ghost' size="icon" className="h-8 w-8" onMouseDown={(e) => { e.preventDefault(); applyCommand('italic'); }}>
+                    <Button variant={fontStyle === 'italic' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onMouseDown={(e) => { e.preventDefault(); toggleStyle('fontStyle'); }}>
                         <Italic className="h-4 w-4" />
                     </Button>
                 </div>
@@ -133,13 +140,13 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
             <div className="flex flex-col gap-2 items-center">
                 <Label className="text-xs">Align</Label>
                 <div className="flex">
-                    <Button variant={textAlign === 'left' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onClick={() => setAlign('left')}>
+                    <Button variant={textAlign === 'left' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onClick={() => setStyle('textAlign', 'left')}>
                         <AlignLeft className="h-4 w-4" />
                     </Button>
-                    <Button variant={textAlign === 'center' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onClick={() => setAlign('center')}>
+                    <Button variant={textAlign === 'center' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onClick={() => setStyle('textAlign', 'center')}>
                         <AlignCenter className="h-4 w-4" />
                     </Button>
-                    <Button variant={textAlign === 'right' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onClick={() => setAlign('right')}>
+                    <Button variant={textAlign === 'right' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onClick={() => setStyle('textAlign', 'right')}>
                         <AlignRight className="h-4 w-4" />
                     </Button>
                 </div>
@@ -150,17 +157,23 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
         ref={editorRef}
         contentEditable={canEdit}
         onInput={handleInput}
-        dangerouslySetInnerHTML={{ __html: content }}
+        suppressContentEditableWarning={true}
         data-placeholder="Type something..."
         className={cn(
           "w-full h-full bg-transparent p-2 outline-none focus:ring-0 focus:ring-offset-0 empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground",
           !canEdit && "cursor-default"
         )}
         style={{
+          fontFamily: fontFamily,
           fontSize: `${fontSize}px`,
           textAlign: textAlign,
+          fontWeight: fontWeight,
+          fontStyle: fontStyle,
+          color: color,
         }}
-      />
+      >
+        {content}
+      </div>
     </div>
   )
 }
