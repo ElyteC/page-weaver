@@ -174,9 +174,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
             }
         }}
         onMouseDown={(e) => {
-            if (element.type !== 'text') {
-                handleInteractionStart(e, 'drag');
-            }
+          handleInteractionStart(e, 'drag');
         }}
       >
         {canEdit && !isMultiSelected && (
