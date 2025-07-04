@@ -17,7 +17,7 @@ interface DraggableElementProps {
   onUpdate: (id: string, newProps: Partial<Element>) => void;
   onDelete: (id: string) => void;
   onOrderChange: (id: string, direction: 'front' | 'back') => void;
-  onCopy: () => void;
+  onClone: () => void;
   containerRef: React.RefObject<HTMLDivElement>;
   children: React.ReactNode;
   isAuthenticated: boolean;
@@ -26,7 +26,7 @@ interface DraggableElementProps {
 }
 
 export const DraggableElement: React.FC<DraggableElementProps> = ({ 
-  element, onUpdate, onDelete, onOrderChange, onCopy, 
+  element, onUpdate, onDelete, onOrderChange, onClone, 
   containerRef, children, isAuthenticated, isSelected, onSelect
 }) => {
   const { updatePresent } = usePageData();
@@ -195,8 +195,8 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
                   variant="ghost" 
                   size="icon" 
                   className="h-7 w-7"
-                  onClick={(e) => { e.stopPropagation(); onCopy(); }}
-                  title="Copy"
+                  onClick={(e) => { e.stopPropagation(); onClone(); }}
+                  title="Clone"
                 >
                   <Copy className="h-4 w-4 text-muted-foreground" />
                 </Button>

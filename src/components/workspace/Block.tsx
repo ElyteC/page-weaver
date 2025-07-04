@@ -18,7 +18,6 @@ import { Input } from "@/components/ui/input"
 import { DraggableElement } from "./DraggableElement"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuPortal, DropdownMenuSubContent } from "@/components/ui/dropdown-menu"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { useToast } from "@/hooks/use-toast"
 import { useStoredFile } from "@/hooks/useStoredFile"
 import { cn } from "@/lib/utils"
 import { usePageData } from "@/context/PageDataContext"
@@ -46,11 +45,9 @@ export default function BlockComponent({
   const { id, elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null, bgColor = null, marginTop = 16, marginBottom = 16 } = block
   const themeContext = useContext(ThemeContext)
   const [isResizing, setIsResizing] = useState(false)
-  const [clipboard, setClipboard] = useState<Element | null>(null)
   
   const containerRef = useRef<HTMLDivElement>(null)
   const isMobile = useIsMobile()
-  const { toast } = useToast()
 
   if (!themeContext) {
     throw new Error("ThemeContext not found")
@@ -100,25 +97,20 @@ export default function BlockComponent({
     onUpdateElements(elements.filter((el) => el.id !== elementId))
   }
   
-  const copyElement = (elementToCopy: Element) => {
-    setClipboard(elementToCopy);
-    toast({ title: "Element Copied" });
-  };
+  const cloneElement = (elementId: string) => {
+    const elementToClone = elements.find(el => el.id === elementId);
+    if (!elementToClone) return;
 
-  const pasteElement = () => {
-    if (!clipboard) return;
-    
     const newElement: Element = {
-      ...clipboard,
+      ...elementToClone,
       id: generateId(),
       position: {
-        x: clipboard.position.x + 2,
-        y: clipboard.position.y + 2,
+        x: elementToClone.position.x + 2,
+        y: elementToClone.position.y + 2,
       },
       zIndex: elements.length + 1,
     };
     onUpdateElements([...elements, newElement]);
-    toast({ title: "Element Pasted" });
   };
   
   const handleElementOrderChange = (elementId: string, direction: 'front' | 'back') => {
@@ -213,7 +205,7 @@ export default function BlockComponent({
         onUpdate={updateElement} 
         onDelete={deleteElement}
         onOrderChange={handleElementOrderChange}
-        onCopy={() => copyElement(element)}
+        onClone={() => cloneElement(element.id)}
         containerRef={containerRef}
         isAuthenticated={isAuthenticated}
         isSelected={selectedElementId === element.id}
@@ -278,10 +270,6 @@ export default function BlockComponent({
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-56">
               <DropdownMenuLabel>Add Element</DropdownMenuLabel>
-              <DropdownMenuItem onSelect={pasteElement} disabled={!clipboard}>
-                <ClipboardPaste className="mr-2 h-4 w-4" />
-                <span>Paste Element</span>
-              </DropdownMenuItem>
               <DropdownMenuSeparator />
                <DropdownMenuSub>
                   <DropdownMenuSubTrigger>
