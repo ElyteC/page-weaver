@@ -12,8 +12,6 @@ import { cn } from "@/lib/utils"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
 import { isLargeDataUri, saveFile } from "@/lib/fileStorage"
 import { useStoredFile } from "@/hooks/useStoredFile"
-import { useView } from "@/context/ViewContext"
-import { useMemo } from "react"
 
 interface GridElementProps {
   element: Element
@@ -22,15 +20,8 @@ interface GridElementProps {
 }
 
 export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
-  const { id, columns = 2 } = element
-  const { viewMode } = useView();
-
-  const effectiveStyle = useMemo(() => {
-      const baseStyle = element.style || {};
-      const overrideStyle = element.viewOverrides?.[viewMode]?.style || {};
-      return { ...baseStyle, ...overrideStyle };
-  }, [element.style, element.viewOverrides, viewMode]);
-
+  const { id, columns = 2, style = {} } = element
+  
   const {
     gridBgImage = null,
     gridBgColor = "transparent",
@@ -39,7 +30,7 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
     gridColumnBorderColor = "hsl(var(--border))",
     gridColumnBorderWidth = 1,
     gridColumnBorderStyle = 'dashed',
-  } = effectiveStyle
+  } = style
 
   const storedGridBgImage = useStoredFile(gridBgImage);
 
@@ -49,7 +40,7 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
   }
 
   const setStyle = (key: string, value: any) => {
-    onUpdate(id, { style: { [key]: value } })
+    onUpdate(id, { style: { ...style, [key]: value } })
   }
 
   const handleBgImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -74,7 +65,7 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
   }
 
   return (
-    <div className="relative group/grid w-full h-full flex flex-col">
+    <div className="relative group/grid w-full h-full flex flex-col" onMouseDown={(e) => e.stopPropagation()}>
        <div className="absolute inset-0 z-[-1] rounded-lg bg-cover bg-center"
          style={{ 
             backgroundImage: storedGridBgImage ? `url(${storedGridBgImage})` : 'none',
@@ -85,7 +76,6 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
       {canEdit && (
         <div 
           className="absolute top-0 right-0 -mt-8 hidden group-hover/grid:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
-          onMouseDown={(e) => e.stopPropagation()}
         >
           <span className="text-xs text-muted-foreground px-2">Columns</span>
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleColumnCountChange(-1)} disabled={columns <= 1}>
@@ -104,7 +94,7 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
                 <Settings2 className="h-4 w-4" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-80" onMouseDown={(e) => e.stopPropagation()}>
+            <PopoverContent className="w-80">
               <div className="grid gap-4">
                 <div className="space-y-2">
                     <h4 className="font-medium leading-none">Grid Settings</h4>

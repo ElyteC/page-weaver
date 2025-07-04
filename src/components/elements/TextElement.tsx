@@ -9,8 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Input } from "../ui/input"
 import { Separator } from "../ui/separator"
 import { useFonts } from "@/context/FontContext"
-import React, { useEffect, useRef, useState, useMemo } from "react"
-import { useView } from "@/context/ViewContext"
+import React, { useEffect, useRef, useState } from "react"
 
 interface TextElementProps {
   element: Element
@@ -19,17 +18,10 @@ interface TextElementProps {
 }
 
 export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
-  const { id, content = '' } = element
+  const { id, content = '', style = {} } = element
   const fontContext = useFonts()
   const editorRef = useRef<HTMLDivElement>(null)
-  const { viewMode } = useView();
-
-  const effectiveStyle = useMemo(() => {
-      const baseStyle = element.style || {};
-      const overrideStyle = element.viewOverrides?.[viewMode]?.style || {};
-      return { ...baseStyle, ...overrideStyle };
-  }, [element.style, element.viewOverrides, viewMode]);
-
+  
   const contentRef = useRef(content);
   
   useEffect(() => {
@@ -39,10 +31,10 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
     }
   }, [content]);
 
-  const [localFontSize, setLocalFontSize] = useState(effectiveStyle.fontSize || 16);
+  const [localFontSize, setLocalFontSize] = useState(style.fontSize || 16);
   useEffect(() => {
-    setLocalFontSize(effectiveStyle.fontSize || 16);
-  }, [effectiveStyle.fontSize]);
+    setLocalFontSize(style.fontSize || 16);
+  }, [style.fontSize]);
 
 
   const handleInput = (e: React.FormEvent<HTMLDivElement>) => {
@@ -62,20 +54,20 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
     fontWeight = 'normal',
     fontStyle = 'normal',
     color = '#000000',
-  } = effectiveStyle;
+  } = style;
   
   const setStyle = (key: string, value: any) => {
-    onUpdate(id, { style: { [key]: value } })
+    onUpdate(id, { style: { ...style, [key]: value } })
   }
 
   const toggleStyle = (styleKey: 'fontWeight' | 'fontStyle') => {
     let currentVal, normalVal, activeVal;
     if (styleKey === 'fontWeight') {
-        currentVal = effectiveStyle.fontWeight;
+        currentVal = style.fontWeight;
         normalVal = 'normal';
         activeVal = 'bold';
     } else {
-        currentVal = effectiveStyle.fontStyle;
+        currentVal = style.fontStyle;
         normalVal = 'normal';
         activeVal = 'italic';
     }
@@ -83,11 +75,10 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
   };
 
   return (
-    <div className="relative group/text w-full h-full flex flex-col">
+    <div className="relative group/text w-full h-full flex flex-col" onMouseDown={(e) => e.stopPropagation()}>
        {canEdit && (
         <div 
           className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-full mt-2 hidden group-hover/text:flex items-center gap-1 bg-card border rounded-lg p-2 shadow-sm z-30 w-auto"
-          onMouseDown={(e) => e.stopPropagation()}
         >
             <div className="flex flex-col gap-2 items-center">
                 <Label className="text-xs">Font</Label>

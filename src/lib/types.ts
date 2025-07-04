@@ -1,18 +1,9 @@
-export type ElementType = 'text' | 'image' | 'video' | 'grid' | 'line' | 'arrow' | 'square' | 'circle';
 
-export interface ElementViewSpecific {
-  position?: { x: number; y: number };
-  size?: { width: number; height: number };
-  rotation?: number;
-  style?: Partial<Element['style']>;
-  hidden?: boolean;
-}
+export type ElementType = 'text' | 'image' | 'video' | 'grid' | 'line' | 'arrow' | 'square' | 'circle';
 
 export interface Element {
   id: string;
   type: ElementType;
-  
-  // Base properties (used for Desktop)
   position: {
     x: number;
     y: number;
@@ -47,12 +38,6 @@ export interface Element {
     fillColor?: string;
   };
   columns?: number;
-  
-  // View-specific overrides
-  viewOverrides?: {
-    tablet?: Partial<ElementViewSpecific>;
-    mobile?: Partial<ElementViewSpecific>;
-  };
 }
 
 export interface Block {

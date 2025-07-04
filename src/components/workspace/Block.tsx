@@ -2,7 +2,7 @@
 "use client"
 
 import { useContext, useState, useCallback, useEffect, useRef } from "react"
-import type { Block, Element, ElementType, ElementViewSpecific } from "@/lib/types"
+import type { Block, Element, ElementType } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Copy, Trash2, GripVertical, Settings2, Plus, Type, Image as ImageIcon, Video, LayoutGrid, Paintbrush, Minus, MoveRight, Square, Circle, ClipboardPaste, Package, ArchiveRestore, Bold, Italic } from "lucide-react"
 import { TextElement } from "../elements/TextElement"
@@ -24,7 +24,6 @@ import { useFonts } from "@/context/FontContext"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
 import { cn } from "@/lib/utils"
 import { Separator } from "../ui/separator"
-import { useView } from "@/context/ViewContext"
 
 interface BlockProps {
   block: Block
@@ -60,7 +59,6 @@ export default function BlockComponent({
   const { id, elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null, bgColor = null, marginTop = 16, marginBottom = 16 } = block
   const themeContext = useContext(ThemeContext)
   const fontContext = useFonts();
-  const { viewMode } = useView();
   const [isResizing, setIsResizing] = useState(false)
   const [selectionBox, setSelectionBox] = useState<{ x: number; y: number; width: number; height: number; } | null>(null);
   
@@ -119,32 +117,8 @@ export default function BlockComponent({
         id,
         elements.map((el) => {
             if (el.id === elementId) {
-                if (viewMode === 'desktop') {
-                    // Merge style object for desktop view
-                    const newStyle = { ...(el.style || {}), ...(newProps.style || {}) };
-                    return { ...el, ...newProps, style: newStyle };
-                } else {
-                    // Handle overrides for other views
-                    const currentOverride = el.viewOverrides?.[viewMode] || {};
-                    const newOverrideStyle = { ...(currentOverride.style || {}), ...(newProps.style || {}) };
-                    
-                    const updatedOverride: Partial<ElementViewSpecific> = { 
-                        ...currentOverride, 
-                        ...newProps, 
-                        style: newOverrideStyle 
-                    };
-                    
-                    if (Object.keys(updatedOverride.style || {}).length === 0) {
-                        delete updatedOverride.style;
-                    }
-
-                    const newViewOverrides = {
-                        ...(el.viewOverrides || {}),
-                        [viewMode]: updatedOverride
-                    };
-                    
-                    return { ...el, viewOverrides: newViewOverrides };
-                }
+                const newStyle = { ...(el.style || {}), ...(newProps.style || {}) };
+                return { ...el, ...newProps, style: newStyle };
             }
             return el;
         })
@@ -265,14 +239,10 @@ export default function BlockComponent({
         const containerRect = containerRef.current.getBoundingClientRect();
         
         elements.forEach(el => {
-            const effectiveProps = {
-                position: el.viewOverrides?.[viewMode]?.position ?? el.position,
-                size: el.viewOverrides?.[viewMode]?.size ?? el.size,
-            }
-            const elX = (effectiveProps.position.x / 100) * containerRect.width;
-            const elY = (effectiveProps.position.y / 100) * containerRect.height;
-            const elWidth = (effectiveProps.size.width / 100) * containerRect.width;
-            const elHeight = (effectiveProps.size.height / 100) * containerRect.height;
+            const elX = (el.position.x / 100) * containerRect.width;
+            const elY = (el.position.y / 100) * containerRect.height;
+            const elWidth = (el.size.width / 100) * containerRect.width;
+            const elHeight = (el.size.height / 100) * containerRect.height;
 
             if (
                 selectionBox.x < elX + elWidth &&
@@ -290,7 +260,7 @@ export default function BlockComponent({
     selectionStartPoint.current = null;
     document.removeEventListener('mousemove', handleSelectionMouseMove);
     document.removeEventListener('mouseup', handleSelectionMouseUp);
-  }, [selectionBox, elements, handleSelectionMouseMove, setSelectedElementIds, viewMode]);
+  }, [selectionBox, elements, handleSelectionMouseMove, setSelectedElementIds]);
 
   const handleContainerMouseDown = (e: React.MouseEvent) => {
     if (e.target !== containerRef.current || !canEdit || e.button !== 0) return;
@@ -315,21 +285,7 @@ export default function BlockComponent({
   const handleBulkUpdate = (styleChanges: Partial<Element['style']>) => {
     const updatedElements = elements.map(el => {
         if (selectedElementIds.includes(el.id) && el.type === 'text') {
-            if (viewMode === 'desktop') {
-                return { ...el, style: { ...el.style, ...styleChanges } };
-            } else {
-                 const newOverrides = {
-                    ...(el.viewOverrides || {}),
-                    [viewMode]: {
-                        ...(el.viewOverrides?.[viewMode] || {}),
-                        style: {
-                            ...(el.viewOverrides?.[viewMode]?.style || {}),
-                            ...styleChanges
-                        }
-                    }
-                };
-                return { ...el, viewOverrides: newOverrides };
-            }
+            return { ...el, style: { ...el.style, ...styleChanges } };
         }
         return el;
     });
@@ -342,14 +298,9 @@ export default function BlockComponent({
     if (selectedTextElements.length === 0) return;
 
     const firstElement = selectedTextElements[0];
-    const firstElementStyle = { 
-        ...firstElement.style, 
-        ...firstElement.viewOverrides?.[viewMode]?.style 
-    };
-
     const isActive = styleKey === 'fontWeight' 
-        ? firstElementStyle?.fontWeight === 'bold'
-        : firstElementStyle?.fontStyle === 'italic';
+        ? firstElement.style?.fontWeight === 'bold'
+        : firstElement.style?.fontStyle === 'italic';
 
     const newValue = isActive ? 'normal' : (styleKey === 'fontWeight' ? 'bold' : 'italic');
     
@@ -389,13 +340,10 @@ export default function BlockComponent({
   const hasBlockBgMedia = !!(displayBgImage || displayBgVideo);
   const blockEffectiveBgColor = bgColor || theme.blockBg || (hasPageSkin ? 'transparent' : 'hsl(var(--card))');
 
-  const firstSelectedTextElementStyle = selectedTextElements.length > 0 ? {
-    ...selectedTextElements[0].style,
-    ...selectedTextElements[0].viewOverrides?.[viewMode]?.style
-  } : {};
+  const firstSelectedTextElementStyle = selectedTextElements.length > 0 ? selectedTextElements[0].style : {};
 
-  const isBulkBold = firstSelectedTextElementStyle.fontWeight === 'bold';
-  const isBulkItalic = firstSelectedTextElementStyle.fontStyle === 'italic';
+  const isBulkBold = firstSelectedTextElementStyle?.fontWeight === 'bold';
+  const isBulkItalic = firstSelectedTextElementStyle?.fontStyle === 'italic';
 
   return (
     <div 
@@ -563,7 +511,7 @@ export default function BlockComponent({
       >
         <div
           ref={containerRef}
-          className="relative w-full py-8"
+          className="relative w-full"
           style={{ minHeight: isMobile ? 'auto' : `${minHeight}px` }}
           onMouseDown={handleContainerMouseDown}
         >

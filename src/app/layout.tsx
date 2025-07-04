@@ -9,7 +9,6 @@ import AuthControls from '@/components/auth/AuthControls';
 import EditableFooter from '@/components/layout/EditableFooter';
 import { FontProvider } from '@/context/FontContext';
 import { PageDataProvider } from '@/context/PageDataContext';
-import { ViewProvider } from '@/context/ViewContext';
 
 export const metadata: Metadata = {
   title: 'Page Weaver',
@@ -27,7 +26,6 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <AuthProvider>
-          <ViewProvider>
             <PageDataProvider>
               <FontProvider>
                 <ThemeProvider>
@@ -40,7 +38,6 @@ export default function RootLayout({
                 </ThemeProvider>
               </FontProvider>
             </PageDataProvider>
-          </ViewProvider>
         </AuthProvider>
       </body>
     </html>

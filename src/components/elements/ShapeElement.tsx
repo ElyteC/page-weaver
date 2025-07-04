@@ -8,8 +8,6 @@ import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
 import { Input } from "@/components/ui/input"
 import { Settings2 } from "lucide-react"
-import { useView } from "@/context/ViewContext"
-import { useMemo } from "react"
 
 interface ShapeElementProps {
   element: Element
@@ -18,23 +16,16 @@ interface ShapeElementProps {
 }
 
 export function ShapeElement({ element, onUpdate, canEdit }: ShapeElementProps) {
-  const { id, type } = element
-  const { viewMode } = useView();
-
-  const effectiveStyle = useMemo(() => {
-      const baseStyle = element.style || {};
-      const overrideStyle = element.viewOverrides?.[viewMode]?.style || {};
-      return { ...baseStyle, ...overrideStyle };
-  }, [element.style, element.viewOverrides, viewMode]);
-
+  const { id, type, style = {} } = element
+  
   const {
     strokeColor = "#000000",
     strokeWidth = 2,
     fillColor = "transparent",
-  } = effectiveStyle
+  } = style
 
   const setStyle = (key: string, value: any) => {
-    onUpdate(id, { style: { [key]: value } })
+    onUpdate(id, { style: { ...style, [key]: value } })
   }
 
   const renderShape = () => {
@@ -67,11 +58,10 @@ export function ShapeElement({ element, onUpdate, canEdit }: ShapeElementProps) 
   const showFillControl = type === 'square' || type === 'circle';
 
   return (
-    <div className="relative group/shape w-full h-full flex items-center justify-center">
+    <div className="relative group/shape w-full h-full flex items-center justify-center" onMouseDown={(e) => e.stopPropagation()}>
       {canEdit && (
         <div 
             className="absolute top-0 right-0 -mt-8 hidden group-hover/shape:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
-            onMouseDown={(e) => e.stopPropagation()}
         >
           <Popover>
             <PopoverTrigger asChild>
@@ -79,7 +69,7 @@ export function ShapeElement({ element, onUpdate, canEdit }: ShapeElementProps) 
                 <Settings2 className="h-4 w-4" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-80" onMouseDown={(e) => e.stopPropagation()}>
+            <PopoverContent className="w-80">
               <div className="grid gap-4">
                 <div className="space-y-2">
                   <h4 className="font-medium leading-none">Shape Settings</h4>
