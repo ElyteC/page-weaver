@@ -4,7 +4,7 @@
 import type { Element } from '@/lib/types';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '../ui/button';
-import { Trash2, Copy, ArrowUpToLine, ArrowDownToLine, Link as LinkIcon, Move } from 'lucide-react';
+import { Trash2, Copy, ArrowUpToLine, ArrowDownToLine, Link as LinkIcon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
@@ -111,13 +111,8 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
   const handleInteractionStart = useCallback((e: React.MouseEvent, type: 'drag' | 'resize') => {
     if (!canEdit || e.button !== 0) return;
     
-    // Prevent drag from starting when interacting with a child input/textarea/button
     const target = e.target as HTMLElement;
-    if (target.closest('input, textarea, button, [contenteditable=true]')) {
-      if (!target.closest('.drag-handle')) {
-        return;
-      }
-    }
+    if (target.closest('input, textarea, button, [contenteditable=true]')) return;
     
     e.preventDefault();
     e.stopPropagation();
@@ -165,14 +160,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
         height: `${element.size.height}%`,
         zIndex: isInteracting ? 1001 : element.zIndex,
       }}
-      onMouseDown={(e) => {
-        const target = e.target as HTMLElement;
-        if (target.closest('.drag-handle')) {
-            handleInteractionStart(e, 'drag');
-        } else if (!target.closest('input, textarea, button, [contenteditable=true], .resize-handle')) {
-            handleInteractionStart(e, 'drag');
-        }
-      }}
+      onMouseDown={(e) => handleInteractionStart(e, 'drag')}
     >
       <div 
         className={cn(
@@ -182,15 +170,6 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
       >
         {canEdit && (
           <>
-            <div
-              onMouseDown={(e) => handleInteractionStart(e, 'drag')}
-              className="drag-handle absolute -top-1 -left-1 w-5 h-5 flex items-center justify-center bg-card border cursor-move rounded-full shadow-sm opacity-0 group-hover/element:opacity-100 transition-opacity"
-              style={{ zIndex: 1002 }}
-              title="Move element"
-            >
-              <Move className="h-3 w-3 text-muted-foreground" />
-            </div>
-
             <div 
               className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-[calc(100%+4px)] flex items-center bg-card border rounded-lg p-0.5 shadow-sm opacity-0 group-hover/element:opacity-100 transition-opacity"
               style={{ zIndex: 1002 }}
@@ -260,7 +239,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
             
             <div
               onMouseDown={(e) => handleInteractionStart(e, 'resize')}
-              className="resize-handle absolute -right-1 -bottom-1 w-3 h-3 bg-primary border-2 border-card cursor-se-resize opacity-0 group-hover/element:opacity-100 transition-opacity rounded-full"
+              className="resize-handle absolute -right-1 -bottom-1 w-3 h-3 bg-primary border-2 border-card cursor-se-resize opacity-0 group-hover/element:opacity-100 transition-opacity"
               style={{ zIndex: 1002 }}
               title="Resize element"
             />
