@@ -12,7 +12,6 @@ export interface Element {
     width: number;
     height: number;
   };
-  rotation?: number;
   zIndex?: number;
   content?: string;
   src?: string;

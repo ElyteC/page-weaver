@@ -28,7 +28,6 @@ const PublicElement: React.FC<PublicElementProps> = ({ element, children }) => {
         width: `${element.size?.width}%`,
         height: `${element.size?.height}%`,
         zIndex: element.zIndex,
-        transform: `rotate(${element.rotation || 0}deg)`,
       }}
     >
       <div className="w-full h-full relative">
