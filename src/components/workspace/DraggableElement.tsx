@@ -38,11 +38,6 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
   
   const canEdit = isAuthenticated;
   
-  const interactionPropsRef = useRef({ onUpdate, element, containerRef, canEdit, onDragStart, onDrag, onDragEnd });
-  useEffect(() => {
-    interactionPropsRef.current = { onUpdate, element, containerRef, canEdit, onDragStart, onDrag, onDragEnd };
-  });
-
   const stateRef = useRef({
     type: null as 'drag' | 'resize' | null,
     startX: 0,
@@ -52,7 +47,6 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
   });
 
   const handleMouseMove = useCallback((e: MouseEvent) => {
-    const { onUpdate, element, onDrag } = interactionPropsRef.current;
     if (!stateRef.current.type || !containerRef.current) return;
     
     e.preventDefault();
@@ -93,23 +87,22 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
     } else if (stateRef.current.type === 'drag') {
         onDrag(dx, dy);
     }
-  }, []);
+  }, [element.id, element.position.x, element.position.y, element.lockAspectRatio, onUpdate, onDrag, containerRef]);
   
   const handleMouseUp = useCallback(() => {
     if (stateRef.current.type === 'drag') {
-        interactionPropsRef.current.onDragEnd();
+        onDragEnd();
     }
     setIsInteracting(false);
     stateRef.current.type = null;
     document.body.style.cursor = 'default';
     document.removeEventListener('mousemove', handleMouseMove);
     document.removeEventListener('mouseup', handleMouseUp);
-  }, [handleMouseMove]);
+  }, [onDragEnd, handleMouseMove]);
 
   const handleInteractionStart = useCallback((e: React.MouseEvent, type: 'drag' | 'resize') => {
-    if (!interactionPropsRef.current.canEdit || e.button !== 0) return;
+    if (!canEdit || e.button !== 0) return;
     
-    const { containerRef, onDragStart, element } = interactionPropsRef.current;
     if (!containerRef.current) return;
     
     const target = e.target as HTMLElement;
@@ -140,7 +133,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
     setIsInteracting(true);
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
-  }, [handleMouseMove, handleMouseUp]);
+  }, [canEdit, containerRef, element.type, onDragStart, handleMouseMove, handleMouseUp]);
 
   const handleSetLink = () => {
     onUpdate(element.id, { link: linkUrl });
