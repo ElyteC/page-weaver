@@ -64,6 +64,7 @@ export function ImageElement({ element, onUpdate, canEdit }: ImageElementProps) 
        {canEdit && (
         <div 
           className="absolute top-0 right-0 -mt-8 hidden group-hover/image:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
+          onMouseDown={(e) => e.stopPropagation()}
         >
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleUploadClick} title="Upload from computer">
             <Upload className="h-4 w-4" />
@@ -121,7 +122,6 @@ export function ImageElement({ element, onUpdate, canEdit }: ImageElementProps) 
         ) : (
           <div 
             onClick={handleUploadClick}
-            onMouseDown={(e) => e.stopPropagation()}
             className={cn(
               "w-full h-full bg-muted/20 flex flex-col items-center justify-center p-4 gap-2",
               canEdit && "cursor-pointer hover:bg-muted/50 placeholder-clickable"

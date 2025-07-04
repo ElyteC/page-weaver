@@ -19,7 +19,7 @@ interface TextElementProps {
 }
 
 export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
-  const { id, content = '', style = {} } = element
+  const { id, content = '' } = element
   const fontContext = useFonts()
   const editorRef = useRef<HTMLDivElement>(null)
   const { viewMode } = useView();
@@ -166,7 +166,6 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
         ref={editorRef}
         contentEditable={canEdit}
         onInput={handleInput}
-        onMouseDown={(e) => e.stopPropagation()}
         suppressContentEditableWarning={true}
         data-placeholder="Type something..."
         className={cn(

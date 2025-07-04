@@ -22,7 +22,7 @@ interface GridElementProps {
 }
 
 export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
-  const { id, columns = 2, style = {} } = element
+  const { id, columns = 2 } = element
   const { viewMode } = useView();
 
   const effectiveStyle = useMemo(() => {
@@ -74,7 +74,7 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
   }
 
   return (
-    <div className="relative group/grid w-full h-full flex flex-col" onMouseDown={(e) => e.stopPropagation()}>
+    <div className="relative group/grid w-full h-full flex flex-col">
        <div className="absolute inset-0 z-[-1] rounded-lg bg-cover bg-center"
          style={{ 
             backgroundImage: storedGridBgImage ? `url(${storedGridBgImage})` : 'none',
@@ -85,6 +85,7 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
       {canEdit && (
         <div 
           className="absolute top-0 right-0 -mt-8 hidden group-hover/grid:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
+          onMouseDown={(e) => e.stopPropagation()}
         >
           <span className="text-xs text-muted-foreground px-2">Columns</span>
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleColumnCountChange(-1)} disabled={columns <= 1}>
