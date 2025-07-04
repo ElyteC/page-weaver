@@ -57,17 +57,20 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
   });
 
   const effectiveProps = useMemo(() => {
-    const base = {
+    const base: ElementViewSpecific = {
         position: element.position,
         size: element.size,
         rotation: element.rotation ?? 0,
     };
+
     if (viewMode === 'desktop') return base;
-    const override = element.viewOverrides?.[viewMode];
+    
+    const override = element.viewOverrides?.[viewMode] || {};
+
     return {
-        position: override?.position ?? base.position,
-        size: override?.size ?? base.size,
-        rotation: override?.rotation ?? base.rotation,
+        position: override.position ?? base.position,
+        size: override.size ?? base.size,
+        rotation: override.rotation ?? base.rotation,
     };
   }, [element, viewMode]);
 
@@ -338,11 +341,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
           </>
         )}
         
-        <div className="w-full h-full" onMouseDown={(e) => {
-            if (element.type !== 'text') {
-                e.stopPropagation()
-            }
-        }}>
+        <div className="w-full h-full">
             {children}
         </div>
         
