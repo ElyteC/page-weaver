@@ -39,7 +39,6 @@ export default function BlockComponent({
   const { id, elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null, bgColor = null, marginTop = 16, marginBottom = 16 } = block
   const themeContext = useContext(ThemeContext)
   const [isResizing, setIsResizing] = useState(false)
-  const [selectedElementId, setSelectedElementId] = useState<string | null>(null)
   const [clipboard, setClipboard] = useState<Element | null>(null)
   
   const containerRef = useRef<HTMLDivElement>(null)
@@ -143,11 +142,6 @@ export default function BlockComponent({
     }
     onUpdateElements(newElements);
   };
-  
-  const handleElementSelect = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    setSelectedElementId(id);
-  };
 
   const handleResizeMouseDown = (e: React.MouseEvent) => {
     if (!canEdit) return;
@@ -221,8 +215,6 @@ export default function BlockComponent({
         onCopy={() => copyElement(element)}
         containerRef={containerRef}
         isAuthenticated={isAuthenticated}
-        isSelected={selectedElementId === element.id}
-        onSelect={handleElementSelect}
       >
         {element.type === 'text' && <TextElement element={element} onUpdate={updateElement} canEdit={canEdit} />}
         {element.type === 'image' && <ImageElement element={element} onUpdate={updateElement} canEdit={canEdit} />}
@@ -247,7 +239,6 @@ export default function BlockComponent({
         marginTop: `${marginTop}px`,
         marginBottom: `${marginBottom}px`
       }}
-      onClick={() => setSelectedElementId(null)}
     >
       {!hasBlockBgMedia && blockEffectiveBgColor !== 'transparent' && (
         <div 

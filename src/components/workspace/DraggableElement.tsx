@@ -20,13 +20,11 @@ interface DraggableElementProps {
   containerRef: React.RefObject<HTMLDivElement>;
   children: React.ReactNode;
   isAuthenticated: boolean;
-  isSelected: boolean;
-  onSelect: (e: React.MouseEvent, id: string) => void;
 }
 
 export const DraggableElement: React.FC<DraggableElementProps> = ({ 
   element, onUpdate, onDelete, onOrderChange, onCopy, 
-  containerRef, children, isAuthenticated, isSelected, onSelect 
+  containerRef, children, isAuthenticated
 }) => {
   const [isInteracting, setIsInteracting] = useState(false);
   const [linkUrl, setLinkUrl] = useState(element.link || '');
@@ -111,16 +109,14 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
   const handleInteractionStart = useCallback((e: React.MouseEvent, type: 'drag' | 'resize') => {
     if (!canEdit || e.button !== 0) return;
     
-    // Prevent drag from starting on interactive elements, but allow it from the wrapper
+    // This check was too complex and causing issues. Simplifying.
     const target = e.target as HTMLElement;
-    const isInteractive = target.closest('button, input, textarea, [contenteditable=true], a');
-    if (type === 'drag' && isInteractive && target !== e.currentTarget) {
+    if (type === 'drag' && target.closest('button, input, textarea, a, [contenteditable=true]')) {
         return;
     }
 
     e.preventDefault();
     e.stopPropagation();
-    onSelect(e, element.id);
     
     if (!containerRef.current) return;
     const containerRect = containerRef.current.getBoundingClientRect();
@@ -139,7 +135,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
     setIsInteracting(true);
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
-  }, [canEdit, containerRef, element.id, onSelect, handleMouseMove, handleMouseUp, element.size, element.position]);
+  }, [canEdit, containerRef, element.id, onUpdate, handleMouseMove, handleMouseUp, element.size, element.position]);
 
   const handleSetLink = () => {
     onUpdate(element.id, { link: linkUrl });
@@ -152,11 +148,9 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
     };
   }, [handleMouseMove, handleMouseUp]);
 
-  const wrapperClass = canEdit ? "group/element" : "";
-
   return (
     <div
-      className={cn(wrapperClass, 'absolute')}
+      className='group/element absolute'
       style={{
         left: `${element.position.x}%`,
         top: `${element.position.y}%`,
@@ -165,12 +159,11 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
         zIndex: isInteracting ? 1001 : element.zIndex,
       }}
       onMouseDown={(e) => handleInteractionStart(e, 'drag')}
-      onClick={(e) => onSelect(e, element.id)}
     >
       <div 
         className={cn(
           "w-full h-full relative border",
-          isSelected ? 'border-primary' : 'border-transparent group-hover/element:border-primary group-hover/element:border-dashed'
+          "border-transparent group-hover/element:border-primary group-hover/element:border-dashed"
         )}
       >
         {canEdit && (
@@ -244,7 +237,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
             
             <div
               onMouseDown={(e) => handleInteractionStart(e, 'resize')}
-              className="resize-handle absolute -right-1 -bottom-1 w-3 h-3 bg-primary border-2 border-card cursor-se-resize opacity-0 group-hover/element:opacity-100 transition-opacity"
+              className="resize-handle absolute -right-1 -bottom-1 w-3 h-3 bg-primary border-2 border-card rounded-md cursor-se-resize opacity-0 group-hover/element:opacity-100 transition-opacity"
               style={{ zIndex: 1002 }}
               title="Resize element"
             />
