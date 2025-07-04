@@ -4,7 +4,7 @@
 import type { Element } from '@/lib/types';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '../ui/button';
-import { Trash2, Copy, ArrowUpToLine, ArrowDownToLine, Link as LinkIcon } from 'lucide-react';
+import { Trash2, Copy, ArrowUpToLine, ArrowDownToLine, Link as LinkIcon, Move } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
@@ -103,8 +103,6 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
   const handleInteractionStart = useCallback((e: React.MouseEvent, type: 'drag' | 'resize') => {
     if (!canEdit || e.button !== 0) return;
     
-    if (!containerRef.current) return;
-    
     const target = e.target as HTMLElement;
     if (element.type === 'text' && type === 'drag' && target.hasAttribute('contenteditable')) {
         return;
@@ -112,7 +110,9 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
 
     e.preventDefault();
     e.stopPropagation();
-
+    
+    if (!containerRef.current) return;
+    
     const elementNode = (e.currentTarget as HTMLElement).closest('.draggable-element-wrapper') as HTMLDivElement;
     if (!elementNode) return;
 
@@ -162,22 +162,34 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
         height: `${element.size.height}%`,
         zIndex: isInteracting ? 1001 : element.zIndex,
       }}
-      onMouseDown={(e) => handleInteractionStart(e, 'drag')}
     >
       <div 
         className={cn(
           "w-full h-full relative border",
-          isSelected ? 'border-primary' : 'border-transparent group-hover/element:border-primary group-hover/element:border-dashed',
-          canEdit && "cursor-move"
+          isSelected ? 'border-primary' : 'border-transparent group-hover/element:border-primary group-hover/element:border-dashed'
         )}
         onClick={(e) => {
             if (canEdit) {
                 onSelect(e, element.id);
             }
         }}
+        onMouseDown={(e) => {
+            if (element.type !== 'text') {
+                handleInteractionStart(e, 'drag');
+            }
+        }}
       >
         {canEdit && !isMultiSelected && (
           <>
+            <div
+              onMouseDown={(e) => handleInteractionStart(e, 'drag')}
+              className="absolute -top-1 -left-1 w-5 h-5 flex items-center justify-center bg-card border cursor-move rounded-full shadow-sm opacity-0 group-hover/element:opacity-100 transition-opacity"
+              style={{ zIndex: 1002 }}
+              title="Move element"
+            >
+              <Move className="h-3 w-3 text-muted-foreground" />
+            </div>
+
             <div 
               className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-[calc(100%+4px)] flex items-center bg-card border rounded-lg p-0.5 shadow-sm opacity-0 group-hover/element:opacity-100 transition-opacity"
               style={{ zIndex: 1002 }}
