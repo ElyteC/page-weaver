@@ -72,7 +72,6 @@ export function VideoElement({ element, onUpdate, canEdit }: VideoElementProps) 
        {canEdit && (
         <div 
           className="absolute top-0 right-0 -mt-8 hidden group-hover/video:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
-          onMouseDown={(e) => e.stopPropagation()}
         >
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleUploadClick} title="Upload video from computer">
             <Upload className="h-4 w-4" />
@@ -91,7 +90,7 @@ export function VideoElement({ element, onUpdate, canEdit }: VideoElementProps) 
                 <Link className="h-4 w-4" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-80" onMouseDown={(e) => e.stopPropagation()}>
+            <PopoverContent className="w-80">
               <div className="grid gap-4">
                 <div className="space-y-2">
                   <h4 className="font-medium leading-none">Video URL</h4>

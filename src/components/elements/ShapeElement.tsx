@@ -58,7 +58,7 @@ export function ShapeElement({ element, onUpdate, canEdit }: ShapeElementProps) 
   const showFillControl = type === 'square' || type === 'circle';
 
   return (
-    <div className="relative group/shape w-full h-full flex items-center justify-center" onMouseDown={(e) => e.stopPropagation()}>
+    <div className="relative group/shape w-full h-full flex items-center justify-center">
       {canEdit && (
         <div 
             className="absolute top-0 right-0 -mt-8 hidden group-hover/shape:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"

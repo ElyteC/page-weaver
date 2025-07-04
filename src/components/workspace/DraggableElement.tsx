@@ -21,17 +21,12 @@ interface DraggableElementProps {
   children: React.ReactNode;
   isAuthenticated: boolean;
   isSelected: boolean;
-  isMultiSelected: boolean;
   onSelect: (e: React.MouseEvent, id: string) => void;
-  onDragStart: () => void;
-  onDrag: (dxPx: number, dyPx: number) => void;
-  onDragEnd: () => void;
 }
 
 export const DraggableElement: React.FC<DraggableElementProps> = ({ 
   element, onUpdate, onDelete, onOrderChange, onCopy, 
-  containerRef, children, isAuthenticated, isSelected, isMultiSelected, onSelect,
-  onDragStart, onDrag, onDragEnd
+  containerRef, children, isAuthenticated, isSelected, onSelect 
 }) => {
   const [isInteracting, setIsInteracting] = useState(false);
   const [linkUrl, setLinkUrl] = useState(element.link || '');
@@ -39,15 +34,19 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
   const canEdit = isAuthenticated;
   
   const stateRef = useRef({
-    type: null as 'drag' | 'resize' | null,
+    isDragging: false,
+    isResizing: false,
     startX: 0,
     startY: 0,
     startWidth: 0,
     startHeight: 0,
+    startLeft: 0,
+    startTop: 0,
   });
 
   const handleMouseMove = useCallback((e: MouseEvent) => {
-    if (!stateRef.current.type || !containerRef.current) return;
+    if (!stateRef.current.isDragging && !stateRef.current.isResizing) return;
+    if (!containerRef.current) return;
     
     e.preventDefault();
     e.stopPropagation();
@@ -58,7 +57,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
 
     if (containerRect.width === 0 || containerRect.height === 0) return;
 
-    if (stateRef.current.type === 'resize') {
+    if (stateRef.current.isResizing) {
       const aspectRatio = stateRef.current.startWidth / stateRef.current.startHeight;
       
       let newWidthPx = Math.max(50, stateRef.current.startWidth + dx);
@@ -84,56 +83,64 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
           height: newHeightPercent,
         }
       });
-    } else if (stateRef.current.type === 'drag') {
-        onDrag(dx, dy);
+    } else if (stateRef.current.isDragging) {
+      const newLeftPx = stateRef.current.startLeft + dx;
+      const newTopPx = stateRef.current.startTop + dy;
+
+      const newLeftPercent = (newLeftPx / containerRect.width) * 100;
+      const newTopPercent = (newTopPx / containerRect.height) * 100;
+
+      const newPosition = {
+        x: Math.max(0, Math.min(newLeftPercent, 100 - element.size.width)),
+        y: Math.max(0, Math.min(newTopPercent, 100 - element.size.height)),
+      };
+      
+      onUpdate(element.id, { position: newPosition });
     }
-  }, [element.id, element.position.x, element.position.y, element.lockAspectRatio, onUpdate, onDrag, containerRef]);
+  }, [element.id, element.position, element.size, element.lockAspectRatio, onUpdate, containerRef]);
   
   const handleMouseUp = useCallback(() => {
-    if (stateRef.current.type === 'drag') {
-        onDragEnd();
-    }
     setIsInteracting(false);
-    stateRef.current.type = null;
+    stateRef.current.isDragging = false;
+    stateRef.current.isResizing = false;
     document.body.style.cursor = 'default';
     document.removeEventListener('mousemove', handleMouseMove);
     document.removeEventListener('mouseup', handleMouseUp);
-  }, [onDragEnd, handleMouseMove]);
+  }, [handleMouseMove]);
 
   const handleInteractionStart = useCallback((e: React.MouseEvent, type: 'drag' | 'resize') => {
     if (!canEdit || e.button !== 0) return;
     
+    // Prevent drag from starting when interacting with a child input/textarea/button
     const target = e.target as HTMLElement;
-    if (element.type === 'text' && type === 'drag' && target.hasAttribute('contenteditable')) {
+    if (target.closest('input, textarea, button, [contenteditable=true]')) {
+      if (!target.closest('.drag-handle')) {
         return;
+      }
     }
-
+    
     e.preventDefault();
     e.stopPropagation();
+    onSelect(e, element.id);
     
     if (!containerRef.current) return;
+    const containerRect = containerRef.current.getBoundingClientRect();
     
-    const elementNode = (e.currentTarget as HTMLElement).closest('.draggable-element-wrapper') as HTMLDivElement;
-    if (!elementNode) return;
-
-    const rect = elementNode.getBoundingClientRect();
     stateRef.current = {
-        type: type,
+        isDragging: type === 'drag',
+        isResizing: type === 'resize',
         startX: e.clientX,
         startY: e.clientY,
-        startWidth: rect.width,
-        startHeight: rect.height,
+        startWidth: (element.size.width / 100) * containerRect.width,
+        startHeight: (element.size.height / 100) * containerRect.height,
+        startLeft: (element.position.x / 100) * containerRect.width,
+        startTop: (element.position.y / 100) * containerRect.height,
     };
     document.body.style.cursor = type === 'drag' ? 'move' : 'se-resize';
-    
-    if (type === 'drag') {
-        onDragStart();
-    }
-    
     setIsInteracting(true);
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
-  }, [canEdit, containerRef, element.type, onDragStart, handleMouseMove, handleMouseUp]);
+  }, [canEdit, containerRef, element.id, onSelect, handleMouseMove, handleMouseUp, element.size, element.position]);
 
   const handleSetLink = () => {
     onUpdate(element.id, { link: linkUrl });
@@ -150,11 +157,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
 
   return (
     <div
-      className={cn(
-        "draggable-element-wrapper",
-        wrapperClass,
-        'absolute'
-      )}
+      className={cn(wrapperClass, 'absolute')}
       style={{
         left: `${element.position.x}%`,
         top: `${element.position.y}%`,
@@ -162,26 +165,19 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
         height: `${element.size.height}%`,
         zIndex: isInteracting ? 1001 : element.zIndex,
       }}
+      onMouseDown={(e) => handleInteractionStart(e, 'drag')}
     >
       <div 
         className={cn(
           "w-full h-full relative border",
           isSelected ? 'border-primary' : 'border-transparent group-hover/element:border-primary group-hover/element:border-dashed'
         )}
-        onClick={(e) => {
-            if (canEdit) {
-                onSelect(e, element.id);
-            }
-        }}
-        onMouseDown={(e) => {
-          handleInteractionStart(e, 'drag');
-        }}
       >
-        {canEdit && !isMultiSelected && (
+        {canEdit && (
           <>
             <div
               onMouseDown={(e) => handleInteractionStart(e, 'drag')}
-              className="absolute -top-1 -left-1 w-5 h-5 flex items-center justify-center bg-card border cursor-move rounded-full shadow-sm opacity-0 group-hover/element:opacity-100 transition-opacity"
+              className="drag-handle absolute -top-1 -left-1 w-5 h-5 flex items-center justify-center bg-card border cursor-move rounded-full shadow-sm opacity-0 group-hover/element:opacity-100 transition-opacity"
               style={{ zIndex: 1002 }}
               title="Move element"
             >
@@ -264,7 +260,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
           </>
         )}
         
-        <div className="w-full h-full">
+        <div className="w-full h-full" onClick={(e) => onSelect(e, element.id)}>
             {children}
         </div>
         
