@@ -21,6 +21,7 @@ import { useIsMobile } from "@/hooks/use-mobile"
 import { useToast } from "@/hooks/use-toast"
 import { useStoredFile } from "@/hooks/useStoredFile"
 import { cn } from "@/lib/utils"
+import { usePageData } from "@/context/PageDataContext"
 
 interface BlockProps {
   block: Block
@@ -36,6 +37,12 @@ export default function BlockComponent({
   block, onClone, onDelete, onUpdate, onUpdateElements,
   generateId, isAuthenticated
 }: BlockProps) {
+  const { 
+    selectedElementId, 
+    setSelectedElementId, 
+    updateElement,
+  } = usePageData();
+
   const { id, elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null, bgColor = null, marginTop = 16, marginBottom = 16 } = block
   const themeContext = useContext(ThemeContext)
   const [isResizing, setIsResizing] = useState(false)
@@ -88,18 +95,6 @@ export default function BlockComponent({
     }
     onUpdateElements([...elements, newElement])
   }
-
-  const updateElement = (elementId: string, newProps: Partial<Element>) => {
-    onUpdateElements(
-        elements.map((el) => {
-            if (el.id === elementId) {
-                const newStyle = { ...(el.style || {}), ...(newProps.style || {}) };
-                return { ...el, ...newProps, style: newStyle };
-            }
-            return el;
-        })
-    );
-  };
 
   const deleteElement = (elementId: string) => {
     onUpdateElements(elements.filter((el) => el.id !== elementId))
@@ -204,6 +199,12 @@ export default function BlockComponent({
     onUpdate(id, { bgVideo: null });
   }
 
+  const handleElementSelect = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    setSelectedElementId(id);
+  };
+
+
   const renderElement = (element: Element) => {
     return (
       <DraggableElement 
@@ -215,6 +216,8 @@ export default function BlockComponent({
         onCopy={() => copyElement(element)}
         containerRef={containerRef}
         isAuthenticated={isAuthenticated}
+        isSelected={selectedElementId === element.id}
+        onSelect={handleElementSelect}
       >
         {element.type === 'text' && <TextElement element={element} onUpdate={updateElement} canEdit={canEdit} />}
         {element.type === 'image' && <ImageElement element={element} onUpdate={updateElement} canEdit={canEdit} />}
@@ -398,6 +401,7 @@ export default function BlockComponent({
           ref={containerRef}
           className="relative w-full"
           style={{ minHeight: isMobile ? 'auto' : `${minHeight}px` }}
+          onClick={() => setSelectedElementId(null)}
         >
           {elements.length > 0 ? (
             elements.map((element) => renderElement(element))

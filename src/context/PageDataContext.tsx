@@ -4,7 +4,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { useHistory } from '@/hooks/useHistory';
-import type { Block as BlockType } from "@/lib/types";
+import type { Block as BlockType, Element } from "@/lib/types";
 import { useAuth } from './AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { isLargeDataUri, saveFile } from '@/lib/fileStorage';
@@ -19,11 +19,15 @@ const createNewBlock = (): BlockType => ({
 
 interface PageDataContextProps {
   blocks: BlockType[];
+  selectedElementId: string | null;
+  setSelectedElementId: (id: string | null) => void;
   addBlock: () => void;
   cloneBlock: (blockId: string) => void;
   deleteBlock: (blockId: string) => void;
   updateBlock: (blockId: string, newProps: Partial<BlockType>) => void;
   updateBlockElements: (blockId: string, elements: BlockType['elements']) => void;
+  updateElement: (elementId: string, newProps: Partial<Element>) => void;
+  updatePresent: (elementId: string, newProps: Partial<Element>) => void;
   generateId: () => string;
   undo: () => void;
   redo: () => void;
@@ -34,7 +38,8 @@ interface PageDataContextProps {
 const PageDataContext = createContext<PageDataContextProps | undefined>(undefined);
 
 export const PageDataProvider = ({ children }: { children: ReactNode }) => {
-    const { state: blocks, set, reset, undo, redo, canUndo, canRedo, history } = useHistory<BlockType[]>([createNewBlock()]);
+    const { state: blocks, set, updatePresent: updateHistoryPresent, reset, undo, redo, canUndo, canRedo, history } = useHistory<BlockType[]>([createNewBlock()]);
+    const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
     const [isClient, setIsClient] = useState(false);
     
     const { toast } = useToast();
@@ -162,14 +167,33 @@ export const PageDataProvider = ({ children }: { children: ReactNode }) => {
     const updateBlockElements = useCallback((blockId: string, elements: BlockType['elements']) => {
         set(currentBlocks => currentBlocks.map((b) => (b.id === blockId ? { ...b, elements } : b)));
     }, [set]);
+
+    const updateElement = useCallback((elementId: string, newProps: Partial<Element>) => {
+      set(currentBlocks => currentBlocks.map(block => ({
+        ...block,
+        elements: block.elements.map(el => el.id === elementId ? { ...el, ...newProps } : el)
+      })));
+    }, [set]);
+    
+    const updatePresent = useCallback((elementId: string, newProps: Partial<Element>) => {
+      updateHistoryPresent(currentBlocks => currentBlocks.map(block => ({
+        ...block,
+        elements: block.elements.map(el => el.id === elementId ? { ...el, ...newProps } : el)
+      })));
+    }, [updateHistoryPresent]);
+
     
     const contextValue = {
         blocks,
+        selectedElementId,
+        setSelectedElementId,
         addBlock,
         cloneBlock,
         deleteBlock,
         updateBlock,
         updateBlockElements,
+        updateElement,
+        updatePresent,
         generateId,
         undo,
         redo,

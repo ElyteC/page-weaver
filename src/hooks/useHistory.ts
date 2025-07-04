@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useCallback } from 'react'
@@ -46,7 +47,6 @@ export const useHistory = <T>(initialState: T) => {
     })
   }, [canRedo])
 
-  // Saves state and creates a history entry
   const set = useCallback((updater: (currentState: T) => T) => {
     setHistory(currentHistory => {
       const newPresent = updater(currentHistory.present);
@@ -64,11 +64,10 @@ export const useHistory = <T>(initialState: T) => {
     })
   }, [])
   
-  // Updates the present state without creating a history entry (for real-time updates)
-  const updatePresent = useCallback((newState: T) => {
+  const updatePresent = useCallback((updater: (currentState: T) => T) => {
     setHistory(current => ({
         ...current,
-        present: newState
+        present: updater(current.present)
     }));
   }, []);
   
