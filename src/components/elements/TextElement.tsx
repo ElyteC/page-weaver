@@ -80,6 +80,7 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
     <div className="relative group/text w-full h-full flex flex-col">
        {canEdit && (
         <div 
+          onMouseDown={(e) => e.stopPropagation()}
           className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-full mt-2 hidden group-hover/text:flex items-center gap-1 bg-card border rounded-lg p-2 shadow-sm z-30 w-auto"
         >
             <div className="flex flex-col gap-2 items-center">

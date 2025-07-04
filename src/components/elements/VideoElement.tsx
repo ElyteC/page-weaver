@@ -70,7 +70,8 @@ export function VideoElement({ element, onUpdate, canEdit }: VideoElementProps) 
   return (
     <div className="relative group/video w-full h-full flex flex-col">
        {canEdit && (
-        <div 
+        <div
+          onMouseDown={(e) => e.stopPropagation()} 
           className="absolute top-0 right-0 -mt-8 hidden group-hover/video:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
         >
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleUploadClick} title="Upload video from computer">
@@ -90,7 +91,7 @@ export function VideoElement({ element, onUpdate, canEdit }: VideoElementProps) 
                 <Link className="h-4 w-4" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-80">
+            <PopoverContent className="w-80" onMouseDown={(e) => e.stopPropagation()}>
               <div className="grid gap-4">
                 <div className="space-y-2">
                   <h4 className="font-medium leading-none">Video URL</h4>
@@ -113,7 +114,7 @@ export function VideoElement({ element, onUpdate, canEdit }: VideoElementProps) 
           </Popover>
         </div>
       )}
-      <div className="w-full h-full flex-grow">
+      <div className="w-full h-full flex-grow pointer-events-none">
         {displaySrc ? (
           <div className="w-full h-full rounded-lg overflow-hidden border">
             {displaySrc.includes('youtube.com/embed') ? (
@@ -141,7 +142,7 @@ export function VideoElement({ element, onUpdate, canEdit }: VideoElementProps) 
           <div 
             onClick={handleUploadClick}
             className={cn(
-              "w-full h-full bg-muted rounded-lg flex flex-col items-center justify-center border",
+              "w-full h-full bg-muted rounded-lg flex flex-col items-center justify-center border pointer-events-auto",
               canEdit && "cursor-pointer hover:bg-muted/50 placeholder-clickable"
             )}
           >

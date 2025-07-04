@@ -62,7 +62,8 @@ export function ImageElement({ element, onUpdate, canEdit }: ImageElementProps) 
   return (
     <div className="relative group/image w-full h-full flex flex-col">
        {canEdit && (
-        <div 
+        <div
+          onMouseDown={(e) => e.stopPropagation()}
           className="absolute top-0 right-0 -mt-8 hidden group-hover/image:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
         >
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleUploadClick} title="Upload from computer">
@@ -82,7 +83,7 @@ export function ImageElement({ element, onUpdate, canEdit }: ImageElementProps) 
                 <LinkIcon className="h-4 w-4" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-80">
+            <PopoverContent className="w-80" onMouseDown={(e) => e.stopPropagation()}>
               <div className="grid gap-4">
                 <div className="space-y-2">
                   <h4 className="font-medium leading-none">Image URL</h4>
@@ -114,7 +115,7 @@ export function ImageElement({ element, onUpdate, canEdit }: ImageElementProps) 
             alt="Uploaded content"
             width={800}
             height={400}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-cover pointer-events-none"
             data-ai-hint="website design"
             unoptimized
           />

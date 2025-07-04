@@ -111,9 +111,13 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
   const handleInteractionStart = useCallback((e: React.MouseEvent, type: 'drag' | 'resize') => {
     if (!canEdit || e.button !== 0) return;
     
+    // Prevent drag from starting on interactive elements, but allow it from the wrapper
     const target = e.target as HTMLElement;
-    if (target.closest('input, textarea, button, [contenteditable=true]')) return;
-    
+    const isInteractive = target.closest('button, input, textarea, [contenteditable=true], a');
+    if (type === 'drag' && isInteractive && target !== e.currentTarget) {
+        return;
+    }
+
     e.preventDefault();
     e.stopPropagation();
     onSelect(e, element.id);
@@ -161,6 +165,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
         zIndex: isInteracting ? 1001 : element.zIndex,
       }}
       onMouseDown={(e) => handleInteractionStart(e, 'drag')}
+      onClick={(e) => onSelect(e, element.id)}
     >
       <div 
         className={cn(
@@ -179,14 +184,14 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
                   variant="ghost" 
                   size="icon" 
                   className="h-7 w-7"
-                  onClick={onCopy}
+                  onClick={(e) => { e.stopPropagation(); onCopy(); }}
                   title="Copy"
                 >
                   <Copy className="h-4 w-4 text-muted-foreground" />
                 </Button>
                 <Popover onOpenChange={(open) => { if (open) setLinkUrl(element.link || '')}}>
                   <PopoverTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-7 w-7" title="Set Link">
+                    <Button variant="ghost" size="icon" className="h-7 w-7" title="Set Link" onClick={(e) => e.stopPropagation()}>
                       <LinkIcon className="h-4 w-4 text-muted-foreground" />
                     </Button>
                   </PopoverTrigger>
@@ -217,7 +222,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
                     variant="ghost" 
                     size="icon" 
                     className="h-7 w-7 text-destructive hover:text-destructive"
-                    onClick={() => onDelete(element.id)}
+                    onClick={(e) => { e.stopPropagation(); onDelete(element.id); }}
                     title="Delete element"
                 >
                     <Trash2 className="h-4 w-4" />
@@ -229,10 +234,10 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
               style={{ zIndex: 1003 }}
               onMouseDown={(e) => e.stopPropagation()}
             >
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onOrderChange(element.id, 'front')} title="Bring to Front">
+              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); onOrderChange(element.id, 'front'); }} title="Bring to Front">
                 <ArrowUpToLine className="h-4 w-4" />
               </Button>
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onOrderChange(element.id, 'back')} title="Send to Back">
+              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); onOrderChange(element.id, 'back'); }} title="Send to Back">
                 <ArrowDownToLine className="h-4 w-4" />
               </Button>
             </div>
@@ -246,7 +251,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
           </>
         )}
         
-        <div className="w-full h-full" onClick={(e) => onSelect(e, element.id)}>
+        <div className="w-full h-full">
             {children}
         </div>
         

@@ -65,7 +65,7 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
   }
 
   return (
-    <div className="relative group/grid w-full h-full flex flex-col">
+    <div className="relative group/grid w-full h-full flex flex-col pointer-events-none">
        <div className="absolute inset-0 z-[-1] rounded-lg bg-cover bg-center"
          style={{ 
             backgroundImage: storedGridBgImage ? `url(${storedGridBgImage})` : 'none',
@@ -75,7 +75,8 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
        />
       {canEdit && (
         <div 
-          className="absolute top-0 right-0 -mt-8 hidden group-hover/grid:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
+          onMouseDown={(e) => e.stopPropagation()}
+          className="absolute top-0 right-0 -mt-8 hidden group-hover/grid:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30 pointer-events-auto"
         >
           <span className="text-xs text-muted-foreground px-2">Columns</span>
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleColumnCountChange(-1)} disabled={columns <= 1}>
@@ -94,7 +95,7 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
                 <Settings2 className="h-4 w-4" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-80">
+            <PopoverContent className="w-80" onMouseDown={(e) => e.stopPropagation()}>
               <div className="grid gap-4">
                 <div className="space-y-2">
                     <h4 className="font-medium leading-none">Grid Settings</h4>

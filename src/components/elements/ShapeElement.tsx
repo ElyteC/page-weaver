@@ -61,7 +61,8 @@ export function ShapeElement({ element, onUpdate, canEdit }: ShapeElementProps) 
     <div className="relative group/shape w-full h-full flex items-center justify-center">
       {canEdit && (
         <div 
-            className="absolute top-0 right-0 -mt-8 hidden group-hover/shape:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30"
+            onMouseDown={(e) => e.stopPropagation()}
+            className="absolute top-0 right-0 -mt-8 hidden group-hover/shape:flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm z-30 pointer-events-auto"
         >
           <Popover>
             <PopoverTrigger asChild>
@@ -69,7 +70,7 @@ export function ShapeElement({ element, onUpdate, canEdit }: ShapeElementProps) 
                 <Settings2 className="h-4 w-4" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-80">
+            <PopoverContent className="w-80" onMouseDown={(e) => e.stopPropagation()}>
               <div className="grid gap-4">
                 <div className="space-y-2">
                   <h4 className="font-medium leading-none">Shape Settings</h4>
@@ -96,7 +97,7 @@ export function ShapeElement({ element, onUpdate, canEdit }: ShapeElementProps) 
           </Popover>
         </div>
       )}
-      <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style={{ overflow: 'visible' }}>
+      <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style={{ overflow: 'visible' }} className="pointer-events-none">
         {renderShape()}
       </svg>
     </div>
