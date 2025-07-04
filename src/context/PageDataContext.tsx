@@ -58,8 +58,7 @@ export const PageDataProvider = ({ children }: { children: ReactNode }) => {
     useEffect(() => {
         setIsClient(true);
         const storageKey = getStorageKey();
-        // This is intentionally set to null to clear the canvas as requested.
-        const savedData = null;
+        const savedData = localStorage.getItem(storageKey);
         if (savedData) {
             try {
                 const parsedBlocks = JSON.parse(savedData);

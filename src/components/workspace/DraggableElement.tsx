@@ -1,4 +1,3 @@
-
 "use client"
 
 import type { Element } from '@/lib/types';
@@ -267,18 +266,18 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
         </div>
         
         {element.link && (
-          <Link
-            href={element.link}
-            target={element.link.startsWith('mailto:') ? '_self' : '_blank'}
-            rel="noopener noreferrer"
-            className="absolute inset-0 z-20 cursor-pointer"
-            aria-label={`Link to ${element.link}`}
-            onClick={(e) => {
-              if (canEdit) {
-                e.preventDefault();
-              }
-            }}
-          />
+            <Link
+                href={element.link}
+                target={element.link.startsWith('mailto:') ? '_self' : '_blank'}
+                rel="noopener noreferrer"
+                className="absolute inset-0 z-20 cursor-pointer"
+                aria-label={`Link to ${element.link}`}
+                onClick={(e) => {
+                  if (canEdit) {
+                    e.preventDefault();
+                  }
+                }}
+            />
         )}
       </div>
     </div>
