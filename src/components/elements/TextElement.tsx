@@ -65,7 +65,7 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
   } = effectiveStyle;
   
   const setStyle = (key: string, value: any) => {
-    onUpdate(id, { style: { ...effectiveStyle, [key]: value } })
+    onUpdate(id, { style: { [key]: value } })
   }
 
   const toggleStyle = (styleKey: 'fontWeight' | 'fontStyle') => {

@@ -2,7 +2,7 @@
 "use client"
 
 import { useContext, useState, useCallback, useEffect, useRef } from "react"
-import type { Block, Element, ElementType } from "@/lib/types"
+import type { Block, Element, ElementType, ElementViewSpecific } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Copy, Trash2, GripVertical, Settings2, Plus, Type, Image as ImageIcon, Video, LayoutGrid, Paintbrush, Minus, MoveRight, Square, Circle, ClipboardPaste, Package, ArchiveRestore, Bold, Italic } from "lucide-react"
 import { TextElement } from "../elements/TextElement"
@@ -120,22 +120,30 @@ export default function BlockComponent({
         elements.map((el) => {
             if (el.id === elementId) {
                 if (viewMode === 'desktop') {
-                    // Update base properties
-                    return { ...el, ...newProps };
+                    // Merge style object for desktop view
+                    const newStyle = { ...(el.style || {}), ...(newProps.style || {}) };
+                    return { ...el, ...newProps, style: newStyle };
                 } else {
-                    // Update overrides
-                    const updatedOverrides = {
-                        ...(el.viewOverrides || {}),
-                        [viewMode]: {
-                            ...(el.viewOverrides?.[viewMode] || {}),
-                            ...newProps,
-                            style: {
-                                ...(el.viewOverrides?.[viewMode]?.style || {}),
-                                ...newProps.style
-                            }
-                        }
+                    // Handle overrides for other views
+                    const currentOverride = el.viewOverrides?.[viewMode] || {};
+                    const newOverrideStyle = { ...(currentOverride.style || {}), ...(newProps.style || {}) };
+                    
+                    const updatedOverride: Partial<ElementViewSpecific> = { 
+                        ...currentOverride, 
+                        ...newProps, 
+                        style: newOverrideStyle 
                     };
-                    return { ...el, viewOverrides: updatedOverrides };
+                    
+                    if (Object.keys(updatedOverride.style || {}).length === 0) {
+                        delete updatedOverride.style;
+                    }
+
+                    const newViewOverrides = {
+                        ...(el.viewOverrides || {}),
+                        [viewMode]: updatedOverride
+                    };
+                    
+                    return { ...el, viewOverrides: newViewOverrides };
                 }
             }
             return el;

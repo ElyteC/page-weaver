@@ -49,7 +49,7 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
   }
 
   const setStyle = (key: string, value: any) => {
-    onUpdate(id, { style: { ...effectiveStyle, [key]: value } })
+    onUpdate(id, { style: { [key]: value } })
   }
 
   const handleBgImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
