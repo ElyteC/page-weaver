@@ -8,6 +8,8 @@ import type { Block as BlockType, Element as ElementType } from "@/lib/types";
 import { useAuth } from './AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { isLargeDataUri, saveFile } from '@/lib/fileStorage';
+import { useView } from './ViewContext';
+import type { ViewMode } from './ViewContext';
 
 const generateId = () => `id-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
 
@@ -66,6 +68,7 @@ export const PageDataProvider = ({ children }: { children: ReactNode }) => {
     const { toast } = useToast();
     const pathname = usePathname();
     const { registerSaveHandler, unregisterSaveHandler } = useAuth();
+    const { viewMode } = useView();
 
     const getStorageKey = useCallback(() => {
         const key = pathname || '/';
@@ -238,12 +241,13 @@ export const PageDataProvider = ({ children }: { children: ReactNode }) => {
         for (const block of currentBlocks) {
             for (const el of block.elements) {
                 if (selectedElementIds.includes(el.id)) {
-                    positions[el.id] = el.position;
+                    const overridePos = el.viewOverrides?.[viewMode]?.position;
+                    positions[el.id] = overridePos ?? el.position;
                 }
             }
         }
         setDragStartPositions(positions);
-    }, [selectedElementIds]);
+    }, [selectedElementIds, viewMode]);
 
     const handleGroupDrag = useCallback((blockId: string, containerRect: DOMRect, dx: number, dy: number) => {
         if (!dragStartPositions || containerRect.width === 0 || containerRect.height === 0) return;
@@ -251,9 +255,9 @@ export const PageDataProvider = ({ children }: { children: ReactNode }) => {
         const dxPercent = (dx / containerRect.width) * 100;
         const dyPercent = (dy / containerRect.height) * 100;
         
-        updatePresent({
-            ...state,
-            blocks: state.blocks.map(block => ({
+        updatePresent(currentState => ({
+            ...currentState,
+            blocks: currentState.blocks.map(block => ({
                 ...block,
                 elements: block.elements.map(el => {
                     if (selectedElementIds.includes(el.id) && dragStartPositions[el.id]) {
@@ -261,20 +265,33 @@ export const PageDataProvider = ({ children }: { children: ReactNode }) => {
                         const newX = startPos.x + dxPercent;
                         const newY = startPos.y + dyPercent;
                         
-                        const clampedX = Math.max(0, Math.min(newX, 100 - el.size.width));
-                        const clampedY = Math.max(0, Math.min(newY, 100 - el.size.height));
-
-                        return { ...el, position: { x: clampedX, y: clampedY } };
+                        const effectiveSize = el.viewOverrides?.[viewMode]?.size ?? el.size;
+                        const clampedX = Math.max(0, Math.min(newX, 100 - effectiveSize.width));
+                        const clampedY = Math.max(0, Math.min(newY, 100 - effectiveSize.height));
+                        const clampedPos = { x: clampedX, y: clampedY };
+                        
+                        if (viewMode === 'desktop') {
+                            return { ...el, position: clampedPos };
+                        } else {
+                            const newOverrides = {
+                                ...(el.viewOverrides || {}),
+                                [viewMode]: {
+                                    ...(el.viewOverrides?.[viewMode] || {}),
+                                    position: clampedPos
+                                }
+                            };
+                            return { ...el, viewOverrides: newOverrides };
+                        }
                     }
                     return el;
                 })
             }))
-        });
-    }, [dragStartPositions, selectedElementIds, updatePresent, state]);
+        }));
+    }, [dragStartPositions, selectedElementIds, updatePresent, viewMode]);
 
     const handleDragEnd = useCallback(() => {
         if (dragStartPositions) {
-            set(current => ({...current})); // Commit the final state to history
+            set(current => ({...current}));
             setDragStartPositions(null);
         }
     }, [dragStartPositions, set]);
@@ -304,12 +321,18 @@ export const PageDataProvider = ({ children }: { children: ReactNode }) => {
             });
         } else {
             if (containingGroupId) {
+                if (JSON.stringify(groups[containingGroupId].sort()) === JSON.stringify([...selectedElementIds].sort())) {
+                   return;
+                }
                 setSelectedElementIds(groups[containingGroupId]);
             } else {
+                if (selectedElementIds.length === 1 && selectedElementIds[0] === elementId) {
+                    return;
+                }
                 setSelectedElementIds([elementId]);
             }
         }
-    }, [groups]);
+    }, [groups, selectedElementIds]);
 
     const groupSelection = useCallback(() => {
       if (selectedElementIds.length < 2) return;

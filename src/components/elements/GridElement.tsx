@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
 import { isLargeDataUri, saveFile } from "@/lib/fileStorage"
 import { useStoredFile } from "@/hooks/useStoredFile"
+import { useView } from "@/context/ViewContext"
+import { useMemo } from "react"
 
 interface GridElementProps {
   element: Element
@@ -21,6 +23,14 @@ interface GridElementProps {
 
 export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
   const { id, columns = 2, style = {} } = element
+  const { viewMode } = useView();
+
+  const effectiveStyle = useMemo(() => {
+      const baseStyle = element.style || {};
+      const overrideStyle = element.viewOverrides?.[viewMode]?.style || {};
+      return { ...baseStyle, ...overrideStyle };
+  }, [element.style, element.viewOverrides, viewMode]);
+
   const {
     gridBgImage = null,
     gridBgColor = "transparent",
@@ -29,7 +39,7 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
     gridColumnBorderColor = "hsl(var(--border))",
     gridColumnBorderWidth = 1,
     gridColumnBorderStyle = 'dashed',
-  } = style
+  } = effectiveStyle
 
   const storedGridBgImage = useStoredFile(gridBgImage);
 
@@ -39,7 +49,7 @@ export function GridElement({ element, onUpdate, canEdit }: GridElementProps) {
   }
 
   const setStyle = (key: string, value: any) => {
-    onUpdate(id, { style: { ...style, [key]: value } })
+    onUpdate(id, { style: { ...effectiveStyle, [key]: value } })
   }
 
   const handleBgImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {

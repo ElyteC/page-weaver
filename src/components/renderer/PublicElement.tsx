@@ -1,11 +1,12 @@
 
 "use client"
 
-import type { Element } from '@/lib/types';
-import React from 'react';
+import type { Element, ElementViewSpecific } from '@/lib/types';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
+import type { ViewMode } from '@/context/ViewContext';
 
 interface PublicElementProps {
   element: Element;
@@ -14,6 +15,27 @@ interface PublicElementProps {
 
 const PublicElement: React.FC<PublicElementProps> = ({ element, children }) => {
   const isMobile = useIsMobile();
+  const viewMode: ViewMode = isMobile ? 'mobile' : 'desktop';
+
+  const effectiveProps = useMemo(() => {
+    const base: ElementViewSpecific = {
+        position: element.position,
+        size: element.size,
+        rotation: element.rotation ?? 0,
+    };
+    if (viewMode === 'desktop') return base;
+    const override = element.viewOverrides?.[viewMode];
+    return {
+        position: override?.position ?? base.position,
+        size: override?.size ?? base.size,
+        rotation: override?.rotation ?? base.rotation,
+        hidden: override?.hidden ?? false
+    };
+  }, [element, viewMode]);
+
+  if (effectiveProps.hidden) {
+    return null;
+  }
 
   return (
     <div
@@ -23,15 +45,15 @@ const PublicElement: React.FC<PublicElementProps> = ({ element, children }) => {
       style={isMobile ? {
         zIndex: element.zIndex
       } : {
-        left: `${element.position.x}%`,
-        top: `${element.position.y}%`,
-        width: `${element.size.width}%`,
-        height: `${element.size.height}%`,
+        left: `${effectiveProps.position?.x}%`,
+        top: `${effectiveProps.position?.y}%`,
+        width: `${effectiveProps.size?.width}%`,
+        height: `${effectiveProps.size?.height}%`,
         zIndex: element.zIndex,
-        transform: `rotate(${element.rotation || 0}deg)`,
+        transform: `rotate(${effectiveProps.rotation || 0}deg)`,
       }}
     >
-      <div className="w-full h-full relative border border-transparent">
+      <div className="w-full h-full relative">
         <div className="w-full h-full">
             {children}
         </div>

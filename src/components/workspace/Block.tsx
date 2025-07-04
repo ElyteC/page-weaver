@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useContext, useState, useCallback, useEffect, useRef } from "react"
@@ -23,6 +24,7 @@ import { useFonts } from "@/context/FontContext"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
 import { cn } from "@/lib/utils"
 import { Separator } from "../ui/separator"
+import { useView } from "@/context/ViewContext"
 
 interface BlockProps {
   block: Block
@@ -58,6 +60,7 @@ export default function BlockComponent({
   const { id, elements, minHeight = 400, width = 100, opacity = 1, bgImage = null, bgVideo = null, bgColor = null, marginTop = 16, marginBottom = 16 } = block
   const themeContext = useContext(ThemeContext)
   const fontContext = useFonts();
+  const { viewMode } = useView();
   const [isResizing, setIsResizing] = useState(false)
   const [selectionBox, setSelectionBox] = useState<{ x: number; y: number; width: number; height: number; } | null>(null);
   
@@ -113,10 +116,33 @@ export default function BlockComponent({
 
   const updateElement = (elementId: string, newProps: Partial<Element>) => {
     onUpdateElements(
-      id,
-      elements.map((el) => (el.id === elementId ? { ...el, ...newProps } : el))
-    )
-  }
+        id,
+        elements.map((el) => {
+            if (el.id === elementId) {
+                if (viewMode === 'desktop') {
+                    // Update base properties
+                    return { ...el, ...newProps };
+                } else {
+                    // Update overrides
+                    const updatedOverrides = {
+                        ...(el.viewOverrides || {}),
+                        [viewMode]: {
+                            ...(el.viewOverrides?.[viewMode] || {}),
+                            ...newProps,
+                            style: {
+                                ...(el.viewOverrides?.[viewMode]?.style || {}),
+                                ...newProps.style
+                            }
+                        }
+                    };
+                    return { ...el, viewOverrides: updatedOverrides };
+                }
+            }
+            return el;
+        })
+    );
+  };
+
 
   const deleteElement = (elementId: string) => {
     onUpdateElements(id, elements.filter((el) => el.id !== elementId))
@@ -231,10 +257,14 @@ export default function BlockComponent({
         const containerRect = containerRef.current.getBoundingClientRect();
         
         elements.forEach(el => {
-            const elX = (el.position.x / 100) * containerRect.width;
-            const elY = (el.position.y / 100) * containerRect.height;
-            const elWidth = (el.size.width / 100) * containerRect.width;
-            const elHeight = (el.size.height / 100) * containerRect.height;
+            const effectiveProps = {
+                position: el.viewOverrides?.[viewMode]?.position ?? el.position,
+                size: el.viewOverrides?.[viewMode]?.size ?? el.size,
+            }
+            const elX = (effectiveProps.position.x / 100) * containerRect.width;
+            const elY = (effectiveProps.position.y / 100) * containerRect.height;
+            const elWidth = (effectiveProps.size.width / 100) * containerRect.width;
+            const elHeight = (effectiveProps.size.height / 100) * containerRect.height;
 
             if (
                 selectionBox.x < elX + elWidth &&
@@ -252,12 +282,11 @@ export default function BlockComponent({
     selectionStartPoint.current = null;
     document.removeEventListener('mousemove', handleSelectionMouseMove);
     document.removeEventListener('mouseup', handleSelectionMouseUp);
-  }, [selectionBox, elements, handleSelectionMouseMove, setSelectedElementIds]);
+  }, [selectionBox, elements, handleSelectionMouseMove, setSelectedElementIds, viewMode]);
 
   const handleContainerMouseDown = (e: React.MouseEvent) => {
     if (e.target !== containerRef.current || !canEdit || e.button !== 0) return;
     
-    // If not pressing shift, clear existing selection and start a new one.
     if (!e.shiftKey) {
         clearSelection();
     }
@@ -278,7 +307,21 @@ export default function BlockComponent({
   const handleBulkUpdate = (styleChanges: Partial<Element['style']>) => {
     const updatedElements = elements.map(el => {
         if (selectedElementIds.includes(el.id) && el.type === 'text') {
-            return { ...el, style: { ...el.style, ...styleChanges } };
+            if (viewMode === 'desktop') {
+                return { ...el, style: { ...el.style, ...styleChanges } };
+            } else {
+                 const newOverrides = {
+                    ...(el.viewOverrides || {}),
+                    [viewMode]: {
+                        ...(el.viewOverrides?.[viewMode] || {}),
+                        style: {
+                            ...(el.viewOverrides?.[viewMode]?.style || {}),
+                            ...styleChanges
+                        }
+                    }
+                };
+                return { ...el, viewOverrides: newOverrides };
+            }
         }
         return el;
     });
@@ -291,9 +334,14 @@ export default function BlockComponent({
     if (selectedTextElements.length === 0) return;
 
     const firstElement = selectedTextElements[0];
+    const firstElementStyle = { 
+        ...firstElement.style, 
+        ...firstElement.viewOverrides?.[viewMode]?.style 
+    };
+
     const isActive = styleKey === 'fontWeight' 
-        ? firstElement.style?.fontWeight === 'bold'
-        : firstElement.style?.fontStyle === 'italic';
+        ? firstElementStyle?.fontWeight === 'bold'
+        : firstElementStyle?.fontStyle === 'italic';
 
     const newValue = isActive ? 'normal' : (styleKey === 'fontWeight' ? 'bold' : 'italic');
     
@@ -301,24 +349,30 @@ export default function BlockComponent({
   };
 
   const renderElement = (element: Element) => {
-    const isMultiSelected = selectedElementIds.length > 1 && selectedElementIds.includes(element.id);
-    switch (element.type) {
-      case 'text':
-        return <TextElement key={element.id} element={element} onUpdate={updateElement} canEdit={canEdit} />
-      case 'image':
-        return <ImageElement key={element.id} element={element} onUpdate={updateElement} canEdit={canEdit} />
-      case 'video':
-        return <VideoElement key={element.id} element={element} onUpdate={updateElement} canEdit={canEdit} />
-      case 'grid':
-        return <GridElement key={element.id} element={element} onUpdate={updateElement} canEdit={canEdit} />
-      case 'line':
-      case 'arrow':
-      case 'square':
-      case 'circle':
-        return <ShapeElement key={element.id} element={element} onUpdate={updateElement} canEdit={canEdit} />
-      default:
-        return null
-    }
+    return (
+      <DraggableElement 
+        key={element.id} 
+        element={element} 
+        onUpdate={updateElement} 
+        onDelete={deleteElement}
+        onOrderChange={handleElementOrderChange}
+        onCopy={handleCopy}
+        containerRef={containerRef}
+        isAuthenticated={isAuthenticated}
+        isSelected={selectedElementIds.includes(element.id)}
+        isMultiSelected={selectedElementIds.length > 1 && selectedElementIds.includes(element.id)}
+        onSelect={handleElementSelect}
+        onDragStart={onDragStart}
+        onDrag={(dx, dy) => onGroupDrag(id, containerRef.current!.getBoundingClientRect(), dx, dy)}
+        onDragEnd={onDragEnd}
+      >
+        {element.type === 'text' && <TextElement element={element} onUpdate={updateElement} canEdit={canEdit} />}
+        {element.type === 'image' && <ImageElement element={element} onUpdate={updateElement} canEdit={canEdit} />}
+        {element.type === 'video' && <VideoElement element={element} onUpdate={updateElement} canEdit={canEdit} />}
+        {element.type === 'grid' && <GridElement element={element} onUpdate={updateElement} canEdit={canEdit} />}
+        {(element.type === 'line' || element.type === 'arrow' || element.type === 'square' || element.type === 'circle') && <ShapeElement element={element} onUpdate={updateElement} canEdit={canEdit} />}
+      </DraggableElement>
+    )
   }
 
   const blockClasses = canEdit ? "group/block" : "";
@@ -327,8 +381,13 @@ export default function BlockComponent({
   const hasBlockBgMedia = !!(displayBgImage || displayBgVideo);
   const blockEffectiveBgColor = bgColor || theme.blockBg || (hasPageSkin ? 'transparent' : 'hsl(var(--card))');
 
-  const isBulkBold = selectedTextElements[0]?.style?.fontWeight === 'bold';
-  const isBulkItalic = selectedTextElements[0]?.style?.fontStyle === 'italic';
+  const firstSelectedTextElementStyle = selectedTextElements.length > 0 ? {
+    ...selectedTextElements[0].style,
+    ...selectedTextElements[0].viewOverrides?.[viewMode]?.style
+  } : {};
+
+  const isBulkBold = firstSelectedTextElementStyle.fontWeight === 'bold';
+  const isBulkItalic = firstSelectedTextElementStyle.fontStyle === 'italic';
 
   return (
     <div 
@@ -501,26 +560,7 @@ export default function BlockComponent({
           onMouseDown={handleContainerMouseDown}
         >
           {elements.length > 0 ? (
-            elements.map((element) => (
-              <DraggableElement 
-                key={element.id} 
-                element={element} 
-                onUpdate={updateElement} 
-                onDelete={deleteElement}
-                onOrderChange={handleElementOrderChange}
-                onCopy={handleCopy}
-                containerRef={containerRef}
-                isAuthenticated={isAuthenticated}
-                isSelected={selectedElementIds.includes(element.id)}
-                isMultiSelected={selectedElementIds.length > 1 && selectedElementIds.includes(element.id)}
-                onSelect={handleElementSelect}
-                onDragStart={onDragStart}
-                onDrag={(dx, dy) => onGroupDrag(id, containerRef.current!.getBoundingClientRect(), dx, dy)}
-                onDragEnd={onDragEnd}
-              >
-                {renderElement(element)}
-              </DraggableElement>
-            ))
+            elements.map((element) => renderElement(element))
           ) : (
             canEdit && (
               <div className="w-full h-full flex items-center justify-center min-h-[20rem] border-2 border-dashed rounded-lg bg-muted/50 pointer-events-none">
@@ -590,11 +630,10 @@ export default function BlockComponent({
                                 </Button>
                               </div>
                             </div>
+                            <Separator orientation="vertical" className="h-10 mx-2"/>
                         </>
                     )}
-                    {selectedTextElements.length > 0 && selectedElementIds.length > selectedTextElements.length && (
-                      <Separator orientation="vertical" className="h-10 mx-2"/>
-                    )}
+                    
                     <div className="flex flex-col gap-1">
                        <Label className="text-xs px-1">Actions ({selectedElementIds.length} items)</Label>
                        <div className="flex items-center gap-1">

@@ -27,20 +27,20 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <AuthProvider>
-          <PageDataProvider>
-            <FontProvider>
-              <ThemeProvider>
-                <NavigationProvider>
-                  <ViewProvider>
+          <ViewProvider>
+            <PageDataProvider>
+              <FontProvider>
+                <ThemeProvider>
+                  <NavigationProvider>
                     {children}
                     <EditableFooter />
                     <Toaster />
                     <AuthControls />
-                  </ViewProvider>
-                </NavigationProvider>
-              </ThemeProvider>
-            </FontProvider>
-          </PageDataProvider>
+                  </NavigationProvider>
+                </ThemeProvider>
+              </FontProvider>
+            </PageDataProvider>
+          </ViewProvider>
         </AuthProvider>
       </body>
     </html>

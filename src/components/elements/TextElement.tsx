@@ -9,7 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Input } from "../ui/input"
 import { Separator } from "../ui/separator"
 import { useFonts } from "@/context/FontContext"
-import React, { useEffect, useRef, useState } from "react"
+import React, { useEffect, useRef, useState, useMemo } from "react"
+import { useView } from "@/context/ViewContext"
 
 interface TextElementProps {
   element: Element
@@ -21,30 +22,31 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
   const { id, content = '', style = {} } = element
   const fontContext = useFonts()
   const editorRef = useRef<HTMLDivElement>(null)
+  const { viewMode } = useView();
 
-  // This ref tracks the content prop. We use it to avoid unnecessary re-renders
-  // and to correctly manage the contentEditable div.
+  const effectiveStyle = useMemo(() => {
+      const baseStyle = element.style || {};
+      const overrideStyle = element.viewOverrides?.[viewMode]?.style || {};
+      return { ...baseStyle, ...overrideStyle };
+  }, [element.style, element.viewOverrides, viewMode]);
+
   const contentRef = useRef(content);
   
   useEffect(() => {
     contentRef.current = content;
-    // Only update the DOM if the editor's content is different from the prop.
-    // This prevents the cursor from jumping when the user is typing, but allows
-    // external updates like undo/redo to work correctly.
     if (editorRef.current && editorRef.current.innerText !== content) {
         editorRef.current.innerText = content;
     }
   }, [content]);
 
-  const [localFontSize, setLocalFontSize] = useState(style.fontSize || 16);
+  const [localFontSize, setLocalFontSize] = useState(effectiveStyle.fontSize || 16);
   useEffect(() => {
-    setLocalFontSize(style.fontSize || 16);
-  }, [style.fontSize]);
+    setLocalFontSize(effectiveStyle.fontSize || 16);
+  }, [effectiveStyle.fontSize]);
 
 
   const handleInput = (e: React.FormEvent<HTMLDivElement>) => {
     const newContent = e.currentTarget.innerText;
-    // Only call onUpdate if the content has actually changed from what we last knew.
     if (contentRef.current !== newContent) {
       onUpdate(id, { content: newContent });
     }
@@ -60,20 +62,20 @@ export function TextElement({ element, onUpdate, canEdit }: TextElementProps) {
     fontWeight = 'normal',
     fontStyle = 'normal',
     color = '#000000',
-  } = style
+  } = effectiveStyle;
   
   const setStyle = (key: string, value: any) => {
-    onUpdate(id, { style: { ...style, [key]: value } })
+    onUpdate(id, { style: { ...effectiveStyle, [key]: value } })
   }
 
   const toggleStyle = (styleKey: 'fontWeight' | 'fontStyle') => {
     let currentVal, normalVal, activeVal;
     if (styleKey === 'fontWeight') {
-        currentVal = style.fontWeight;
+        currentVal = effectiveStyle.fontWeight;
         normalVal = 'normal';
         activeVal = 'bold';
     } else {
-        currentVal = style.fontStyle;
+        currentVal = effectiveStyle.fontStyle;
         normalVal = 'normal';
         activeVal = 'italic';
     }

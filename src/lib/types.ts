@@ -1,36 +1,40 @@
 export type ElementType = 'text' | 'image' | 'video' | 'grid' | 'line' | 'arrow' | 'square' | 'circle';
 
+export interface ElementViewSpecific {
+  position?: { x: number; y: number };
+  size?: { width: number; height: number };
+  rotation?: number;
+  style?: Partial<Element['style']>;
+  hidden?: boolean;
+}
+
 export interface Element {
   id: string;
   type: ElementType;
-  position: { // As percentages
+  
+  // Base properties (used for Desktop)
+  position: {
     x: number;
     y: number;
   };
-  size: { // As percentages
+  size: {
     width: number;
     height: number;
   };
-  rotation?: number; // For element rotation in degrees
+  rotation?: number;
   zIndex?: number;
-  content?: string; // Can be plain text or HTML for rich text
-  src?: string; // For images and uploaded videos
-  url?: string; // For video URLs
-  link?: string; // For element links
+  content?: string;
+  src?: string;
+  url?: string;
+  link?: string;
   lockAspectRatio?: boolean;
   style?: {
-    // Text styles that apply to the whole element
     textAlign?: 'left' | 'center' | 'right';
     fontSize?: number;
-
-    // The properties below are for rich text and are now part of the `content` HTML
-    // They are kept for potential backward compatibility or other uses but are not the primary styling method for text.
     fontWeight?: 'bold' | 'normal';
     fontStyle?: 'italic' | 'normal';
     fontFamily?: string;
     color?: string;
-
-    // Grid styles
     gridBgImage?: string | null;
     gridBgColor?: string | null;
     gridBgOpacity?: number;
@@ -38,13 +42,17 @@ export interface Element {
     gridColumnBorderColor?: string;
     gridColumnBorderWidth?: number;
     gridColumnBorderStyle?: 'solid' | 'dashed';
-    
-    // Shape styles
     strokeColor?: string;
     strokeWidth?: number;
     fillColor?: string;
   };
   columns?: number;
+  
+  // View-specific overrides
+  viewOverrides?: {
+    tablet?: Partial<ElementViewSpecific>;
+    mobile?: Partial<ElementViewSpecific>;
+  };
 }
 
 export interface Block {

@@ -8,6 +8,8 @@ import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
 import { Input } from "@/components/ui/input"
 import { Settings2 } from "lucide-react"
+import { useView } from "@/context/ViewContext"
+import { useMemo } from "react"
 
 interface ShapeElementProps {
   element: Element
@@ -17,25 +19,31 @@ interface ShapeElementProps {
 
 export function ShapeElement({ element, onUpdate, canEdit }: ShapeElementProps) {
   const { id, type, style = {} } = element
+  const { viewMode } = useView();
+
+  const effectiveStyle = useMemo(() => {
+      const baseStyle = element.style || {};
+      const overrideStyle = element.viewOverrides?.[viewMode]?.style || {};
+      return { ...baseStyle, ...overrideStyle };
+  }, [element.style, element.viewOverrides, viewMode]);
+
   const {
     strokeColor = "#000000",
     strokeWidth = 2,
     fillColor = "transparent",
-  } = style
+  } = effectiveStyle
 
   const setStyle = (key: string, value: any) => {
-    onUpdate(id, { style: { ...style, [key]: value } })
+    onUpdate(id, { style: { ...effectiveStyle, [key]: value } })
   }
 
   const renderShape = () => {
-    // Use a large enough viewBox so strokeWidth doesn't get overly distorted.
     const viewBoxSize = 100;
     
     switch (type) {
       case 'line':
         return <line x1="0" y1={viewBoxSize / 2} x2={viewBoxSize} y2={viewBoxSize / 2} stroke={strokeColor} strokeWidth={strokeWidth} />
       case 'arrow':
-        // Adjust marker size based on strokeWidth for better visuals
         const markerSize = Math.max(3, strokeWidth * 1.5);
         return (
           <g>
