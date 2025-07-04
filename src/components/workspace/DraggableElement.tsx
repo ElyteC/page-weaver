@@ -165,7 +165,14 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
         height: `${element.size.height}%`,
         zIndex: isInteracting ? 1001 : element.zIndex,
       }}
-      onMouseDown={(e) => handleInteractionStart(e, 'drag')}
+      onMouseDown={(e) => {
+        const target = e.target as HTMLElement;
+        if (target.closest('.drag-handle')) {
+            handleInteractionStart(e, 'drag');
+        } else if (!target.closest('input, textarea, button, [contenteditable=true], .resize-handle')) {
+            handleInteractionStart(e, 'drag');
+        }
+      }}
     >
       <div 
         className={cn(
@@ -253,7 +260,7 @@ export const DraggableElement: React.FC<DraggableElementProps> = ({
             
             <div
               onMouseDown={(e) => handleInteractionStart(e, 'resize')}
-              className="absolute -right-1 -bottom-1 w-3 h-3 bg-primary border-2 border-card cursor-se-resize opacity-0 group-hover/element:opacity-100 transition-opacity rounded-full"
+              className="resize-handle absolute -right-1 -bottom-1 w-3 h-3 bg-primary border-2 border-card cursor-se-resize opacity-0 group-hover/element:opacity-100 transition-opacity rounded-full"
               style={{ zIndex: 1002 }}
               title="Resize element"
             />
