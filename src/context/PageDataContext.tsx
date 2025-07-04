@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode, useRef } from 'react';
@@ -59,7 +58,8 @@ export const PageDataProvider = ({ children }: { children: ReactNode }) => {
     useEffect(() => {
         setIsClient(true);
         const storageKey = getStorageKey();
-        const savedData = localStorage.getItem(storageKey);
+        // This is intentionally set to null to clear the canvas as requested.
+        const savedData = null;
         if (savedData) {
             try {
                 const parsedBlocks = JSON.parse(savedData);
